@@ -4,19 +4,22 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 
 ## Son güncelleme
 
-- Tarih: 2026-05-13
-- Not: **Aşama 2 EDA + Feature Audit tamamlandı.** `03_initial_eda.ipynb` (10 bölüm) yeniden yazıldı. 94 kolondan 65'i drop edildi. `15min_eda.parquet` üretildi (876k × 72 kolon, 59 MB). lag_96 doluluk %98.9. Hava: `data/raw/open-meteo-30.26N97.69W157m.csv` (Open-Meteo dışa aktarımı) → `load_weather_from_openmeteo_export_csv` + `merge_weather_hourly_ts_utc`; canlı Archive API / “weather API key” kullanılmıyor. `15min_clean.parquet` içinde sıcaklık/CDD/HDD dolu.
+- Tarih: 2026-07-04
+- Not: **Faz 1 — Konsolidasyon başladı** (ADR-010: DL bilinçli ertelendi). Baseline benchmark 2026-05-13'te tamamlanmıştı: en iyi model **XGBoost, test RMSE 0.361 / R² 0.970** (B_tight). 2026-07-04'te iki denetim raporu yazıldı ([[project_audit_2026-07-04]], [[project_audit_and_risk_analysis_v1]]), vault tematik klasörlere reorganize edildi, git hijyeni + `tasks/` kurulumu + SSoT senkronizasyonu yapıldı. Güncel yol haritası: `.claude/CLAUDE.md`.
 
 ---
 
-## Aktif hedefler
+## Aktif hedefler (Faz 1 — Konsolidasyon; detay: `tasks/todo.md`)
 
 - [x] `notebooks/02_csv_to_parquet.ipynb` → 11 bölüm ETL pipeline tamamlandı (2026-05-12)
 - [x] `notebooks/03_initial_eda.ipynb` → EDA + Feature Audit; 65 kolon drop, 72 kolon `15min_eda.parquet` üretildi (2026-05-13)
 - [x] Weather: yerel CSV `open-meteo-30.26N97.69W157m.csv` → `weather_austin_2018.parquet` + `15min_clean` birleşimi (API anahtarı yok)
-- [ ] `notebooks/04_baseline_model.ipynb` → `15min_eda.parquet` üzerinde LazyPredict çalıştır
-- [ ] `notebooks/04_qdrant_ingestion.ipynb` → Qdrant Cloud'a feature pencere ingestion
-- [ ] `src/pecan_forecasting/vector_store.py` → `QdrantStore` sınıfı yaz
+- [x] `notebooks/04_baseline_model.ipynb` → tabular benchmark tamamlandı: 7 model + 2 naive; XGBoost şampiyon (2026-05-13)
+- [x] Denetim + SSoT senkronizasyonu: ADR-009/010, arşiv bandı, indeks düzeltmeleri (2026-07-04)
+- [ ] Deney kaydı SSoT: `experiment_log.md` şablon + baseline geriye dönük loglama
+- [ ] Test iskeleti: sızıntı guard + metrik doğruluk testleri (`tests/`)
+- [ ] Baseline yeniden üretilebilirlik doğrulaması (checkpoint → metrik → CSV karşılaştırma)
+- ⏸️ ~~Qdrant ingestion + `vector_store.py`~~ → **Ertelendi** (ADR-007 durum notu, 2026-07-04)
 
 ---
 
@@ -30,6 +33,8 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 | 2026-05-12 | DST/UTC kuralı (ADR-006), imputation stratejisi, Qdrant (ADR-007), PostgreSQL red (ADR-008) kararları alındı. | — | — | UTC offset aritmetiği (`substr col -offset h`) ile pytz olmadan DST çözüldü. |
 | 2026-05-12 | **ETL pipeline tamamlandı** (`02_csv_to_parquet.ipynb` — 11 bölüm) | `15min_clean.parquet` | Yok | 876,000 satır × 94 kolon. Hava: yerel Open-Meteo CSV (8760 saat); `temperature_2m` eşleşme %100; CDD/HDD türetildi. |
 | 2026-05-13 | **EDA + Feature Audit tamamlandı** (`03_initial_eda.ipynb` — 10 bölüm) | `15min_eda.parquet` | Yok | 65 kolon drop, 72 kolon kaldı. solar_owner: 19/6 hane. lag_96 doluluk %98.9. corr(net_load, lag_96)=0.71. 8 figür + 4 tablo üretildi. |
+| 2026-05-13 | **Tabular ML benchmark tamamlandı** (`04_baseline_model.ipynb`) | `15min_eda.parquet`, split ADR-009 | Ridge/EN/RF/LGB/XGB/CatBoost + 2 naive | **XGBoost şampiyon: test RMSE 0.361, MAE 0.186, R² 0.970, sMAPE 22.1** (B_tight). A_wide sızıntı referansı R²≈0.999 → sızıntı denetimi kanıtı. Kayıt: `model_benchmark.csv` + 3 checkpoint. |
+| 2026-07-04 | **Denetim + Konsolidasyon başlangıcı** | Tüm repo + vault | Yok | 2 denetim raporu (T1-T12 tutarsızlık, R1-R9 risk). ADR-009 (split) + ADR-010 (DL erteleme). Vault reorganizasyonu, `tasks/` kurulumu, git hijyeni. |
 
 ---
 

@@ -1,3 +1,53 @@
+# Pecan Load Forecasting — Proje Anayasası
+
+## Proje Kimliği
+
+- **Tez:** "Interpretable Hybrid Deep Learning for Residential Load Forecasting: A CNN-TFT and SHAP-based Approach using Pecan Street Data" (lisans bitirme projesi)
+- **Veri:** Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Modelleme tablosu: `data/parquet/15min_eda.parquet` (876k × 72). Hedef: `net_load`.
+- **Geçilecek çıta:** test RMSE < 0.361 (XGBoost, B_tight seti — `reports/tables/model_benchmark.csv`)
+- **Çalışma modeli:** Günlük 1.5-2 saatlik oturumlar; mikro görevler; JIT skill yükleme (`.cursor/skills/` yalnız aktif fazın uzmanlarını içerir)
+
+## Yol Haritası ve Aktif Faz
+
+> **AKTİF FAZ: 1 — Konsolidasyon**
+
+| Faz | Kapsam | Durum |
+|-----|--------|-------|
+| 1 — Konsolidasyon | Plan + baseline katmanının sağlamlaştırılması: SSoT senkronu, deney kaydı, sızıntı/metrik testleri, baseline repro doğrulaması | 🟢 AKTİF |
+| 2 — CNN-TFT Doğrulama ve Mimari | Shape testleri, smoke run, karşılaştırma protokolü ADR'si | ⏸️ ERTELENDİ (ADR-010) — kullanıcı açıkça isteyene kadar başlanmaz |
+| 3 — Eğitim ve Optimizasyon (Colab) | W&B, hiperparametre arama, checkpoint'ler | ⏸️ ERTELENDİ |
+| 4 — SHAP ve Açıklanabilirlik | VSN → attention → SHAP (ADR-005 sırası) | ⏸️ ERTELENDİ |
+| 5 — Tez Yazımı | LaTeX, iz sürülebilir sonuçlar | ⏳ Bekliyor |
+| 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
+
+## Okuma Zinciri (her AI oturumu başında)
+
+1. Bu dosya (anayasa + aktif faz)
+2. `second_brain/second_brain/00_project_index.md` (vault haritası)
+3. `second_brain/second_brain/01_hafiza/ana_not_defteri.md` (güncel durum + sonuçlar)
+4. `tasks/todo.md` (aktif görevler) + `tasks/lessons.md` (dersler)
+
+## Single Source of Truth Haritası
+
+| Bilgi türü | Tek yetkili kaynak |
+|---|---|
+| Yol haritası + aktif faz + kurallar | `.claude/CLAUDE.md` (bu dosya) |
+| Güncel durum + sonuç özetleri | `01_hafiza/ana_not_defteri.md` |
+| Deney kayıtları (run-level) | `experiments/experiment_log.md` |
+| Seed / ortam / adlandırma kuralları | `checkpoints/reproducibility.md` |
+| Mimari + kapsam kararları (ADR) | `02_planlama/architecture_decisions.md` |
+| Tarihçe (değişmez arşiv) | `06_gunluk/`, `02_planlama/is_akisi_plani.md` (ARŞİV) |
+
+## Zorunlu ML Kuralları
+
+- **Tensor Shape Validation:** Her model değişikliğinde sentetik tensörle forward pass + shape assertion (DL fazında `tests/test_model_shapes.py`).
+- **Deney Takibi:** Her eğitim/değerlendirme koşusu `experiments/experiment_log.md`'ye kaydedilir: seed, config, ortam, süre, metrikler. Seed=42 (`trainer.py::set_seed`, CuDNN deterministic dahil).
+- **Sızıntı Guard'ları:** Kronolojik split (ADR-009: train ≤ 2018-08-31, val ≤ 2018-10-15 UTC), scaler yalnız train'e fit, birincil feature seti B_tight (ham `grid`/`solar` hariç). `tests/` ile doğrulanır.
+- **Kapsam değişikliği = ADR:** Erteleme ve iptal dahil, karar oturumunda `architecture_decisions.md`'ye işlenir.
+- **1 mikro görev = 1 commit:** Anlamlı, küçük, izlenebilir commit'ler.
+
+---
+
 ## Workflow Orchestration
 
 ### 1. Plan Mode Default

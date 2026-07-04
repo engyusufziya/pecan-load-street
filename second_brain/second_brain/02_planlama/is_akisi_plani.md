@@ -1,5 +1,7 @@
 # Pecan Load Forecasting — İş Akış Planı
 
+> ⚠️ **ARŞİV (2026-07-04):** Bu doküman tarihsel kayıttır ve artık yürütülmez. İçindeki Qdrant (Aşama 1.5), LazyPredict ve Colab-baseline planları geçersizdir (bkz. ADR-007 Ertelendi, ADR-010). **Güncel yol haritası: `.claude/CLAUDE.md` → "Yol Haritası ve Aktif Faz".** AI ajanları bu dosyadan görev türetmemelidir.
+
 > Oluşturulma: 2026-05-11 | Son güncelleme: 2026-05-12
 > Bağlantılı ADR: [[architecture_decisions]]
 > Deney kaydı: `experiments/experiment_log.md`

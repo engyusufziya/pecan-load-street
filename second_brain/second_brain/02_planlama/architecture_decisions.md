@@ -2,9 +2,11 @@
 
 Her karar: bağlam → seçenek → karar → gerekçe formatında tutulur.
 
+**Durum konvansiyonu (2026-07-04):** Her ADR şu durumlardan birindedir: **Aktif** (varsayılan — durum satırı yoksa Aktif'tir) · **Ertelendi** (karar geçerli ama uygulaması ileri tarihe alındı) · **Geçersiz** (yerine geçen ADR belirtilir). ADR metni geriye dönük değiştirilmez; durum değişikliği tarihli not olarak eklenir. Erteleme/iptal dahil her kapsam değişikliği ADR gerektirir.
+
 Bağlı notlar: [[ana_not_defteri]] | [[is_akisi_plani]]
 
-Son güncelleme: 2026-05-12
+Son güncelleme: 2026-07-04
 
 ---
 
@@ -76,6 +78,19 @@ CNN çıktısı `[batch, cnn_channels, seq_len]` boyutundadır. TFT encoder gird
 
 ---
 
+## ADR-005: XAI Sıralaması (2026-05-11)
+
+**Karar:**
+1. TFT native VSN Variable Importance (built-in, ek maliyet yok)
+2. Attention weight heatmap (zaman adımı bazlı yorumlama)
+3. SHAP GradientExplainer (global feature importance)
+4. SHAP Waterfall / Force plots (lokal, tez figürleri için)
+
+**Gerekçe:**
+SHAP `DeepExplainer` attention mekanizmalı modellerde tutarsız sonuç üretebilir. TFT'nin kendi VSN'i daha güvenilir ve hesaplama açısından daha ucuz bir başlangıç noktasıdır.
+
+---
+
 ## ADR-006: DST / UTC Hizalama Kuralı (2026-05-12)
 
 **Bağlam:**
@@ -102,6 +117,8 @@ time_bucket(INTERVAL '15 minutes', ts_utc) AS ts_utc_15min
 ---
 
 ## ADR-007: Vektör Katmanı — Qdrant Cloud (2026-05-12)
+
+> **Durum: ⏸️ ERTELENDİ (2026-07-04).** Karar hiç uygulanmadı (`vector_store.py` ve ingestion notebook'u yazılmadı) ve güncel yol haritasında yer almıyor. Vektör katmanı, çekirdek tahmin motoru (CNN-TFT + SHAP) tamamlanmadan yeniden değerlendirilmeyecek. Kapsam yönetimi gerekçesi: ADR-010 ile aynı — kısıtlı oturum bütçesi çekirdeğe ayrılıyor.
 
 **Bağlam:**
 `15min_clean.parquet` üzerinden feature engineering yapıldıktan sonra zaman serisi pencereleri benzerlik araması için saklanmalı; bu model inference'ında context retrieval ve household clustering için kullanılacak.
@@ -141,13 +158,46 @@ PostgreSQL'in avantajları (ACID, concurrent writes, TimescaleDB, pgvector) bu p
 
 ---
 
-## ADR-005: XAI Sıralaması (2026-05-11)
+## ADR-009: Tarih-Bazlı Kronolojik Split Protokolü (2026-07-04)
+
+**Bağlam:**
+Arşivlenen iş akışı planı DL için %70/15/15 oran-bazlı bölme öngörüyordu. Fiilen uygulanmış ve baseline benchmark'ında kullanılmış bölme ise `src/pecan_forecasting/data.py::chronological_split` içindeki **tarih-bazlı** kesimdir. Tez metodolojisinin tek ve çelişkisiz bir kaynağa ihtiyacı vardır.
 
 **Karar:**
-1. TFT native VSN Variable Importance (built-in, ek maliyet yok)
-2. Attention weight heatmap (zaman adımı bazlı yorumlama)
-3. SHAP GradientExplainer (global feature importance)
-4. SHAP Waterfall / Force plots (lokal, tez figürleri için)
+Tüm modeller (baseline ve DL) için bölme protokolü tarih-bazlıdır ve şu UTC sınırlarını kullanır:
+
+| Bölme | Aralık (UTC, dahil) | Yaklaşık pay |
+|---|---|---|
+| Train | 2018-01-01 → 2018-08-31 23:59:59 | ~%65-70 |
+| Validation | 2018-09-01 → 2018-10-15 23:59:59 | ~%12-13 |
+| Test | 2018-10-16 → 2018-12-31 | ~%18-22 |
+
+Kesim 25 hanelik panelin **global zaman çizelgesine** göre yapılır: tüm haneler aynı tarihte kesilir, hane karışımı yoktur. Baseline'da fiilen gerçekleşen satır sayıları: train=554.424, val=107.800, test=184.509 (lag NaN drop sonrası; `model_benchmark.csv`).
 
 **Gerekçe:**
-SHAP `DeepExplainer` attention mekanizmalı modellerde tutarsız sonuç üretebilir. TFT'nin kendi VSN'i daha güvenilir ve hesaplama açısından daha ucuz bir başlangıç noktasıdır.
+- Tarih-bazlı kesim, "modelin eğitimde geleceği görmemesi" garantisini oran-bazlı kesimden daha şeffaf verir; tezde tek cümleyle savunulur.
+- Sabit tarihler tüm deneylerde birebir aynı bölmeyi üretir → deneyler arası adil karşılaştırma ve tam yeniden üretilebilirlik.
+- Test aralığının Ekim ortası-Aralık olması, modelin yaz pikinden farklı (geçiş + kış) rejimde sınanmasını sağlar; bu kısıt tezde açıkça raporlanır.
+- Baseline sonuçları bu protokolle üretilmiştir; DL de aynı protokolü kullanarak sonuçlar doğrudan kıyaslanabilir kalır.
+
+**Uygulama:** `data.py::chronological_split` varsayılan parametreleri bu ADR'nin kaynağıdır; sınırlar `tests/test_leakage_guards.py` ile korunur.
+
+---
+
+## ADR-010: Derin Öğrenme Fazının Ertelenmesi — Önce Konsolidasyon (2026-07-04)
+
+**Bağlam:**
+Tabular ML benchmark tamamlandı (en iyi: XGBoost, test RMSE 0.361). CNN-TFT kod iskeleti yazılmış ancak hiç çalıştırılmamış durumda. 2026-07-04 denetimleri, dokümantasyon katmanının kod katmanının gerisinde kaldığını, deney kaydının hiç işletilmediğini ve test altyapısının bulunmadığını gösterdi (bkz. [[project_audit_and_risk_analysis_v1]]). Proje sahibi günlük 1.5-2 saatlik kısıtlı oturumlarla çalışıyor.
+
+**Seçenekler:**
+1. DL eğitimine hemen geçmek (momentum avantajı; ama çürük temel üzerine: kayıtsız deneyler, testsiz kod, çelişkili planlar)
+2. Önce konsolidasyon: SSoT senkronu + deney kaydı + sızıntı/metrik testleri + baseline repro doğrulaması; DL'e sağlam zeminde geçmek
+
+**Karar:**
+**Seçenek 2.** DL fazı (CNN-TFT doğrulama, eğitim, SHAP) açık kullanıcı kararıyla ileri tarihe ertelendi. Aktif faz: Konsolidasyon. DL'e geçiş ön koşulları `tasks/todo.md` "DL Fazı Ön Koşulları" başlığında bekliyor.
+
+**Gerekçe:**
+- Deney tekrar edilemezliği tez savunmasında ölümcül risktir (R1/P0); kayıt disiplini DL koşuları başlamadan kurulmalı — baseline'da kaydın atlandığına dair emsal var.
+- Kısıtlı oturum bütçesinde, doğrulanmamış 1.692 satırlık DL kodunun hata ayıklaması kayıtsız/testsiz ortamda haftalar kaybettirir.
+- Bu karar, projenin tutarlı kapsam yönetimi deseninin devamıdır: API/UI ertelemesi ve ADR-007 (Qdrant) ertelemesiyle aynı ilke — **çekirdek sağlamlaşmadan yeni katman açılmaz.**
+- Tez açısından: konsolidasyon çıktıları (test güvencesi, repro doğrulaması, iz sürülebilir kayıtlar) metodoloji bölümünün doğrudan malzemesidir; kayıp iş değildir.

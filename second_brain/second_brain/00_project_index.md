@@ -1,6 +1,9 @@
 # Proje İndeksi
 
-Son güncelleme: 2026-05-12
+Son güncelleme: 2026-07-04
+
+> **Okuma zinciri:** `.claude/CLAUDE.md` (anayasa + aktif faz) → bu indeks → [[ana_not_defteri]] (güncel durum) → `tasks/todo.md` (aktif görevler)
+> **Aktif faz:** Faz 1 — Konsolidasyon (DL ertelendi, bkz. ADR-010)
 
 ## Ana not defteri
 
@@ -9,19 +12,24 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 ## Teknik Altyapı Özeti
 
 - **ETL motoru:** DuckDB (CSV → Parquet, GROUP BY, JOIN, UTC parse)
-- **Vektör katmanı:** Qdrant Cloud eu-central-1 (`pecan_load_windows`, `pecan_household_profiles`)
 - **Birincil veri:** `1minute_data_austin.csv` (2.4 GB, tam yıl 2018) + `15minute_data_austin.csv` (165 MB)
-- **Altın tablo:** `data/parquet/15min_clean.parquet`
-- **Model:** CNN-TFT hibrit, lookback=96, horizon=4, 15dk frekanslı
+- **Modelleme tablosu (altın tablo):** `data/parquet/15min_eda.parquet` (876k × 72) — `15min_clean.parquet` ara katmandır
+- **Baseline şampiyonu:** XGBoost, test RMSE 0.361 / R² 0.970 (B_tight seti) — DL'in geçmesi gereken çıta
+- **Split protokolü:** Tarih-bazlı kronolojik (ADR-009): train ≤ 2018-08-31, val ≤ 2018-10-15, test sonrası (UTC)
+- **Planlanan model (ertelendi):** CNN-TFT hibrit, lookback=96, horizon=4, 15dk frekans (ADR-010)
+- **Vektör katmanı:** ⏸️ Ertelendi (ADR-007) — `vector_store.py` yazılmadı, güncel kapsamda değil
 
 ## Kod ve veri (vault dışı yollar)
 
-- Kod: `src/pecan_forecasting/` (`features.py`, `vector_store.py`, `data.py`, `models/`)
-- Veri: `data/raw/`, `data/parquet/`, `data/processed/`
-- Notebook: `notebooks/` (01–06)
+- Kod: `src/pecan_forecasting/` (`data.py`, `features.py`, `metrics.py`, `trainer.py`, `explainability.py`, `models/`)
+- Veri: `data/raw/`, `data/parquet/`
+- Notebook: `notebooks/` (01–06; 05-06 henüz boş)
+- Testler: `tests/` (sızıntı guard + metrik doğruluk)
+- Deney kaydı (SSoT): `experiments/experiment_log.md`
+- Seed/ortam/adlandırma: `checkpoints/reproducibility.md`
+- Görevler: `tasks/todo.md` + `tasks/lessons.md`
+- Raporlar: `reports/` (figürler, tablolar)
 - Bağlantı bilgileri: `.env` (asla commit edilmez)
-- Deneyler: `experiments/experiment_log.md`
-- Raporlar: `reports/`
 
 ## Vault içi notlar
 
@@ -29,25 +37,24 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 |--------|-----|----------|
 | `01_hafiza/` | [[ana_not_defteri]] | Proje birincil hafızası — sonuçlar, kararlar, bağlam |
 | `01_hafiza/` | [[experiment_notes]] | Hızlı deney gözlemleri |
-| `02_planlama/` | [[architecture_decisions]] | ADR-001 (revize) → ADR-008: veri, UTC, Qdrant, PostgreSQL değerlendirmesi |
-| `02_planlama/` | [[is_akisi_plani]] | 6+ aşamalı iş akış planı (⚠️ CLAUDE.md'deki güncel 5 fazlı yol haritasıyla karşılaştırılıp senkronize edilmeli) |
+| `02_planlama/` | [[architecture_decisions]] | ADR-001 → ADR-010 (durum konvansiyonlu; 007 ve 010 erteleme kayıtları) |
+| `02_planlama/` | [[is_akisi_plani]] | ⚠️ ARŞİV — tarihsel plan; güncel yol haritası `.claude/CLAUDE.md`'de |
 | `03_veri/` | [[veri_sozlugu]] | `15min_eda.parquet` 72 kolonun tam açıklamalı sözlüğü |
 | `03_veri/` | [[03_eda_dokumantasyon]] | EDA + Feature Audit detaylı dokümantasyonu (10 bölüm) |
-| `04_denetim/` | [[project_audit_2026-07-04]] | 2026-07-04 tarihli teknik proje denetim raporu |
-| `05_tez/` | [[thesis_outline]] | Tez bölüm başlıkları ve ana fikirler (henüz boş şablon) |
-| `05_tez/` | [[literature_notes]] | Kaynak özetleri ve bağlantılar (henüz boş şablon) |
+| `04_denetim/` | [[project_audit_2026-07-04]] | Teknik proje denetim raporu |
+| `04_denetim/` | [[project_audit_and_risk_analysis_v1]] | İş akışı + tutarlılık (T1-T12) + SWOT + risk (R1-R9) analizi |
+| `05_tez/` | [[thesis_outline]] | Tez bölüm başlıkları (henüz boş şablon) |
+| `05_tez/` | [[literature_notes]] | Kaynak özetleri (henüz boş şablon; `references.bib` dolu) |
 | `06_gunluk/` | [[2026-05-11 - Bugünkü işler]] | 2026-05-11 tarihli günlük çalışma kaydı |
 | *(kök)* | [[pecan_load_forecasting_technical_documentation]] | Kapsamlı teknik rapor — projeye yeni bakan biri için ana referans |
 
-> **Not:** Aşağıdaki "Notebook → Çıktı Haritası" tablosu 2026-05-12 tarihli ve güncelliğini yitirmiş görünüyor (`04_qdrant_ingestion.ipynb` diskte yok; gerçek notebook'lar `01_schema_check…06_explainability_check`, Qdrant henüz `src/`'de uygulanmadı — bkz. [[project_audit_2026-07-04]] §4.2). İçerik güncellemesi ayrı bir görev olarak ele alınmalı.
-
 ## Notebook → Çıktı Haritası
 
-| Notebook | Girdi | Çıktı |
-|----------|-------|-------|
-| `01_schema_check.ipynb` | `15minute_data_austin.csv` | Keşif çıktıları (hücre içi) |
-| `02_csv_to_parquet.ipynb` | `1min_*.csv`, `15min_*.csv` | `15min_clean.parquet` |
-| `03_initial_eda.ipynb` | `15min_clean.parquet` | `reports/figures/*.png` |
-| `04_qdrant_ingestion.ipynb` | `15min_clean.parquet` | Qdrant Cloud collections |
-| `05_baseline_model.ipynb` | `15min_clean.parquet` | Baseline metrikler |
-| `06_tft_prototype.ipynb` | `15min_clean.parquet` + Qdrant | CNN-TFT sonuçları |
+| Notebook | Girdi | Çıktı | Durum |
+|----------|-------|-------|-------|
+| `01_schema_check.ipynb` | `15minute_data_austin.csv` | Keşif çıktıları (hücre içi) | ✅ |
+| `02_csv_to_parquet.ipynb` | `1min_*.csv`, `15min_*.csv`, Open-Meteo CSV | `15min_clean.parquet` + ara parquet'ler | ✅ |
+| `03_initial_eda.ipynb` | `15min_clean.parquet` | `15min_eda.parquet` + `reports/figures/*` + tablolar | ✅ |
+| `04_baseline_model.ipynb` | `15min_eda.parquet` | `model_benchmark.csv` + 3 checkpoint | ✅ |
+| `05_tft_prototype.ipynb` | `15min_eda.parquet` | CNN-TFT sonuçları | ⏸️ Boş (DL ertelendi, ADR-010) |
+| `06_explainability_check.ipynb` | Eğitilmiş checkpoint | XAI figürleri | ⏸️ Boş (DL ertelendi) |
