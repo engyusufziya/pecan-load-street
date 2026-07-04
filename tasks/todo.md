@@ -33,7 +33,7 @@
 - [x] T1. pytest kurulumu + `tests/` yapısı + fixture'lar
 - [x] T2. Sızıntı guard testleri (split sınırları, B_tight içeriği, scaler train-only)
 - [x] T3. Metrik doğruluk testleri
-- [ ] T4. Feature engineering testleri (orta öncelik)
+- [x] T4. Feature engineering testleri — zamansal döngüsel + create_windows (12 test, 2026-07-05)
 
 ### Blok E — Baseline Yeniden Üretilebilirlik
 - [x] E1. Checkpoint'lerden test metriklerini yeniden üret, `model_benchmark.csv` ile karşılaştır
@@ -55,8 +55,10 @@
 - ✅ D5: Mikro-commit düzeni: identity düzeltildi, 6 anlamlı commit
 
 **Bilinçli açık bırakılanlar:**
-- T4 (döngüsel özellik aralık testleri) — düşük risk, lag gruplama kısmı T2'de kapsandı; ilk uygun boşlukta
+- ~~T4~~ → 2026-07-05'te tamamlandı (12 test). Faz 1 içindeki tüm görevler kapalı.
 - Ridge/EN/RF repro — checkpoint yok, yeniden eğitim gerektirir (deney logunda not)
-- Kapatılan tutarsızlık/riskler: T1-T11 (T12 Faz 5'e planlı), R1/R2/R3/R9 kapalı; R4 DL ön koşulu olarak park
+- Kapatılan tutarsızlık/riskler: T1-T11 (T12 Faz 5'e planlı), R1/R2/R3/R4(veri)/R9 kapalı; R4 model-shape kısmı DL ön koşulu olarak park
 
-**Sonraki oturum için:** Faz 1 kapandı. Seçenekler: (a) T4 + teknik dokümantasyon §9 güncellemesi (küçük), (b) Faz 5 hazırlığı: literature_notes doldurmaya başlama (R8), (c) kullanıcı kararıyla DL ön koşulları.
+**Faz 1 DURUM: ✅ TAMAMEN KAPANDI (2026-07-05).** pytest 36/36 yeşil.
+
+**Sonraki oturum için seçenekler:** (a) teknik dokümantasyon §9 durum tablosunu Faz 1 sonucuyla güncelleme (küçük), (b) Faz 5 hazırlığı: literature_notes'u references.bib'ten doldurmaya başlama (R8), (c) kullanıcı kararıyla DL ön koşulları (ADR-010).
