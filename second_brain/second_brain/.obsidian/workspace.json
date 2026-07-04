@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "pecan_load_forecasting_technical_documentation.md",
+                "file": "project_audit_2026-07-04.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "pecan_load_forecasting_technical_documentation"
+              "title": "project_audit_2026-07-04"
             }
           }
         ]
@@ -40,7 +40,7 @@
             "state": {
               "type": "file-explorer",
               "state": {
-                "sortOrder": "alphabetical",
+                "sortOrder": "byModifiedTime",
                 "autoReveal": false
               },
               "icon": "lucide-folder-closed",
@@ -186,8 +186,8 @@
   },
   "active": "444de8e0e944d472",
   "lastOpenFiles": [
-    "03_eda_dokumantasyon.md",
     "pecan_load_forecasting_technical_documentation.md",
+    "03_eda_dokumantasyon.md",
     "literature_notes.md",
     "is_akisi_plani.md",
     "Hoş geldiniz.md",

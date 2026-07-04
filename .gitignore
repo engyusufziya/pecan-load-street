@@ -41,3 +41,9 @@ mlruns/
 # OS
 .DS_Store
 Thumbs.db
+
+# Third-party skill reference repo (cloned locally, not project code)
+claude-skills/
+
+# Graphify local cache (regenerable)
+graphify-out/cache/
