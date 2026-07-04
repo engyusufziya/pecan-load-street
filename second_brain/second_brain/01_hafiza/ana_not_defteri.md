@@ -16,9 +16,9 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 - [x] Weather: yerel CSV `open-meteo-30.26N97.69W157m.csv` → `weather_austin_2018.parquet` + `15min_clean` birleşimi (API anahtarı yok)
 - [x] `notebooks/04_baseline_model.ipynb` → tabular benchmark tamamlandı: 7 model + 2 naive; XGBoost şampiyon (2026-05-13)
 - [x] Denetim + SSoT senkronizasyonu: ADR-009/010, arşiv bandı, indeks düzeltmeleri (2026-07-04)
-- [ ] Deney kaydı SSoT: `experiment_log.md` şablon + baseline geriye dönük loglama
-- [ ] Test iskeleti: sızıntı guard + metrik doğruluk testleri (`tests/`)
-- [ ] Baseline yeniden üretilebilirlik doğrulaması (checkpoint → metrik → CSV karşılaştırma)
+- [x] Deney kaydı SSoT: `experiment_log.md` şablon + BASE-001…011 geriye dönük loglandı (2026-07-04)
+- [x] Test iskeleti: sızıntı guard + metrik doğruluk testleri — pytest 24/24 yeşil (2026-07-04)
+- [x] Baseline yeniden üretilebilirlik doğrulaması — REPRO-001: 5/5 PASS (2026-07-04)
 - ⏸️ ~~Qdrant ingestion + `vector_store.py`~~ → **Ertelendi** (ADR-007 durum notu, 2026-07-04)
 
 ---
@@ -35,6 +35,7 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 | 2026-05-13 | **EDA + Feature Audit tamamlandı** (`03_initial_eda.ipynb` — 10 bölüm) | `15min_eda.parquet` | Yok | 65 kolon drop, 72 kolon kaldı. solar_owner: 19/6 hane. lag_96 doluluk %98.9. corr(net_load, lag_96)=0.71. 8 figür + 4 tablo üretildi. |
 | 2026-05-13 | **Tabular ML benchmark tamamlandı** (`04_baseline_model.ipynb`) | `15min_eda.parquet`, split ADR-009 | Ridge/EN/RF/LGB/XGB/CatBoost + 2 naive | **XGBoost şampiyon: test RMSE 0.361, MAE 0.186, R² 0.970, sMAPE 22.1** (B_tight). A_wide sızıntı referansı R²≈0.999 → sızıntı denetimi kanıtı. Kayıt: `model_benchmark.csv` + 3 checkpoint. |
 | 2026-07-04 | **Denetim + Konsolidasyon başlangıcı** | Tüm repo + vault | Yok | 2 denetim raporu (T1-T12 tutarsızlık, R1-R9 risk). ADR-009 (split) + ADR-010 (DL erteleme). Vault reorganizasyonu, `tasks/` kurulumu, git hijyeni. |
+| 2026-07-04 | **Faz 1 Konsolidasyon TAMAMLANDI** | `15min_eda.parquet` + checkpoint'ler | XGB/LGB/CatBoost (inference) | **REPRO-001: 5/5 PASS** — baseline metrikleri checkpoint'lerden ≤1e-3 toleransla yeniden üretildi. pytest 24/24 (sızıntı guard + metrik). Deney logu SSoT: BASE-001…011 + REPRO-001. |
 
 ---
 

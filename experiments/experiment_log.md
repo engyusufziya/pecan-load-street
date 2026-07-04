@@ -19,6 +19,7 @@
 | BASE-009 | 2026-05-13 | Ridge | A_wide | ADR-009 | 42 | `alpha=15.1991` | Lokal M4 | 0.0 | 0.0503 | 0.0018 | 0.9994 | 0.35 | `model_benchmark.csv` | ⚠️ Sızıntı referansı — tez ana tablosuna girmez |
 | BASE-010 | 2026-05-13 | LightGBM | A_wide | ADR-009 | 42 | `best_iter=1995` | Lokal M4 | 36.0 | 0.0626 | 0.0134 | 0.9991 | 2.17 | `model_benchmark.csv` | ⚠️ Sızıntı referansı |
 | BASE-011 | 2026-05-13 | CatBoost | A_wide | ADR-009 | 42 | `best_iter=1844` | Lokal M4 | 119.8 | 0.0524 | 0.0128 | 0.9994 | 1.94 | `model_benchmark.csv` | ⚠️ Sızıntı referansı |
+| REPRO-001 | 2026-07-04 | Persistence + SeasonalNaive + XGB/LGB/CatBoost (checkpoint) | B_tight | ADR-009 | — (inference) | tolerans: rmse/mae/r2 ≤1e-3, sMAPE ≤0.05 | Lokal M4 | 8.4 | — | — | — | — | `scripts/reproduce_baseline.py` | ✅ **5/5 PASS** — BASE-001/002/006/007/008 metrikleri checkpoint'lerden yeniden üretildi; satır sayıları birebir (train=554,424 / test=184,509) |
 
 ## Notlar
 
@@ -26,3 +27,4 @@
 - **CSV mükerrer temizliği (2026-07-04):** `model_benchmark.csv`'de `Ridge_A` ve `LightGBM_A` satırları 2'şer kez kayıtlıydı (notebook'un tekrar koşulmasından). İlk kayıtlar tutuldu, mükerrerler silindi (ikinci `LightGBM_A` yalnız `fit_seconds` ile farklıydı: 38.6 vs 36.0).
 - **Veri:** Tüm koşular `15min_eda.parquet` (876k × 72), satır sayıları train=554,424 / val=107,800 / test=184,509 (naive baseline'larda lag drop farkı nedeniyle küçük sapmalar — CSV'deki `n_*` kolonlarına bakınız).
 - **A_wide satırları** kasıtlı sızıntı üst-sınır ölçümüdür (ham `grid`/`grid_1m_mean`/`solar` dahil); sızıntı denetiminin kanıtı olarak tezin metodoloji bölümünde ayrıca raporlanır, model karşılaştırma tablosuna girmez.
+- **REPRO-001 kapsam notu (2026-07-04):** Ridge / ElasticNet / RandomForest checkpoint'lenmediği için yeniden üretim kapsamı dışındadır (doğrulamaları yeniden eğitim gerektirir). Tezin ana iddiası olan boosting şampiyonları (XGB/LGB/CatBoost) ve naive alt/üst sınırlar checkpoint'ten doğrulanmıştır. Tekrar koşmak için: `.venv/bin/python scripts/reproduce_baseline.py`

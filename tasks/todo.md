@@ -16,34 +16,47 @@
 - [x] C2. `tasks/lessons.md` oluşturuldu (ilk 2 ders kaydı)
 
 ### Blok B — SSoT Senkronizasyonu
-- [ ] B1. `.claude/CLAUDE.md`: proje kimliği + yol haritası + aktif faz + okuma zinciri + zorunlu ML kuralları
-- [ ] B2. `is_akisi_plani.md`'ye arşiv bandı
-- [ ] B3. ADR-010: DL fazının ertelenmesi (kapsam kararı)
-- [ ] B4. ADR durum konvansiyonu + ADR-007 "Ertelendi" + sıralama düzeltme
-- [ ] B5. `00_project_index.md`: notebook haritası, altın tablo, vector_store düzeltmeleri
-- [ ] B6. `ana_not_defteri.md` durum senkronizasyonu
-- [ ] B7. ADR-009: tarih-bazlı kronolojik split protokolü
+- [x] B1. `.claude/CLAUDE.md`: proje kimliği + yol haritası + aktif faz + okuma zinciri + zorunlu ML kuralları
+- [x] B2. `is_akisi_plani.md`'ye arşiv bandı
+- [x] B3. ADR-010: DL fazının ertelenmesi (kapsam kararı)
+- [x] B4. ADR durum konvansiyonu + ADR-007 "Ertelendi" + sıralama düzeltme
+- [x] B5. `00_project_index.md`: notebook haritası, altın tablo, vector_store düzeltmeleri
+- [x] B6. `ana_not_defteri.md` durum senkronizasyonu
+- [x] B7. ADR-009: tarih-bazlı kronolojik split protokolü
 
 ### Blok D — Deney Kaydı SSoT
-- [ ] D1. `experiments/experiment_log.md` şablon genişletme
-- [ ] D2. Baseline koşularını geriye dönük loglama + benchmark CSV mükerrer satır temizliği
-- [ ] D3. `reproducibility.md` rol netleştirme
+- [x] D1. `experiments/experiment_log.md` şablon genişletme
+- [x] D2. Baseline koşularını geriye dönük loglama + benchmark CSV mükerrer satır temizliği
+- [x] D3. `reproducibility.md` rol netleştirme
 
 ### Blok T — Test İskeleti (veri + metodoloji)
-- [ ] T1. pytest kurulumu + `tests/` yapısı + fixture'lar
-- [ ] T2. Sızıntı guard testleri (split sınırları, B_tight içeriği, scaler train-only)
-- [ ] T3. Metrik doğruluk testleri
+- [x] T1. pytest kurulumu + `tests/` yapısı + fixture'lar
+- [x] T2. Sızıntı guard testleri (split sınırları, B_tight içeriği, scaler train-only)
+- [x] T3. Metrik doğruluk testleri
 - [ ] T4. Feature engineering testleri (orta öncelik)
 
 ### Blok E — Baseline Yeniden Üretilebilirlik
-- [ ] E1. Checkpoint'lerden test metriklerini yeniden üret, `model_benchmark.csv` ile karşılaştır
-- [ ] E2. Reproduction run'ı deney loguna işle
-- [ ] E3. Faz kapanışı: todo işaretle, `ana_not_defteri` güncelle, kapanış commit'i
+- [x] E1. Checkpoint'lerden test metriklerini yeniden üret, `model_benchmark.csv` ile karşılaştır
+- [x] E2. Reproduction run'ı deney loguna işle
+- [x] E3. Faz kapanışı: todo işaretle, `ana_not_defteri` güncelle, kapanış commit'i
 
 ## DL Fazı Ön Koşulları (ERTELENDİ — ADR-010; kullanıcı açıkça isteyene kadar başlanmaz)
 - [ ] Model shape validation testleri (cnn/tft/hybrid sentetik forward)
 - [ ] CNN-TFT gerçek veri smoke run + ilk DL deney logu satırı
 - [ ] Baseline-DL karşılaştırma protokolü ADR'si (horizon uyumu)
 
-## Review
-_(Faz kapanışında doldurulur)_
+## Review — Faz 1 Konsolidasyon (2026-07-04 kapanış)
+
+**Definition of Done durumu:**
+- ✅ D1: Okuma zinciri kuruldu — CLAUDE.md (kimlik+yol haritası+aktif faz) → indeks → ana_not_defteri → tasks/
+- ✅ D2: Deney logu SSoT: BASE-001…011 geriye dönük + REPRO-001; seed=42 notebook'tan doğrulandı
+- ✅ D3: **REPRO-001: 5/5 PASS** — XGB/LGB/CatBoost checkpoint'leri + 2 naive, CSV metriklerini tolerans içinde (≤1e-3) yeniden üretti (`scripts/reproduce_baseline.py`, 8.4s)
+- ✅ D4: pytest 24/24 yeşil (<1s): ADR-009 split sınırları, B_tight sızıntı sözleşmesi, scaler train-only, hane bazlı lag, metrik el-hesabı doğrulamaları
+- ✅ D5: Mikro-commit düzeni: identity düzeltildi, 6 anlamlı commit
+
+**Bilinçli açık bırakılanlar:**
+- T4 (döngüsel özellik aralık testleri) — düşük risk, lag gruplama kısmı T2'de kapsandı; ilk uygun boşlukta
+- Ridge/EN/RF repro — checkpoint yok, yeniden eğitim gerektirir (deney logunda not)
+- Kapatılan tutarsızlık/riskler: T1-T11 (T12 Faz 5'e planlı), R1/R2/R3/R9 kapalı; R4 DL ön koşulu olarak park
+
+**Sonraki oturum için:** Faz 1 kapandı. Seçenekler: (a) T4 + teknik dokümantasyon §9 güncellemesi (küçük), (b) Faz 5 hazırlığı: literature_notes doldurmaya başlama (R8), (c) kullanıcı kararıyla DL ön koşulları.
