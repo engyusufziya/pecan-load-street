@@ -33,6 +33,7 @@ data/processed/*
 # Eğitim çıktıları
 checkpoints/*
 !checkpoints/.gitkeep
+!checkpoints/reproducibility.md
 logs/*
 !logs/.gitkeep
 wandb/
