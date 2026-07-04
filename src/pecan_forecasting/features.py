@@ -1,0 +1,464 @@
+"""Özellik mühendisliği ve dönüşümler.
+
+Kapsam:
+    - Zamansal ve döngüsel özellikler
+    - Gecikme (lag) ve hareketli ortalama özellikleri
+    - Dış hava verisi entegrasyonu (open-meteo API)
+    - Kronolojik bölme (train/val/test)
+    - Scaler fit & persist (sadece train seti üzerine)
+    - Windowing → PyTorch tensör hazırlığı
+"""
+
+from __future__ import annotations
+
+import datetime
+from pathlib import Path
+from typing import Any
+
+import joblib
+import numpy as np
+import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CHECKPOINTS  = PROJECT_ROOT / "checkpoints"
+CHECKPOINTS.mkdir(parents=True, exist_ok=True)
+
+# Austin TX koordinatları (Open-Meteo Archive API)
+AUSTIN_LAT = 30.2672
+AUSTIN_LON = -97.7431
+OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+
+
+# ─────────────────────────────────────────────
+# 1. Hedef değişken
+# ─────────────────────────────────────────────
+
+def compute_net_load(df: pd.DataFrame) -> pd.DataFrame:
+    """net_load = grid - solar - solar2.
+
+    Sütunlar yoksa veya NaN ise 0 kabul edilir.
+    Negatif değerler solar şebeke enjeksiyonunu gösterir; korunur.
+    """
+    df = df.copy()
+    solar  = df["solar"].fillna(0)  if "solar"  in df.columns else pd.Series(0, index=df.index)
+    solar2 = df["solar2"].fillna(0) if "solar2" in df.columns else pd.Series(0, index=df.index)
+    df["net_load"] = df["grid"] - solar - solar2
+    return df
+
+
+# ─────────────────────────────────────────────
+# 2. Zamansal ve döngüsel özellikler
+# ─────────────────────────────────────────────
+
+def add_temporal_features(
+    df: pd.DataFrame,
+    timestamp_col: str = "local_15min",
+) -> pd.DataFrame:
+    """Saat, gün, ay, döngüsel (sin/cos) ve tatil özellikleri ekler.
+
+    Tatil takvimi: Texas (US/TX) tatilleri `is_holiday` bayrağı olarak eklenir.
+    `holidays` paketi kurulu değilse `is_holiday` sütunu sıfırla doldurulur.
+    """
+    try:
+        import holidays as hol  # type: ignore[import-untyped]
+        tx_holidays: dict[datetime.date, str] = hol.country_holidays("US", subdiv="TX")
+    except ImportError:
+        tx_holidays = {}
+
+    df = df.copy()
+    ts: pd.Series = pd.to_datetime(df[timestamp_col], utc=True)
+
+    df["hour"]       = ts.dt.hour
+    df["dayofweek"]  = ts.dt.dayofweek
+    df["month"]      = ts.dt.month
+    # isocalendar() → DataFrame; .week → Series (aynı index, int'e cast edilir)
+    df["weekofyear"] = ts.dt.isocalendar().week.astype(int).values
+
+    # Döngüsel kodlama (sin/cos)
+    df["hour_sin"]  = np.sin(2 * np.pi * df["hour"] / 24)
+    df["hour_cos"]  = np.cos(2 * np.pi * df["hour"] / 24)
+    df["dow_sin"]   = np.sin(2 * np.pi * df["dayofweek"] / 7)
+    df["dow_cos"]   = np.cos(2 * np.pi * df["dayofweek"] / 7)
+    df["month_sin"] = np.sin(2 * np.pi * df["month"] / 12)
+    df["month_cos"] = np.cos(2 * np.pi * df["month"] / 12)
+
+    df["is_weekend"] = (df["dayofweek"] >= 5).astype(int)
+
+    # Tatil bayrağı: tz-aware normalize → date() → tatil sözlüğünde arama
+    if tx_holidays:
+        df["is_holiday"] = ts.dt.normalize().map(
+            lambda d: int(d.date() in tx_holidays) if not pd.isnull(d) else 0
+        ).astype(int)
+    else:
+        df["is_holiday"] = 0
+
+    return df
+
+
+# ─────────────────────────────────────────────
+# 3. Gecikme ve hareketli ortalama özellikleri
+# ─────────────────────────────────────────────
+
+def add_lag_features(
+    df: pd.DataFrame,
+    target_col: str = "net_load",
+    lags: list[int] | None = None,
+    rolling_windows: list[int] | None = None,
+    group_col: str = "dataid",
+) -> pd.DataFrame:
+    """Hane bazlı lag ve rolling mean özellikleri ekler.
+
+    Args:
+        df: DataFrame (en az `group_col` ve `timestamp_col` sütunları olmalı).
+        target_col: Gecikme uygulanacak sütun.
+        lags: Gecikme adım listesi. Varsayılan: [96, 192, 672]
+              (96 = 24 saat, 192 = 48 saat, 672 = 7 gün; 15 dakikalık frekans için).
+        rolling_windows: Hareketli ortalama pencere listesi. Varsayılan: [96, 672].
+        group_col: Haneler arası sızıntıyı önlemek için gruplama sütunu.
+    """
+    if lags is None:
+        lags = [96, 192, 672]
+    if rolling_windows is None:
+        rolling_windows = [96, 672]
+
+    df = df.copy().sort_values([group_col, "local_15min"]).reset_index(drop=True)
+
+    for lag in lags:
+        df[f"lag_{lag}"] = df.groupby(group_col, observed=True)[target_col].shift(lag)
+
+    for window in rolling_windows:
+        # Varsayılan argüman ile lambda kapatma hatasını önle
+        df[f"rolling_mean_{window}"] = (
+            df.groupby(group_col, observed=True)[target_col]
+            .transform(
+                lambda x, w=window: x.shift(1).rolling(w, min_periods=w // 2).mean()
+            )
+        )
+
+    return df
+
+
+# ─────────────────────────────────────────────
+# 4. Dış hava verisi (Open-Meteo CSV dışa aktarımı + Archive API)
+# ─────────────────────────────────────────────
+
+
+def load_weather_from_openmeteo_export_csv(path: Path | str) -> pd.DataFrame:
+    """Open-Meteo web arayüzünden indirilen saatlik CSV'yi okur.
+
+    Dosya tipik olarak 3 satır meta (koordinat, boş satır) + ``time`` başlıklı
+    tablo içerir. Sadece ``temperature_2m`` varsa diğer saatlik kolonlar NaN ile
+    eklenir (API çıktısı ile aynı şema).
+
+    Args:
+        path: ``open-meteo-*.csv`` gibi ham dosya yolu.
+
+    Returns:
+        Sütunlar: ``timestamp``, ``temperature_2m``, ``relative_humidity_2m``,
+        ``shortwave_radiation``, ``wind_speed_10m`` (UTC ``timestamp``).
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Hava CSV bulunamadı: {path}")
+
+    raw = pd.read_csv(path, skiprows=3)
+    raw = raw.rename(columns=lambda c: str(c).strip())
+
+    if "time" not in raw.columns:
+        raise ValueError(f"Beklenen 'time' sütunu yok. Kolonlar: {list(raw.columns)}")
+
+    temp_col = next(
+        (c for c in raw.columns if c != "time" and "temperature" in c.lower()),
+        None,
+    )
+    if temp_col is None:
+        raise ValueError(f"Sıcaklık sütunu bulunamadı. Kolonlar: {list(raw.columns)}")
+
+    weather_df = pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime(raw["time"], utc=True),
+            "temperature_2m": pd.to_numeric(raw[temp_col], errors="coerce"),
+        }
+    )
+
+    for col in (
+        "relative_humidity_2m",
+        "shortwave_radiation",
+        "wind_speed_10m",
+    ):
+        if col in raw.columns:
+            weather_df[col] = pd.to_numeric(raw[col], errors="coerce")
+        else:
+            weather_df[col] = np.nan
+
+    return weather_df
+
+
+def merge_weather_hourly_ts_utc(
+    df: pd.DataFrame,
+    weather_df: pd.DataFrame,
+    *,
+    base_temp: float = 18.3,
+) -> pd.DataFrame:
+    """``ts_utc`` (15 dk) ile saatlik hava tablosunu birleştirir; CDD/HDD ekler.
+
+    Önceden var olan hava sütunları varsa kaldırılıp yeniden birleştirilir
+    (notebook'u tekrar çalıştırma için).
+    """
+    out = df.copy()
+    for c in (
+        "temperature_2m",
+        "relative_humidity_2m",
+        "shortwave_radiation",
+        "wind_speed_10m",
+        "CDD",
+        "HDD",
+    ):
+        if c in out.columns:
+            out = out.drop(columns=[c])
+
+    w = weather_df.copy()
+    w["ts_hour"] = pd.to_datetime(w["timestamp"], utc=True).dt.floor("h")
+    out["ts_utc"] = pd.to_datetime(out["ts_utc"], utc=True)
+    out["ts_hour"] = out["ts_utc"].dt.floor("h")
+
+    merge_cols: list[str] = ["ts_hour"]
+    for c in (
+        "temperature_2m",
+        "relative_humidity_2m",
+        "shortwave_radiation",
+        "wind_speed_10m",
+    ):
+        if c in w.columns:
+            merge_cols.append(c)
+
+    out = out.merge(w[merge_cols], on="ts_hour", how="left").drop(columns=["ts_hour"])
+
+    if "temperature_2m" not in out.columns:
+        raise ValueError("weather_df içinde temperature_2m yok.")
+
+    for c in ("relative_humidity_2m", "shortwave_radiation", "wind_speed_10m"):
+        if c not in out.columns:
+            out[c] = np.nan
+
+    out["CDD"] = (out["temperature_2m"] - base_temp).clip(lower=0)
+    out["HDD"] = (base_temp - out["temperature_2m"]).clip(lower=0)
+    return out
+
+
+def fetch_weather_austin(
+    start_date: str,
+    end_date: str,
+    save_path: Path | None = None,
+) -> pd.DataFrame:
+    """Austin TX için saatlik hava verisi çeker (Open-Meteo Archive REST API).
+
+    Ücretsiz uç nokta; API anahtarı gerekmez. İstek şu taban URL ile yapılır:
+    ``https://archive-api.open-meteo.com/v1/archive`` — örnek dokümantasyondaki
+    Berlin koordinatları yerine ``AUSTIN_LAT`` / ``AUSTIN_LON`` kullanılır.
+
+    Args:
+        start_date: "YYYY-MM-DD" formatında başlangıç tarihi.
+        end_date:   "YYYY-MM-DD" formatında bitiş tarihi.
+        save_path:  Varsa Parquet olarak kaydeder (ZSTD sıkıştırma).
+
+    Returns:
+        ``timestamp`` sütunu UTC olan saatlik hava verisi DataFrame'i.
+
+    Gereksinim: ``requests``. İsteğe bağlı: ``requests-cache`` + ``retry-requests``
+    (varsa otomatik önbellek ve yeniden deneme kullanılır).
+    """
+    import requests  # noqa: PLC0415
+
+    hourly_vars = (
+        "temperature_2m,relative_humidity_2m,shortwave_radiation,wind_speed_10m"
+    )
+    params: dict[str, str] = {
+        "latitude": str(AUSTIN_LAT),
+        "longitude": str(AUSTIN_LON),
+        "start_date": start_date,
+        "end_date": end_date,
+        "hourly": hourly_vars,
+        "timezone": "UTC",
+    }
+
+    session: Any = requests.Session()
+    try:
+        import requests_cache  # type: ignore[import-untyped]
+        from retry_requests import retry  # type: ignore[import-untyped]
+
+        cache_dir = PROJECT_ROOT / ".cache" / "open_meteo_weather"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cached = requests_cache.CachedSession(str(cache_dir), expire_after=86400 * 7)
+        session = retry(cached, retries=5, backoff_factor=0.3)
+    except ImportError:
+        pass
+
+    resp = session.get(OPEN_METEO_ARCHIVE_URL, params=params, timeout=120)
+    resp.raise_for_status()
+    payload = resp.json()
+
+    if "reason" in payload or "error" in payload:
+        msg = payload.get("reason") or payload.get("error") or str(payload)
+        raise RuntimeError(f"Open-Meteo API hatası: {msg}")
+
+    hourly = payload.get("hourly")
+    if not isinstance(hourly, dict) or "time" not in hourly:
+        raise ValueError(f"Beklenmeyen API yanıtı (hourly yok): keys={list(payload.keys())}")
+
+    times = hourly["time"]
+    weather_df = pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime(times, utc=True),
+            "temperature_2m": hourly["temperature_2m"],
+            "relative_humidity_2m": hourly["relative_humidity_2m"],
+            "shortwave_radiation": hourly["shortwave_radiation"],
+            "wind_speed_10m": hourly["wind_speed_10m"],
+        }
+    )
+
+    if save_path is not None:
+        save_path = Path(save_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        weather_df.to_parquet(save_path, index=False, compression="zstd")
+
+    return weather_df
+
+
+def merge_weather(
+    df: pd.DataFrame,
+    weather_df: pd.DataFrame,
+    ts_col: str = "local_15min",
+) -> pd.DataFrame:
+    """Veri setini saatlik hava verisiyle birleştirir.
+
+    15 dakikalık zaman damgaları saate yuvarlanarak (floor) hava verisiyle
+    LEFT JOIN yapılır. Eşleşmeyen satırlar NaN kalır.
+    """
+    df = df.copy()
+
+    # pandas 3.0+: "H" alias deprecated → "h" kullan
+    df["_ts_hour"] = pd.to_datetime(df[ts_col], utc=True).dt.floor("h")
+
+    weather_merge = weather_df.copy()
+    weather_merge = weather_merge.rename(columns={"timestamp": "_ts_hour"})
+    weather_merge["_ts_hour"] = pd.to_datetime(weather_merge["_ts_hour"], utc=True)
+
+    df = df.merge(weather_merge, on="_ts_hour", how="left")
+    df = df.drop(columns=["_ts_hour"])
+    return df
+
+
+# ─────────────────────────────────────────────
+# 5. Kronolojik bölme
+# ─────────────────────────────────────────────
+
+def chronological_split(
+    df: pd.DataFrame,
+    train_ratio: float = 0.70,
+    val_ratio: float = 0.15,
+    timestamp_col: str = "local_15min",
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Zamansal sızıntı olmadan kronolojik train/val/test bölmesi.
+
+    Oranlar: train=%70, val=%15, test=%15 (varsayılan).
+    Shuffle yapılmaz; sıralama kesinlikle kronolojiktir.
+    """
+    if not 0 < train_ratio < 1:
+        raise ValueError(f"train_ratio 0-1 arasında olmalı, alınan: {train_ratio}")
+    if not 0 < val_ratio < 1:
+        raise ValueError(f"val_ratio 0-1 arasında olmalı, alınan: {val_ratio}")
+    if train_ratio + val_ratio >= 1.0:
+        raise ValueError("train_ratio + val_ratio < 1.0 olmalı.")
+
+    df = df.sort_values(timestamp_col).reset_index(drop=True)
+    n = len(df)
+    train_end = int(n * train_ratio)
+    val_end   = int(n * (train_ratio + val_ratio))
+    return (
+        df.iloc[:train_end].copy(),
+        df.iloc[train_end:val_end].copy(),
+        df.iloc[val_end:].copy(),
+    )
+
+
+# ─────────────────────────────────────────────
+# 6. Scaler fit & persist
+# ─────────────────────────────────────────────
+
+def fit_and_save_scaler(
+    X_train: np.ndarray,
+    scaler_type: str = "standard",
+    save_name: str = "scaler_train.pkl",
+) -> Any:
+    """Scaler'ı sadece train seti üzerine fit eder ve kaydeder.
+
+    Args:
+        X_train:     Train özellik matrisi [n_samples, n_features].
+        scaler_type: "standard" (StandardScaler) veya "minmax" (MinMaxScaler).
+        save_name:   `checkpoints/` altında kayıt dosya ismi.
+
+    Returns:
+        Fit edilmiş scaler nesnesi.
+    """
+    from sklearn.preprocessing import MinMaxScaler, StandardScaler  # noqa: PLC0415
+
+    if scaler_type not in {"standard", "minmax"}:
+        raise ValueError(f"scaler_type 'standard' veya 'minmax' olmalı, alınan: {scaler_type!r}")
+
+    scaler = StandardScaler() if scaler_type == "standard" else MinMaxScaler()
+    scaler.fit(X_train)
+    save_path = CHECKPOINTS / save_name
+    joblib.dump(scaler, save_path)
+    return scaler
+
+
+def load_scaler(save_name: str = "scaler_train.pkl") -> Any:
+    """Kaydedilmiş scaler'ı yükler."""
+    path = CHECKPOINTS / save_name
+    if not path.exists():
+        raise FileNotFoundError(f"Scaler dosyası bulunamadı: {path}")
+    return joblib.load(path)
+
+
+# ─────────────────────────────────────────────
+# 7. Windowing → [batch, lookback, features]
+# ─────────────────────────────────────────────
+
+def create_windows(
+    values: np.ndarray,
+    lookback: int = 96,
+    horizon: int = 4,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Zaman serisi pencerelerini oluşturur.
+
+    Args:
+        values:   [time, features] şeklinde numpy dizisi.
+                  Son sütunun hedef değişken olduğu varsayılır.
+        lookback: Geri bakış penceresi (adım sayısı).
+        horizon:  Tahmin ufku (adım sayısı).
+
+    Returns:
+        X: [n_windows, lookback, features]
+        y: [n_windows, horizon]  — son sütun (hedef değişken) değerleri.
+
+    Raises:
+        ValueError: `values` boyutu `lookback + horizon`'dan küçükse.
+    """
+    if len(values) < lookback + horizon:
+        raise ValueError(
+            f"Veri uzunluğu ({len(values)}) lookback+horizon "
+            f"({lookback + horizon}) değerinden küçük."
+        )
+
+    X_list: list[np.ndarray] = []
+    y_list: list[np.ndarray] = []
+
+    for i in range(lookback, len(values) - horizon + 1):
+        X_list.append(values[i - lookback : i])
+        y_list.append(values[i : i + horizon, -1])  # Son sütun = hedef
+
+    return (
+        np.array(X_list, dtype=np.float32),
+        np.array(y_list, dtype=np.float32),
+    )

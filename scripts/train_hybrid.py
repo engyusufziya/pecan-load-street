@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Hibrit model eğitimi. `PYTHONPATH=src python scripts/train_hybrid.py`"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from pecan_forecasting.utils import set_seed  # noqa: E402
+
+
+def main() -> None:
+    set_seed(42)
+    # TODO: hibrit mimari eğitimi
+
+
+if __name__ == "__main__":
+    main()

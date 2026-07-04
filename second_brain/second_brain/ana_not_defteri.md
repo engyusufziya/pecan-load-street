@@ -1,0 +1,69 @@
+# Ana not defteri (second_brain)
+
+Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "unutmamak" istediğin her şey burada tutulur. Özel konular büyürse [[literature_notes]], [[architecture_decisions]] gibi yan dosyalara taşınabilir; burada yalnızca özet + bağlantı bırak.
+
+## Son güncelleme
+
+- Tarih: 2026-05-13
+- Not: **Aşama 2 EDA + Feature Audit tamamlandı.** `03_initial_eda.ipynb` (10 bölüm) yeniden yazıldı. 94 kolondan 65'i drop edildi. `15min_eda.parquet` üretildi (876k × 72 kolon, 59 MB). lag_96 doluluk %98.9. Hava: `data/raw/open-meteo-30.26N97.69W157m.csv` (Open-Meteo dışa aktarımı) → `load_weather_from_openmeteo_export_csv` + `merge_weather_hourly_ts_utc`; canlı Archive API / “weather API key” kullanılmıyor. `15min_clean.parquet` içinde sıcaklık/CDD/HDD dolu.
+
+---
+
+## Aktif hedefler
+
+- [x] `notebooks/02_csv_to_parquet.ipynb` → 11 bölüm ETL pipeline tamamlandı (2026-05-12)
+- [x] `notebooks/03_initial_eda.ipynb` → EDA + Feature Audit; 65 kolon drop, 72 kolon `15min_eda.parquet` üretildi (2026-05-13)
+- [x] Weather: yerel CSV `open-meteo-30.26N97.69W157m.csv` → `weather_austin_2018.parquet` + `15min_clean` birleşimi (API anahtarı yok)
+- [ ] `notebooks/04_baseline_model.ipynb` → `15min_eda.parquet` üzerinde LazyPredict çalıştır
+- [ ] `notebooks/04_qdrant_ingestion.ipynb` → Qdrant Cloud'a feature pencere ingestion
+- [ ] `src/pecan_forecasting/vector_store.py` → `QdrantStore` sınıfı yaz
+
+---
+
+## Sonuçlar özeti (sayılar, koşular)
+
+| Tarih | Ne yaptık | Veri / aralık | Model | Önemli metrik / gözlem |
+|-------|-----------|---------------|-------|-------------------------|
+| 2026-05-11 | `notebooks/01_schema_check.ipynb` veri keşfi | `15minute_data_austin.csv` | Yok | 873,286 satır, 79 ham kolon, 25 dataid. |
+| 2026-05-11 | Proje kökünde `.venv` kuruldu; model iskeletleri yazıldı; ADR-001–005 belgelendi. | Yerel ortam | Yok | Python 3.13.10, pandas 3.0.2, torch 2.11.0. |
+| 2026-05-12 | Veri stratejisi revize: 1s verisi dışarıda, 1min + 15min seçildi. | 2.4 GB + 165 MB CSV | Yok | 1min: ~13.1 M satır tam yıl 2018. |
+| 2026-05-12 | DST/UTC kuralı (ADR-006), imputation stratejisi, Qdrant (ADR-007), PostgreSQL red (ADR-008) kararları alındı. | — | — | UTC offset aritmetiği (`substr col -offset h`) ile pytz olmadan DST çözüldü. |
+| 2026-05-12 | **ETL pipeline tamamlandı** (`02_csv_to_parquet.ipynb` — 11 bölüm) | `15min_clean.parquet` | Yok | 876,000 satır × 94 kolon. Hava: yerel Open-Meteo CSV (8760 saat); `temperature_2m` eşleşme %100; CDD/HDD türetildi. |
+| 2026-05-13 | **EDA + Feature Audit tamamlandı** (`03_initial_eda.ipynb` — 10 bölüm) | `15min_eda.parquet` | Yok | 65 kolon drop, 72 kolon kaldı. solar_owner: 19/6 hane. lag_96 doluluk %98.9. corr(net_load, lag_96)=0.71. 8 figür + 4 tablo üretildi. |
+
+---
+
+## Kararlar (kısa)
+
+- **EDA feature seti (2026-05-13):** 94 kolon → 72 kolon (`15min_eda.parquet`). Drop edilen 65 kolon: hava %100 NaN (3), solar2 %100 NaN, cihaz ≥95% boş (42), cihaz 50-95% boş (haneye özgü, 19). Korunan çekirdek + 6 cihaz (bayrak+agg). ML final feature: `net_load` (hedef), lag_1/4/96/192/672, roll_mean/std_4/96, grid_1m_std/range, temperature_2m/CDD/HDD/CDD_roll_24h, temporal sin/cos, solar_owner, has_air1, dataid_enc.
+- **Veri kaynağı:** 1min (tam yıl, volatilite kaynağı) + 15min (altın tablo, cross-check). 1s dışarıda. (ADR-001 revize)
+- **UTC hizalama:** Tüm timestamp'ler `strptime('%Y-%m-%d %H:%M:%S%z')` ile UTC'ye parse edilir; JOINlar UTC üzerinden yapılır. (ADR-006)
+- **Imputation:** Gap ≤3 bucket → lineer interpolasyon; 4–16 → ffill(limit=16); >16 → flag=2 (model pencerelerinde atlanır).
+- **Weather:** Birincil kaynak `data/raw/open-meteo-*.csv` (Open-Meteo dışa aktarımı; API anahtarı yok). `load_weather_from_openmeteo_export_csv` + `merge_weather_hourly_ts_utc` ile 15 dk tabloya JOIN; `CDD`/`HDD` aynı formül. İsteğe bağlı yedek: `fetch_weather_austin()` (Archive REST, yine anahtarsız).
+- **Vektör katmanı:** Qdrant Cloud — `pecan_load_windows` (96-dim, Cosine), `pecan_household_profiles` (~20-dim, Euclid). (ADR-007)
+- **PostgreSQL:** Kullanılmıyor — DuckDB ETL, Qdrant vektör ihtiyacını karşılar. (ADR-008)
+- **Ham CSV keşfi:** `N_ROWS = 50` varsayılan; kapsamlı analizde yalnızca gerekli kolon okunur.
+- **Vault:** Tek Obsidian vault yolu `second_brain/second_brain/`.
+
+---
+
+## Açık sorular / riskler
+
+- Cihaz kolonlarındaki yüksek eksiklik **çözüldü**: 65 kolon kalıcı drop; 6 cihaz (air1, furnace1, dishwasher1, clotheswasher1, refrigerator1, microwave1) `has_*` bayrak + günlük kWh ile tutuldu.
+- Cross-check (15min native vs 1min agg): %5 üzeri sapma oranı yüksekse araştır.
+- `n_minutes_observed < 15` olan bucket'ların ay dağılımı: belirli hanelerde sistematik mi?
+- Hava verisi: birincil kaynak sabit CSV; tekrar üretilebilirlik dosya sürümüyle sağlanır. `fetch_weather_austin` yedek yolunda `requests-cache` kullanılabilir.
+- CNN-TFT model iskeletleri henüz gerçek eğitim koşusu ile doğrulanmadı.
+- Qdrant `pecan_load_windows` collection boyutu: 25 hane × ~35,000 pencere/hane ≈ 875,000 vektör (manageable).
+
+---
+
+## Diğer not dosyalarına köprü
+
+- Mimari ADR: [[architecture_decisions]] (ADR-001 revize, ADR-006 DST/UTC, ADR-007 Qdrant, ADR-008 PostgreSQL)
+- İş akışı planı: [[is_akisi_plani]] (güncel — 6 aşama + Qdrant)
+- Literatür: [[literature_notes]]
+- Tez taslağı: [[thesis_outline]]
+- Deney notları: [[experiment_notes]]
+- Tez yazımı notları: `reports/thesis_notes.md` (vault dışı)
+- Deney tablosu: `experiments/experiment_log.md` (vault dışı)
