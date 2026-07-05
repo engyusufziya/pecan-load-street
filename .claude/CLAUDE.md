@@ -20,6 +20,8 @@
 | 5 — Tez Yazımı | LaTeX, iz sürülebilir sonuçlar | ⏳ Bekliyor |
 | 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
 
+> **Kapsam kararı (2026-07-05):** Akademik tez yazımı ve literatür taraması (Faz 5), çekirdek AI/modelleme fazları (2-4) tamamlanmadan başlatılmaz. Öncelik tamamen modelleme ve deneysel başarıdır.
+
 ## Okuma Zinciri (her AI oturumu başında)
 
 1. Bu dosya (anayasa + aktif faz)
@@ -36,7 +38,12 @@
 | Deney kayıtları (run-level) | `experiments/experiment_log.md` |
 | Seed / ortam / adlandırma kuralları | `checkpoints/reproducibility.md` |
 | Mimari + kapsam kararları (ADR) | `02_planlama/architecture_decisions.md` |
-| Tarihçe (değişmez arşiv) | `06_gunluk/`, `02_planlama/is_akisi_plani.md` (ARŞİV) |
+| Tarihçe (değişmez arşiv) + günlük oturum kayıtları | `06_gunluk/` (`YYYY-MM-DD_oturum_ozeti.md`), `02_planlama/is_akisi_plani.md` (ARŞİV) |
+
+## Günlük Kayıt (Journaling) Kuralı
+
+- **Oturum kapanış kaydı zorunlu:** Her çalışma oturumunun sonunda, o gün yapılan geliştirmeler, karşılaşılan hatalar, alınan kararlar ve sonraki oturuma bırakılan handoff notları `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` formatında dokümante edilir.
+- Gerekçe: dokümantasyon borcunu (Faz 1 denetiminde tespit edilen T4/R5 deseni) günlük olarak sıfırlamak; 1.5-2 saatlik oturum kısıtında bağlam kaybını önlemek.
 
 ## Zorunlu ML Kuralları
 
@@ -94,6 +101,7 @@
 4. **Explain Changes**: High-level summary at each step
 5. **Document Results**: Add review section to `tasks/todo.md`
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
+7. **Daily Journal**: End of session → `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` (bkz. "Günlük Kayıt Kuralı")
 
 ## Core Principles
 

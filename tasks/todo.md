@@ -40,7 +40,10 @@
 - [x] E2. Reproduction run'ı deney loguna işle
 - [x] E3. Faz kapanışı: todo işaretle, `ana_not_defteri` güncelle, kapanış commit'i
 
-## DL Fazı Ön Koşulları (ERTELENDİ — ADR-010; kullanıcı açıkça isteyene kadar başlanmaz)
+## DL Fazı Ön Koşulları — Faz 2 Hazırlığı (2026-07-05: sıradaki oturumun doğrudan adayı)
+
+> Durum: ADR-010 gereği hâlâ **ERTELENDİ** — kullanıcı açıkça "başla" demeden bu maddelere geçilmez. Ancak 2026-07-05 kararıyla, tez/literatür yerine bu liste bir sonraki oturumun birincil hazırlık gündemidir.
+
 - [ ] Model shape validation testleri (cnn/tft/hybrid sentetik forward)
 - [ ] CNN-TFT gerçek veri smoke run + ilk DL deney logu satırı
 - [ ] Baseline-DL karşılaştırma protokolü ADR'si (horizon uyumu)
@@ -61,4 +64,11 @@
 
 **Faz 1 DURUM: ✅ TAMAMEN KAPANDI (2026-07-05).** pytest 36/36 yeşil.
 
-**Sonraki oturum için seçenekler:** (a) teknik dokümantasyon §9 durum tablosunu Faz 1 sonucuyla güncelleme (küçük), (b) Faz 5 hazırlığı: literature_notes'u references.bib'ten doldurmaya başlama (R8), (c) kullanıcı kararıyla DL ön koşulları (ADR-010).
+**Stratejik karar (2026-07-05):** Tez yazımı ve literatür taraması (Faz 5) çekirdek AI/modelleme fazları (2-4) tamamlanmadan başlatılmayacak — bkz. `.claude/CLAUDE.md`. Bu nedenle sonraki oturum adayları arasından tez/literatür maddeleri çıkarıldı.
+
+**Sonraki oturum için doğrudan aday — Faz 2 Hazırlığı (DL Fazı Ön Koşulları, yukarıdaki liste; ADR-010 onayı bekliyor):**
+1. Model shape validation testleri (cnn/tft/hybrid sentetik forward)
+2. CNN-TFT gerçek veri smoke run + ilk DL deney logu satırı
+3. Baseline-DL karşılaştırma protokolü ADR'si (horizon uyumu)
+
+**Küçük yan görev (isteğe bağlı):** Teknik dokümantasyonun (`pecan_load_forecasting_technical_documentation.md`) §9 durum tablosunu Faz 1 sonucuyla güncelleme.
