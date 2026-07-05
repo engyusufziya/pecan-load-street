@@ -66,6 +66,7 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 
 ## Diğer not dosyalarına köprü
 
+- Baseline yeterlilik değerlendirmesi: [[baseline_adequacy_assessment]] (2026-07-05 — model seti yeterli; SARIMA/SVR hariç tutma gerekçeleri; DM testi + SN_lag96 eklendi)
 - Mimari ADR: [[architecture_decisions]] (ADR-001 revize, ADR-006 DST/UTC, ADR-007 Qdrant, ADR-008 PostgreSQL)
 - İş akışı planı: [[is_akisi_plani]] (güncel — 6 aşama + Qdrant)
 - Literatür: [[literature_notes]]

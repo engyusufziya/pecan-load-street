@@ -44,6 +44,7 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 | `04_denetim/` | [[project_audit_2026-07-04]] | Teknik proje denetim raporu |
 | `04_denetim/` | [[project_audit_and_risk_analysis_v1]] | İş akışı + tutarlılık (T1-T12) + SWOT + risk (R1-R9) analizi |
 | `05_tez/` | [[thesis_outline]] | Tez bölüm başlıkları (henüz boş şablon) |
+| `05_tez/` | [[baseline_adequacy_assessment]] | Baseline model seti yeterlilik değerlendirmesi + SARIMA/SVR hariç tutma gerekçeleri (2026-07-05) |
 | `05_tez/` | [[literature_notes]] | Kaynak özetleri (henüz boş şablon; `references.bib` dolu) |
 | `06_gunluk/` | [[2026-05-11 - Bugünkü işler]] | 2026-05-11 tarihli günlük çalışma kaydı |
 | *(kök)* | [[pecan_load_forecasting_technical_documentation]] | Kapsamlı teknik rapor — projeye yeni bakan biri için ana referans |
