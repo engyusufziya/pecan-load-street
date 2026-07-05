@@ -43,6 +43,7 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 | `03_veri/` | [[03_eda_dokumantasyon]] | EDA + Feature Audit detaylı dokümantasyonu (10 bölüm) |
 | `04_denetim/` | [[project_audit_2026-07-04]] | Teknik proje denetim raporu |
 | `04_denetim/` | [[project_audit_and_risk_analysis_v1]] | İş akışı + tutarlılık (T1-T12) + SWOT + risk (R1-R9) analizi |
+| `04_denetim/` | [[faz1_sonu_degerlendirme_2026-07-05]] | Faz 1 sonu değerlendirmesi — **B1 (P0): net_load formül bulgusu**, plan/diyagram/tez-portföy eksikleri, aksiyon sırası |
 | `05_tez/` | [[thesis_outline]] | Tez bölüm başlıkları (henüz boş şablon) |
 | `05_tez/` | [[baseline_adequacy_assessment]] | Baseline model seti yeterlilik değerlendirmesi + SARIMA/SVR hariç tutma gerekçeleri (2026-07-05) |
 | `05_tez/` | [[literature_notes]] | Kaynak özetleri (henüz boş şablon; `references.bib` dolu) |

@@ -44,6 +44,7 @@
 
 - **Oturum kapanış kaydı zorunlu:** Her çalışma oturumunun sonunda, o gün yapılan geliştirmeler, karşılaşılan hatalar, alınan kararlar ve sonraki oturuma bırakılan handoff notları `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` formatında dokümante edilir.
 - Gerekçe: dokümantasyon borcunu (Faz 1 denetiminde tespit edilen T4/R5 deseni) günlük olarak sıfırlamak; 1.5-2 saatlik oturum kısıtında bağlam kaybını önlemek.
+- **Literatür mikro-doz kuralı (2026-07-05):** Literatür taraması mikro-doz stratejisiyle yönetilecektir. Her oturum kaydının sonuna "Günün Literatür Mikro-Dozu" başlığıyla, incelenen akademik bir kaynaktan proje hedefleriyle (CNN-TFT, zaman serisi tahmini, SHAP) bağ kuran 1-2 paragraflık konsantre özet eklenecek ve bu notlar `05_tez/literature_notes.md` dosyasında da biriktirilecektir. Gerekçe: R8 riskini (boş tez katmanı) oturum başına ~10 dk maliyetle eritmek.
 
 ## Zorunlu ML Kuralları
 
@@ -101,7 +102,8 @@
 4. **Explain Changes**: High-level summary at each step
 5. **Document Results**: Add review section to `tasks/todo.md`
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
-7. **Daily Journal**: End of session → `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` (bkz. "Günlük Kayıt Kuralı")
+7. **Daily Journal**: Her çalışma oturumunun sonunda, o gün yapılan geliştirmeler `second_brain/second_brain/06_gunluk/` dizini altında `YYYY-MM-DD_oturum_ozeti.md` formatında dökümante edilecektir (bkz. "Günlük Kayıt Kuralı")
+8. **Literatür Mikro-Doz**: Literatür taraması mikro-doz stratejisiyle yönetilecektir. Her oturum kaydının sonuna incelenen akademik bir kaynaktan 1-2 paragraflık konsantre özet eklenecek ve bu notlar `second_brain/second_brain/05_tez/literature_notes.md` dosyasında da biriktirilecektir.
 
 ## Core Principles
 
