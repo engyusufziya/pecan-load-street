@@ -37,6 +37,31 @@ def set_seed(seed: int = 42) -> None:
 
 
 # ─────────────────────────────────────────────
+# Cihaz seçimi
+# ─────────────────────────────────────────────
+
+def get_device(prefer: str | None = None) -> torch.device:
+    """Eğitim cihazını seçer: cuda → mps (Apple Silicon) → cpu.
+
+    Args:
+        prefer: "cuda", "mps" veya "cpu". Verilirse yalnız o cihaz kullanılır;
+                kullanılamıyorsa sessizce başka cihaza düşülmez, hata verilir.
+    """
+    available = {
+        "cuda": torch.cuda.is_available(),
+        "mps": torch.backends.mps.is_available(),
+        "cpu": True,
+    }
+    if prefer is not None:
+        if prefer not in available:
+            raise ValueError(f"prefer 'cuda', 'mps' veya 'cpu' olmalı, alınan: {prefer!r}")
+        if not available[prefer]:
+            raise RuntimeError(f"İstenen cihaz kullanılamıyor: {prefer}")
+        return torch.device(prefer)
+    return torch.device(next(name for name, ok in available.items() if ok))
+
+
+# ─────────────────────────────────────────────
 # Checkpoint yardımcıları
 # ─────────────────────────────────────────────
 
