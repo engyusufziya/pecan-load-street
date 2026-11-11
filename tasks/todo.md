@@ -12,8 +12,8 @@
 
 ## 12–13 Kas — Kararlar
 
-- [ ] **Hedef kararı (kullanıcı + danışman, son gün 13 Kas):** `grid` (gerçek net yük) mi, `grid + solar` (brüt tüketim) mi?
-- [ ] **ADR-011:** hedef + B_tight sızıntı düzeltmesi + erratum listesi (hedef kararından sonra yazılır)
+- [x] **Hedef kararı (11 Kas, danışman + kullanıcı):** hedef = `grid` (gerçek net yük)
+- [x] **ADR-011:** hedef + B_tight sızıntı düzeltmesi + erratum listesi yazıldı (kod/öznitelik değişikliği ayrı onayla)
 - [ ] Notebook 03 §9.3–9.5 hesaplarının `features.py`'ye taşınması için onay
 - [ ] MPS cihaz seçimi (`trainer.py`; şu an yalnız cuda)
 - [ ] Bitirme 2 metni: LaTeX mi Word mü, hangi şablon

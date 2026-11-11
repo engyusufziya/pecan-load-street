@@ -6,7 +6,7 @@ Her karar: bağlam → seçenek → karar → gerekçe formatında tutulur.
 
 Bağlı notlar: [[ana_not_defteri]] | [[is_akisi_plani]]
 
-Son güncelleme: 2026-07-04
+Son güncelleme: 2026-11-11
 
 ---
 
@@ -38,6 +38,8 @@ Projede üç farklı zaman çözünürlüğünde veri mevcuttur:
 ---
 
 ## ADR-002: Hedef Değişken Tanımı (2026-05-11)
+
+> **Durum: Geçersiz (2026-11-11).** `grid` zaten net ölçümdür; bu tanım solar'ı iki kez çıkarıyordu. Yerine geçen: ADR-011.
 
 **Bağlam:**
 `grid` kolonu şebekeden çekilen veya enjekte edilen net enerjiyi temsil eder. Bazı hanelerde `solar` / `solar2` kolonları mevcuttur ve bu hanelerde `grid` negatif değer alabilir (solar fazlası şebekeye enjeksiyon).
@@ -203,6 +205,83 @@ Tabular ML benchmark tamamlandı (en iyi: XGBoost, test RMSE 0.361). CNN-TFT kod
 - Kısıtlı oturum bütçesinde, doğrulanmamış 1.692 satırlık DL kodunun hata ayıklaması kayıtsız/testsiz ortamda haftalar kaybettirir.
 - Bu karar, projenin tutarlı kapsam yönetimi deseninin devamıdır: API/UI ertelemesi ve ADR-007 (Qdrant) ertelemesiyle aynı ilke — **çekirdek sağlamlaşmadan yeni katman açılmaz.**
 - Tez açısından: konsolidasyon çıktıları (test güvencesi, repro doğrulaması, iz sürülebilir kayıtlar) metodoloji bölümünün doğrudan malzemesidir; kayıp iş değildir.
+
+---
+
+## ADR-011: Hedef Değişken = `grid`, B_tight Sızıntı Düzeltmeleri ve Erratum Listesi (2026-11-11)
+
+**Bağlam:**
+ADR-002 hedefi `net_load = grid − solar` olarak tanımlamıştı. Faz 2 geçiş denetimi, `grid` kolonunun zaten net ölçüm (tüketim − solar) olduğunu, dolayısıyla mevcut hedefin solar üretimini iki kez çıkardığını ("tüketim − 2 × solar") gösterdi. Aynı denetim, birincil öznitelik seti B_tight'ta hedefle aynı aralığın ya da test döneminin bilgisini taşıyan öznitelikler ve yanlış hesaplanmış hava gecikmeleri buldu (notebook 03 hücre 11, 25, 27, 29; notebook 02 hücre 10). Danışman 2026-11-11'de net yük istediğini bildirdi (solar etkisi hedefin içinde kalacak); kullanıcı aynı gün onayladı.
+
+### A) Hedef değişken
+
+**Seçenekler:**
+1. `grid` — gerçek (işaretli) net yük
+2. `grid + solar` — brüt tüketim. **Elendi:** solar etkisini hedeften siler; danışmanın istediği net yük değildir.
+3. Mevcut tanım `grid − solar` + erratum. **Elendi:** solar iki kez çıkar; fiziksel olarak savunulamaz.
+
+**Karar:**
+**Hedef = `grid` kolonu.** ADR-002 geçersizdir (durum notu düşüldü, metni değişmedi).
+
+**Kanıt** (yalnız train dönemi, `15min_clean.parquet`, salt okunur):
+
+| Gözlem | Değer | Anlamı |
+|---|---|---|
+| solar +1 kW → `grid` | −0,97 kW | `grid` solar üretimini zaten içeriyor |
+| solar +1 kW → `grid + solar` | 0,03 kW (değişmiyor) | `grid + solar` brüt tüketimdir |
+| `grid` < 0 oranı, solarsız haneler | %0,00 | Negatif değer yalnız solar fazlasından doğuyor |
+| `grid` < 0 oranı, solarlı haneler, güneşli anlar | %65 | Şebekeye enjeksiyon |
+| `air1` > `grid`, güneşli anlar | %87 | Tek bir cihaz `grid`'i aşıyor → `grid` brüt tüketim olamaz |
+| `air1` > `grid + solar`, güneşli anlar | %0 | Brüt tüketim cihaz yükünü her zaman kapsıyor |
+| Güneşli an ortalaması (kW) | brüt 2,05 · solar 2,61 · `grid` −0,56 · eski hedef −3,17 | 2,05 − 2,61 = −0,56; eski hedef solar'ı ikinci kez çıkarıyor |
+| Gece ortalaması (kW) | `grid` 1,37 · eski hedef 1,38 | Solar yokken iki tanım örtüşüyor; hata yalnız güneşli saatlerde |
+
+**Gerekçe:**
+- `grid`, sayacın gördüğü işaretli net yüktür; tezin "konut net yükü" (AS-1) ve prosumer anlatısıyla birebir örtüşür.
+- Eski hedefin hatası gece görünmez, güneşli saatlerde ortalama 2,61 kW'a ulaşır; yani tam da solarlı hanelerin ayırt edici davranışını bozar.
+- Hedefin bir bölümü negatiftir (geçiş raporu: train'de `grid` < 0 oranı %17,5); bu bir kusur değil, net yükün doğasıdır. Sıfır geçişlerinde şişen sMAPE'nin nasıl ele alınacağı ADR-013'e (karşılaştırma protokolü) bırakılır.
+
+**Sonuçlar:**
+- Eski çıta (XGBoost test RMSE 0,361) eski hedefe aittir ve **Bitirme 1 sonucu** olarak kalır; yeni hedefle kıyaslanamaz. Yeni çıta BASE-012+ koşularıyla kurulur.
+- `grid` ve `solar` kolonları modelleme tablosunda kalır (öznitelik olarak değil); solarlı/solarsız segment analizi yapılır.
+
+### B) B_tight sızıntı düzeltmeleri
+
+**Karar:** Aşağıdaki düzeltmeler hedef değişikliğiyle birlikte **tek bir** 02 → 03 → 04 yeniden koşusunda uygulanır (BASE-012+).
+
+| Öznitelik | Sorun | Karar |
+|---|---|---|
+| `solar_normalized` | Hedefle aynı aralığın solar değeri | Gecikmeli: 1 ve 96 adım, hane bazlı |
+| `solar_capacity_proxy` | Tüm yılın p99'u (test dahil) | Yalnız train'den hesaplanır |
+| `solar_owner`, `has_*` | Tüm yıldan türetiliyor | Yalnız train'den hesaplanır |
+| `appliance_share` | O anki cihaz toplamı / o anki `grid` (hedefin kendisi) | Çıkarılır |
+| `*_daily_kwh` | Aynı UTC gününün tamamı (gelecek saatler dahil) | Gecikmeli: önceki günün toplamı |
+| `grid_1m_std`, `grid_1m_range` | Hedefle aynı 15 dakika | Gecikmeli: 1 adım, hane bazlı |
+| `n_minutes_observed` | Hedefle aynı 15 dakika | Çıkarılır |
+| `temperature_2m`, `CDD`, `HDD`, `is_extreme_hot` | O anki gerçek hava | Kalır; tezde "mükemmel hava tahmini" varsayımı olarak yazılır |
+| `temp_lag_4h`, `temp_lag_24h`, `*_roll_24h` | Yanlış hesap (sızıntı değil; aşağıda) | Saatlik hava tablosunda hesaplanır, sonra birleştirilir |
+
+**Hava gecikmesi hatası (notebook 03 hücre 25):** Tablo zamana göre sıralanıp satır kaydırılıyor; her zaman damgasında 25 hane bulunduğu için `shift(16)` 4 saat geriye gitmiyor. `temp_lag_4h` satırların %85'inde o anki sıcaklığa eşit ve gerçek 4 saatlik gecikmeden ortalama 2,8 °C sapıyor; `temp_lag_24h` fiilen yaklaşık 1 saatlik gecikme; `CDD_roll_24h` ve `HDD_roll_24h` fiilen son 1 saatin toplamı (o anki CDD ile korelasyon 0,996).
+
+**Gerekçe:**
+- Hedef artık `grid` olduğu için aynı aralığın `grid`'inden ya da `solar`'ından türeyen her öznitelik hedefi doğrudan ele verir; "ham `grid`/`solar` hariç" kuralı türevlerini de kapsamalıdır.
+- Tüm yıldan hesaplanan statikler test dönemini eğitime taşır; etkisi küçük olsa da ADR-009'un "eğitim geleceği görmez" garantisini bozar.
+- Düzeltmelerin hedef değişikliğiyle aynı koşuda yapılması, baseline'ın yalnız bir kez yeniden üretilmesini sağlar.
+
+### C) Erratum listesi (Bitirme 2 metni)
+
+1. **Eş. 4.1 — hedef tanımı:** `net_load = grid − solar` solar'ı iki kez çıkarıyordu; doğru hedef `grid`.
+2. **Bitirme 1 sonuçları:** RMSE 0,361 dahil tüm metrikler eski hedef ve eski B_tight ile üretilmiştir; Bitirme 1 sonucu olarak sunulur, yeni sonuçlarla doğrudan kıyaslanmaz.
+3. **B_tight değişikliği:** Bölüm B'deki tablo (çıkarılan, gecikmeli yapılan ve yalnız train'den hesaplanan öznitelikler).
+4. **§6.2:** Korelasyonlar öznitelik önemi gibi sunulmuş; ayrım düzeltilir.
+5. **Hava gecikmeleri:** `temp_lag_4h`, `temp_lag_24h`, `CDD_roll_24h`, `HDD_roll_24h` adlarının söylediği gecikmeyi taşımıyordu (Bölüm B).
+6. **Negatif hedef oranı:** Metindeki negatif değer vurgusu (~%24) eski hedefe aittir; yeni hedefle yeniden hesaplanıp güncellenir (yeniden koşuda teyit edilir).
+
+**Uygulama:**
+- Bu ADR yalnız kararı kaydeder. Kod ve öznitelik değişikliği **ayrı kullanıcı onayıyla**, 14–16 Kas yeniden koşusunda yapılır; hedef kolonunun adı (`net_load` adının korunup korunmayacağı) o onayda netleşir.
+- Onay bekleyen yapısal öneri: notebook 03 hesaplarının `features.py` içinde küçük, test edilebilir fonksiyonlara taşınması.
+- `tests/test_leakage_guards.py` genişler: yasaklı kolon listesi, "gecikmeli öznitelik o anki değere eşit değil", "statik öznitelik yalnız train'den", "hava gecikmesi gerçekten 16/96 zaman adımı".
+- Yeniden koşudan sonra `.claude/CLAUDE.md` (hedef + çıta satırları) ve `ana_not_defteri.md` yeni hedefe göre güncellenir.
 
 ---
 
