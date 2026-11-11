@@ -19,6 +19,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from pecan_forecasting.data import TRAIN_END
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CHECKPOINTS  = PROJECT_ROOT / "checkpoints"
 CHECKPOINTS.mkdir(parents=True, exist_ok=True)
@@ -34,15 +36,13 @@ OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 # ─────────────────────────────────────────────
 
 def compute_net_load(df: pd.DataFrame) -> pd.DataFrame:
-    """net_load = grid - solar - solar2.
+    """net_load = grid (ADR-011).
 
-    Sütunlar yoksa veya NaN ise 0 kabul edilir.
-    Negatif değerler solar şebeke enjeksiyonunu gösterir; korunur.
+    `grid` sayaçtaki işaretli net ölçümdür (tüketim − solar); solar ayrıca
+    çıkarılmaz. Negatif değerler solar şebeke enjeksiyonunu gösterir; korunur.
     """
     df = df.copy()
-    solar  = df["solar"].fillna(0)  if "solar"  in df.columns else pd.Series(0, index=df.index)
-    solar2 = df["solar2"].fillna(0) if "solar2" in df.columns else pd.Series(0, index=df.index)
-    df["net_load"] = df["grid"] - solar - solar2
+    df["net_load"] = df["grid"]
     return df
 
 
@@ -136,6 +136,195 @@ def add_lag_features(
         )
 
     return df
+
+
+# ─────────────────────────────────────────────
+# 3b. Sızıntısız türetilmiş özellikler (ADR-011, bölüm B)
+# ─────────────────────────────────────────────
+
+STEP = pd.Timedelta(minutes=15)
+TOP_APPLIANCES = ["air1", "furnace1", "dishwasher1", "clotheswasher1", "refrigerator1", "microwave1"]
+DAILY_KWH_APPLIANCES = ["air1", "furnace1", "refrigerator1"]
+WEATHER_LAG_COLUMNS = ["temp_lag_4h", "temp_lag_24h", "CDD_roll_24h", "HDD_roll_24h"]
+
+
+def _sorted_regular_panel(df: pd.DataFrame, group_col: str, ts_col: str) -> pd.DataFrame:
+    """Paneli (hane, zaman) sırasına koyar; her hanede adım tam 15 dk değilse hata verir.
+
+    Satır kaydırmanın gerçek zaman gecikmesine eşit olması bu koşula bağlıdır.
+    """
+    s = df.sort_values([group_col, ts_col])
+    steps = s.groupby(group_col, observed=True)[ts_col].diff().dropna()
+    if (steps != STEP).any():
+        raise ValueError(f"Panel düzenli değil: '{ts_col}' adımı her hanede 15 dk olmalı.")
+    return s
+
+
+def add_group_lags(
+    df: pd.DataFrame,
+    cols: list[str],
+    lags: list[int],
+    group_col: str = "dataid",
+    ts_col: str = "ts_utc",
+) -> pd.DataFrame:
+    """Hane bazlı gecikmeli kopyalar ekler: ``{col}_lag_{lag}`` (lag: 15 dk adım sayısı).
+
+    Satır sırası ve index korunur.
+    """
+    out = df.copy()
+    grouped = _sorted_regular_panel(out, group_col, ts_col).groupby(group_col, observed=True)
+    for col in cols:
+        for lag in lags:
+            out[f"{col}_lag_{lag}"] = grouped[col].shift(lag).astype("float32")
+    return out
+
+
+def fit_household_statics(
+    train_df: pd.DataFrame,
+    group_col: str = "dataid",
+    solar_owner_min_kw: float = 0.05,
+    presence_min_share: float = 0.05,
+    capacity_quantile: float = 0.99,
+) -> pd.DataFrame:
+    """Hane bazlı statikleri hesaplar. Yalnız train dönemi satırlarıyla çağrılmalıdır.
+
+    Returns:
+        Index: hane. Sütunlar: ``solar_owner`` (ortalama solar ≥ eşik),
+        ``solar_capacity_proxy`` (solar sahiplerinde solar p99, diğerlerinde 0),
+        ``has_{cihaz}`` (cihaz ölçümünün dolu olduğu satır payı ≥ eşik).
+    """
+    grouped = train_df.groupby(group_col, observed=True)
+    statics = pd.DataFrame(index=grouped.size().index)
+
+    owner = grouped["solar"].mean() >= solar_owner_min_kw
+    statics["solar_owner"] = owner.astype("int8")
+    capacity = grouped["solar"].quantile(capacity_quantile)
+    statics["solar_capacity_proxy"] = capacity.where(owner, 0.0).fillna(0.0).astype("float32")
+
+    for appliance in TOP_APPLIANCES:
+        if appliance in train_df.columns:
+            share = grouped[appliance].agg(lambda x: x.notna().mean())
+            statics[f"has_{appliance}"] = (share >= presence_min_share).astype("int8")
+    return statics
+
+
+def add_household_statics(
+    df: pd.DataFrame,
+    train_end: str = TRAIN_END,
+    group_col: str = "dataid",
+    ts_col: str = "ts_utc",
+) -> pd.DataFrame:
+    """Statikleri yalnız ``ts <= train_end`` satırlarından hesaplar, tüm satırlara yazar.
+
+    Train döneminde hiç satırı olmayan hanelerde tüm statikler 0'dır.
+    """
+    out = df.copy()
+    ts = pd.to_datetime(out[ts_col], utc=True)
+    statics = fit_household_statics(out[ts <= pd.Timestamp(train_end, tz="UTC")], group_col)
+    for col in statics.columns:
+        out[col] = out[group_col].map(statics[col]).fillna(0).astype(statics[col].dtype)
+    return out
+
+
+def add_solar_normalized_lags(
+    df: pd.DataFrame,
+    lags: list[int] | None = None,
+    group_col: str = "dataid",
+    ts_col: str = "ts_utc",
+) -> pd.DataFrame:
+    """``solar_normalized_lag_{lag}`` ekler: solar / kapasite, [0, 1], hane bazlı gecikmeli.
+
+    ``solar_owner`` ve ``solar_capacity_proxy`` önceden eklenmiş olmalıdır
+    (`add_household_statics`). O anki ``solar_normalized`` tabloya yazılmaz:
+    hedefle aynı aralığın solar değeri sızıntıdır.
+    """
+    if lags is None:
+        lags = [1, 96]
+    out = df.copy()
+    is_owner = (out["solar_owner"] == 1) & (out["solar_capacity_proxy"] > 0)
+    out["solar_normalized"] = np.where(
+        is_owner, (out["solar"] / out["solar_capacity_proxy"]).clip(0, 1), 0.0
+    )
+    out = add_group_lags(out, ["solar_normalized"], lags, group_col, ts_col)
+    return out.drop(columns=["solar_normalized"])
+
+
+def add_prev_day_kwh(
+    df: pd.DataFrame,
+    appliances: list[str] | None = None,
+    group_col: str = "dataid",
+    ts_col: str = "ts_utc",
+) -> pd.DataFrame:
+    """``{cihaz}_prev_day_kwh`` ekler: önceki UTC gününün toplam tüketimi (kWh).
+
+    Aynı günün toplamı, günün henüz yaşanmamış saatlerini içerdiği için kullanılmaz.
+    Önceki günü olmayan satırlar NaN kalır.
+    """
+    if appliances is None:
+        appliances = DAILY_KWH_APPLIANCES
+    out = df.copy()
+    day = pd.to_datetime(out[ts_col], utc=True).dt.floor("D")
+    prev_day_keys = pd.MultiIndex.from_arrays([out[group_col], day - pd.Timedelta(days=1)])
+    for appliance in appliances:
+        daily_kwh = out[appliance].groupby([out[group_col], day]).sum(min_count=1) * 0.25
+        out[f"{appliance}_prev_day_kwh"] = daily_kwh.reindex(prev_day_keys).to_numpy(dtype="float32")
+    return out
+
+
+def build_weather_lag_table(weather_df: pd.DataFrame, base_temp: float = 18.3) -> pd.DataFrame:
+    """Saatlik hava tablosunda gecikme ve 24 saatlik toplamları hesaplar.
+
+    Hesap saatlik tabloda yapılır; 25 haneli panelde satır kaydırmak 4/24 saat
+    geriye gitmez (ADR-011).
+
+    Returns:
+        Index: saat (UTC). ``temp_lag_4h`` / ``temp_lag_24h``: 4 ve 24 saat önceki
+        sıcaklık. ``CDD_roll_24h`` / ``HDD_roll_24h``: o saatten önceki 24 saatin
+        toplamı (derece-saat), o anki saat hariç.
+    """
+    hours = pd.to_datetime(weather_df["timestamp"], utc=True).dt.floor("h")
+    temp = pd.Series(weather_df["temperature_2m"].to_numpy(dtype="float64"), index=hours)
+    temp = temp[~temp.index.duplicated()].sort_index().asfreq("h")
+
+    cdd = (temp - base_temp).clip(lower=0)
+    hdd = (base_temp - temp).clip(lower=0)
+    table = pd.DataFrame(
+        {
+            "temp_lag_4h": temp.shift(4),
+            "temp_lag_24h": temp.shift(24),
+            "CDD_roll_24h": cdd.shift(1).rolling(24, min_periods=12).sum(),
+            "HDD_roll_24h": hdd.shift(1).rolling(24, min_periods=12).sum(),
+        }
+    )
+    return table.astype("float32")
+
+
+def add_weather_lag_features(
+    df: pd.DataFrame,
+    weather_df: pd.DataFrame,
+    ts_col: str = "ts_utc",
+    base_temp: float = 18.3,
+) -> pd.DataFrame:
+    """`build_weather_lag_table` çıktısını 15 dk'lık panele saat bazında yazar."""
+    out = df.copy()
+    table = build_weather_lag_table(weather_df, base_temp)
+    hour = pd.to_datetime(out[ts_col], utc=True).dt.floor("h")
+    for col in WEATHER_LAG_COLUMNS:
+        out[col] = hour.map(table[col]).to_numpy(dtype="float32")
+    return out
+
+
+def add_leakage_safe_features(
+    df: pd.DataFrame,
+    weather_df: pd.DataFrame,
+    train_end: str = TRAIN_END,
+) -> pd.DataFrame:
+    """ADR-011 bölüm B'deki tüm düzeltilmiş özellikleri tek çağrıda ekler."""
+    out = add_household_statics(df, train_end)
+    out = add_solar_normalized_lags(out)
+    out = add_prev_day_kwh(out)
+    out = add_group_lags(out, ["grid_1m_std", "grid_1m_range"], [1])
+    return add_weather_lag_features(out, weather_df)
 
 
 # ─────────────────────────────────────────────

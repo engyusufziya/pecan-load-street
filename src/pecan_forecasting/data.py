@@ -12,13 +12,17 @@ DATA_PARQUET   = PROJECT_ROOT / "data" / "parquet"
 DATA_SAMPLES   = PROJECT_ROOT / "data" / "samples"
 DATA_PROCESSED = PROJECT_ROOT / "data" / "processed"
 
+# ADR-009 kronolojik split sınırları (UTC, dahil)
+TRAIN_END = "2018-08-31 23:59:59"
+VAL_END   = "2018-10-15 23:59:59"
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Feature setleri  (15min_eda.parquet sütun adlarıyla eşleşmeli)
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Ortak temel: lag/rolling EDA'da üretildi, TEKRAR hesaplanmıyor.
 _CORE_FEATURES: list[str] = [
-    # kimlik & segment
+    # kimlik & segment (solar_owner yalnız train'den — ADR-011)
     "dataid_enc", "solar_owner",
     # zamansal bayraklar
     "is_weekend", "is_holiday",
@@ -29,26 +33,36 @@ _CORE_FEATURES: list[str] = [
     # hava
     "temperature_2m", "CDD", "HDD",
     "temp_lag_4h", "temp_lag_24h", "CDD_roll_24h", "HDD_roll_24h", "is_extreme_hot",
-    # 1dk volatilite
-    "grid_1m_std", "grid_1m_range", "n_minutes_observed",
+    # 1dk volatilite (1 adım gecikmeli — ADR-011)
+    "grid_1m_std_lag_1", "grid_1m_range_lag_1",
     # lag / rolling (EDA'dan gelir)
     "lag_1", "lag_4", "lag_96", "lag_192", "lag_672",
     "roll_mean_4", "roll_std_4", "roll_mean_96", "roll_std_96",
     "roll_mean_672", "roll_std_672",
-    # cihaz türevleri
+    # cihaz türevleri (has_* ve kapasite yalnız train'den; kWh önceki günün toplamı — ADR-011)
     "has_air1", "has_furnace1", "has_dishwasher1", "has_refrigerator1",
-    "air1_daily_kwh", "furnace1_daily_kwh", "refrigerator1_daily_kwh",
-    "appliance_share", "solar_capacity_proxy", "solar_normalized",
+    "air1_prev_day_kwh", "furnace1_prev_day_kwh", "refrigerator1_prev_day_kwh",
+    "solar_capacity_proxy", "solar_normalized_lag_1", "solar_normalized_lag_96",
 ]
 
 FEATURE_SETS: dict[str, list[str]] = {
-    # B — Sıkı set (BİRİNCİL): grid / solar / grid_1m_mean hariç (sızıntı riski yüksek)
+    # B — Sıkı set (BİRİNCİL): hedefle aynı aralığın hiçbir ölçümü yok (ADR-011)
     "B_tight": _CORE_FEATURES,
-    # A — Geniş set: anlık şebeke ölçümleri dahil (referans / sızıntı karşılaştırması)
-    "A_wide":  _CORE_FEATURES + ["grid", "grid_1m_mean", "solar"],
+    # A — Geniş set: anlık şebeke ölçümleri dahil (referans / sızıntı karşılaştırması).
+    # `grid` burada yok: ADR-011'den beri hedefin kendisidir.
+    "A_wide":  _CORE_FEATURES + ["grid_1m_mean", "solar"],
 }
 
+# ADR-011: net_load = grid (sayaçtaki işaretli net yük)
 TARGET = "net_load"
+
+# Hedefle aynı aralığı (ya da aynı günün geleceğini) taşıyan kolonlar; B_tight'a giremez (ADR-011).
+FORBIDDEN_FEATURES: list[str] = [
+    "grid", "solar", "grid_1m_mean", "grid_1m_min", "grid_1m_max",
+    "grid_1m_std", "grid_1m_range", "n_minutes_observed",
+    "appliance_share", "solar_normalized",
+    "air1_daily_kwh", "furnace1_daily_kwh", "refrigerator1_daily_kwh",
+]
 
 # Asla feature olarak kullanılmayacak sütunlar (indeks / meta / yüksek-korelasyon zaten B'de hariç)
 DROP_ALWAYS: list[str] = [
@@ -98,8 +112,8 @@ def load_eda_dataset(
 def chronological_split(
     df: pd.DataFrame,
     ts_col: str = "ts_utc",
-    train_end: str = "2018-08-31 23:59:59",
-    val_end:   str = "2018-10-15 23:59:59",
+    train_end: str = TRAIN_END,
+    val_end:   str = VAL_END,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Zaman sırasına uygun train / val / test bölmesi.
 
