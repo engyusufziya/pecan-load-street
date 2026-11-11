@@ -4,12 +4,15 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 
 ## Son güncelleme
 
-- Tarih: 2026-07-04
-- Not: **Faz 1 — Konsolidasyon başladı** (ADR-010: DL bilinçli ertelendi). Baseline benchmark 2026-05-13'te tamamlanmıştı: en iyi model **XGBoost, test RMSE 0.361 / R² 0.970** (B_tight). 2026-07-04'te iki denetim raporu yazıldı ([[project_audit_2026-07-04]], [[project_audit_and_risk_analysis_v1]]), vault tematik klasörlere reorganize edildi, git hijyeni + `tasks/` kurulumu + SSoT senkronizasyonu yapıldı. Güncel yol haritası: `.claude/CLAUDE.md`.
+- Tarih: 2026-11-11
+- Not: **Faz 2 başladı (ADR-012).** Teslim 5 Aralık 2026; takvim `tasks/todo.md`'de. ADR-010 geçersiz. Bekleyen karar: hedef değişken (`grid` mi `grid + solar` mı; ADR-011, danışmanla, son gün 13 Kas). Salt okunur incelemede doğrulananlar: mevcut `net_load = grid − solar` solar'ı iki kez çıkarıyor (B1, yalnız train'de de geçerli); B_tight'ta eşzamanlı/tüm-yıl öznitelikleri var; hava gecikme öznitelikleri (`temp_lag_4h`, `temp_lag_24h`, `*_roll_24h`) yanlış hesaplanmış. Bu yüzden 0.361 Bitirme 1 sonucu olarak kalır; yeni çıta BASE-012+ ile kurulur. DM testi commit'lendi (41/41 test).
+- Önceki not (2026-07-04): **Faz 1 — Konsolidasyon başladı** (ADR-010: DL bilinçli ertelendi). Baseline benchmark 2026-05-13'te tamamlanmıştı: en iyi model **XGBoost, test RMSE 0.361 / R² 0.970** (B_tight). 2026-07-04'te iki denetim raporu yazıldı ([[project_audit_2026-07-04]], [[project_audit_and_risk_analysis_v1]]), vault tematik klasörlere reorganize edildi, git hijyeni + `tasks/` kurulumu + SSoT senkronizasyonu yapıldı. Güncel yol haritası: `.claude/CLAUDE.md`.
 
 ---
 
-## Aktif hedefler (Faz 1 — Konsolidasyon; detay: `tasks/todo.md`)
+## Aktif hedefler (Faz 2; güncel liste ve takvim: `tasks/todo.md`)
+
+Aşağıdaki maddeler Faz 1'in tamamlanan işleridir.
 
 - [x] `notebooks/02_csv_to_parquet.ipynb` → 11 bölüm ETL pipeline tamamlandı (2026-05-12)
 - [x] `notebooks/03_initial_eda.ipynb` → EDA + Feature Audit; 65 kolon drop, 72 kolon `15min_eda.parquet` üretildi (2026-05-13)

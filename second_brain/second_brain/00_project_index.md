@@ -1,9 +1,9 @@
 # Proje İndeksi
 
-Son güncelleme: 2026-07-04
+Son güncelleme: 2026-11-11
 
 > **Okuma zinciri:** `.claude/CLAUDE.md` (anayasa + aktif faz) → bu indeks → [[ana_not_defteri]] (güncel durum) → `tasks/todo.md` (aktif görevler)
-> **Aktif faz:** Faz 1 — Konsolidasyon (DL ertelendi, bkz. ADR-010)
+> **Aktif faz:** Faz 2 — CNN-TFT Doğrulama ve Mimari (bkz. ADR-012; teslim 5 Aralık 2026)
 
 ## Ana not defteri
 
@@ -16,7 +16,7 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 - **Modelleme tablosu (altın tablo):** `data/parquet/15min_eda.parquet` (876k × 72) — `15min_clean.parquet` ara katmandır
 - **Baseline şampiyonu:** XGBoost, test RMSE 0.361 / R² 0.970 (B_tight seti) — DL'in geçmesi gereken çıta
 - **Split protokolü:** Tarih-bazlı kronolojik (ADR-009): train ≤ 2018-08-31, val ≤ 2018-10-15, test sonrası (UTC)
-- **Planlanan model (ertelendi):** CNN-TFT hibrit, lookback=96, horizon=4, 15dk frekans (ADR-010)
+- **Planlanan model:** CNN-TFT hibrit, lookback=96, horizon=4, 15dk frekans (Faz 2 aktif, ADR-012)
 - **Vektör katmanı:** ⏸️ Ertelendi (ADR-007) — `vector_store.py` yazılmadı, güncel kapsamda değil
 
 ## Kod ve veri (vault dışı yollar)
@@ -37,7 +37,7 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 |--------|-----|----------|
 | `01_hafiza/` | [[ana_not_defteri]] | Proje birincil hafızası — sonuçlar, kararlar, bağlam |
 | `01_hafiza/` | [[experiment_notes]] | Hızlı deney gözlemleri |
-| `02_planlama/` | [[architecture_decisions]] | ADR-001 → ADR-010 (durum konvansiyonlu; 007 ve 010 erteleme kayıtları) |
+| `02_planlama/` | [[architecture_decisions]] | ADR-001 → ADR-012 (durum konvansiyonlu; 007 ertelendi, 010 geçersiz → 012; 011 hedef kararını bekliyor) |
 | `02_planlama/` | [[is_akisi_plani]] | ⚠️ ARŞİV — tarihsel plan; güncel yol haritası `.claude/CLAUDE.md`'de |
 | `03_veri/` | [[veri_sozlugu]] | `15min_eda.parquet` 72 kolonun tam açıklamalı sözlüğü |
 | `03_veri/` | [[03_eda_dokumantasyon]] | EDA + Feature Audit detaylı dokümantasyonu (10 bölüm) |
@@ -58,5 +58,5 @@ Tüm önemli sonuçlar, kararlar ve bağlam: **[[ana_not_defteri]]**
 | `02_csv_to_parquet.ipynb` | `1min_*.csv`, `15min_*.csv`, Open-Meteo CSV | `15min_clean.parquet` + ara parquet'ler | ✅ |
 | `03_initial_eda.ipynb` | `15min_clean.parquet` | `15min_eda.parquet` + `reports/figures/*` + tablolar | ✅ |
 | `04_baseline_model.ipynb` | `15min_eda.parquet` | `model_benchmark.csv` + 3 checkpoint | ✅ |
-| `05_tft_prototype.ipynb` | `15min_eda.parquet` | CNN-TFT sonuçları | ⏸️ Boş (DL ertelendi, ADR-010) |
-| `06_explainability_check.ipynb` | Eğitilmiş checkpoint | XAI figürleri | ⏸️ Boş (DL ertelendi) |
+| `05_tft_prototype.ipynb` | `15min_eda.parquet` | CNN-TFT sonuçları | ⏳ Boş (17–23 Kas, ADR-012) |
+| `06_explainability_check.ipynb` | Eğitilmiş checkpoint | XAI figürleri | ⏳ Boş (24–28 Kas, ADR-012) |

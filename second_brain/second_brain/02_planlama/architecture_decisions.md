@@ -186,6 +186,8 @@ Kesim 25 hanelik panelin **global zaman çizelgesine** göre yapılır: tüm han
 
 ## ADR-010: Derin Öğrenme Fazının Ertelenmesi — Önce Konsolidasyon (2026-07-04)
 
+> **Durum: Geçersiz (2026-11-11).** Kullanıcının açık isteğiyle Faz 2 başladı; erteleme sona erdi. Yerine geçen: ADR-012.
+
 **Bağlam:**
 Tabular ML benchmark tamamlandı (en iyi: XGBoost, test RMSE 0.361). CNN-TFT kod iskeleti yazılmış ancak hiç çalıştırılmamış durumda. 2026-07-04 denetimleri, dokümantasyon katmanının kod katmanının gerisinde kaldığını, deney kaydının hiç işletilmediğini ve test altyapısının bulunmadığını gösterdi (bkz. [[project_audit_and_risk_analysis_v1]]). Proje sahibi günlük 1.5-2 saatlik kısıtlı oturumlarla çalışıyor.
 
@@ -201,3 +203,40 @@ Tabular ML benchmark tamamlandı (en iyi: XGBoost, test RMSE 0.361). CNN-TFT kod
 - Kısıtlı oturum bütçesinde, doğrulanmamış 1.692 satırlık DL kodunun hata ayıklaması kayıtsız/testsiz ortamda haftalar kaybettirir.
 - Bu karar, projenin tutarlı kapsam yönetimi deseninin devamıdır: API/UI ertelemesi ve ADR-007 (Qdrant) ertelemesiyle aynı ilke — **çekirdek sağlamlaşmadan yeni katman açılmaz.**
 - Tez açısından: konsolidasyon çıktıları (test güvencesi, repro doğrulaması, iz sürülebilir kayıtlar) metodoloji bölümünün doğrudan malzemesidir; kayıp iş değildir.
+
+---
+
+## ADR-012: Faz 2'ye Geçiş ve Sıkıştırılmış Takvim (2026-11-11)
+
+> Not: ADR-011 numarası hedef değişken + B_tight düzeltmesi için ayrılmıştır; hedef kararı (kullanıcı + danışman, son gün 2026-11-13) geldikten sonra yazılır.
+
+**Bağlam:**
+Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REPRO-001 5/5 PASS). ADR-010, DL fazını "kullanıcı açıkça isteyene kadar" ertelemişti; kullanıcı 2026-11-11'de bu isteği açıkça bildirdi. Ayrıca 2026-07-05'te alınan "çekirdek modelleme fazları (2-4) bitmeden tez yazımı ve literatür taraması başlamaz" kararı yalnız `.claude/CLAUDE.md`'de duruyordu ve hiç ADR'ye işlenmemişti. Günlük çalışma süresi artık 5+ saattir (önceki varsayım: 1.5-2 saat).
+
+**Karar:**
+1. **Aktif faz: Faz 2.** ADR-010 geçersizdir (durum notu düşüldü, metni değişmedi).
+2. **2026-07-05 kapsam kararı kaldırıldı.** Bu ADR o kararı ilk kez kayda geçirir ve geçersiz kılar: tez metni aktarımı ve yazımı modellemeyle paralel yürür.
+3. **Faz 2-5 tek bir 24 günlük takvime iner:**
+
+| Tarih | İş |
+|---|---|
+| 12–13 Kas | ADR-011 (hedef + B_tight), MPS cihaz seçimi, rapor şablonu kararı |
+| 14–16 Kas | Öznitelik fonksiyonları + genişletilmiş sızıntı testleri; 02→03→04 tek yeniden koşu (BASE-012+); DM/HLN literatür notları; ADR-013 (karşılaştırma protokolü) |
+| 17–23 Kas | Hane bazlı pencereleme, `tests/test_model_shapes.py`, bileşen testleri (GRN, VSN, attention), smoke run, CNN-TFT eğitimi (DL-001+), çok ufuklu baseline'lar; paralelde PDF metninin yeni kaynağa aktarımı |
+| 24–28 Kas | ADR-005 sırasıyla dört açıklama katmanı (XAI-001+), karşılaştırma tablosu, DM, segment analizi |
+| 29 Kas–4 Ara | Yazım: yeni bölümler + erratum + D1–D3 diyagramları; 1 gün tampon |
+| 5 Ara | Teslim |
+
+4. **Eğitim ortamı:** Önce yerel M4 (MPS). Colab, W&B ve Optuna yalnız gerekirse kullanılır; veri Colab'a veya Drive'a yüklenmeden önce kullanıcıya sorulur.
+5. **Literatür:** Günlük mikro-doz kuralı kalkar. Yerine tarihli, hedefli liste gelir: 16 Kas'a kadar Diebold–Mariano (1995) ve Harvey–Leybourne–Newbold (1997); 24 Kas'a kadar Lundberg–Lee (2017) ve yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak. Her kaynak, kullanıldığı oturumda `05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
+6. **Oturum kaydı:** `06_gunluk/` kaydı zorunlu kalır ama en çok 5 satırdır.
+7. **Kapsam filtresi:** Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Qdrant (ADR-007) ve FastAPI + UI (Faz 5+) ertelenmiş kalır.
+8. **Plan kayarsa tarih değil kapsam daralır**, şu sırayla: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi.
+
+**Gerekçe:**
+- Teslim tarihi sabittir; esnek olan tek değişken kapsamdır.
+- Raporun düzenlenebilir kaynağı yoktur (yalnız PDF); metin aktarımı son haftaya bırakılırsa yazım yetişmez.
+- Yerel MPS, 25 hanelik veri için yeterlidir ve ham verinin dışarı yüklenmesini gerektirmez.
+- CNN-TFT gradient boosting'i geçemezse bu bir sonuçtur: "benzer doğruluk + yorumlanabilirlik" olarak dürüstçe raporlanır.
+
+**Uygulama:** `.claude/CLAUDE.md`, `00_project_index.md` ve `01_hafiza/ana_not_defteri.md` aktif fazı Faz 2 olarak gösterir; takvim `tasks/todo.md`'dedir.

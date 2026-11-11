@@ -5,22 +5,23 @@
 - **Tez:** "Interpretable Hybrid Deep Learning for Residential Load Forecasting: A CNN-TFT and SHAP-based Approach using Pecan Street Data" (lisans bitirme projesi)
 - **Veri:** Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Modelleme tablosu: `data/parquet/15min_eda.parquet` (876k × 72). Hedef: `net_load`.
 - **Geçilecek çıta:** test RMSE < 0.361 (XGBoost, B_tight seti — `reports/tables/model_benchmark.csv`)
-- **Çalışma modeli:** Günlük 1.5-2 saatlik oturumlar; mikro görevler; JIT skill yükleme (`.cursor/skills/` yalnız aktif fazın uzmanlarını içerir)
+- **Teslim:** 5 Aralık 2026. Tek öncelik tezi eksiksiz teslim etmek.
+- **Çalışma modeli:** Günlük 5+ saat (ADR-012); mikro görevler; JIT skill yükleme (`.cursor/skills/` yalnız aktif fazın uzmanlarını içerir)
 
 ## Yol Haritası ve Aktif Faz
 
-> **AKTİF FAZ: 1 — Konsolidasyon**
+> **AKTİF FAZ: 2 — CNN-TFT Doğrulama ve Mimari** (ADR-012, 2026-11-11)
 
 | Faz | Kapsam | Durum |
 |-----|--------|-------|
-| 1 — Konsolidasyon | Plan + baseline katmanının sağlamlaştırılması: SSoT senkronu, deney kaydı, sızıntı/metrik testleri, baseline repro doğrulaması | 🟢 AKTİF |
-| 2 — CNN-TFT Doğrulama ve Mimari | Shape testleri, smoke run, karşılaştırma protokolü ADR'si | ⏸️ ERTELENDİ (ADR-010) — kullanıcı açıkça isteyene kadar başlanmaz |
-| 3 — Eğitim ve Optimizasyon (Colab) | W&B, hiperparametre arama, checkpoint'ler | ⏸️ ERTELENDİ |
-| 4 — SHAP ve Açıklanabilirlik | VSN → attention → SHAP (ADR-005 sırası) | ⏸️ ERTELENDİ |
-| 5 — Tez Yazımı | LaTeX, iz sürülebilir sonuçlar | ⏳ Bekliyor |
+| 1 — Konsolidasyon | Plan + baseline katmanının sağlamlaştırılması: SSoT senkronu, deney kaydı, sızıntı/metrik testleri, baseline repro doğrulaması | ✅ Tamamlandı |
+| 2 — CNN-TFT Doğrulama ve Mimari | ADR-011 (hedef + B_tight), tek yeniden koşu (BASE-012+), ADR-013 (karşılaştırma protokolü), shape testleri, smoke run | 🟢 AKTİF (12–23 Kas) |
+| 3 — Eğitim ve Optimizasyon | Önce yerel M4 (MPS); Colab/W&B/Optuna yalnız gerekirse | ⏳ 17–23 Kas |
+| 4 — SHAP ve Açıklanabilirlik | VSN → attention → SHAP (ADR-005 sırası) | ⏳ 24–28 Kas |
+| 5 — Tez Yazımı | Yeni bölümler + erratum + D1–D3; metin aktarımı 17 Kas'tan itibaren paralel | ⏳ 29 Kas–4 Ara |
 | 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
 
-> **Kapsam kararı (2026-07-05):** Akademik tez yazımı ve literatür taraması (Faz 5), çekirdek AI/modelleme fazları (2-4) tamamlanmadan başlatılmaz. Öncelik tamamen modelleme ve deneysel başarıdır.
+> **Kapsam kararı (ADR-012, 2026-11-11):** 2026-07-05 tarihli "modelleme bitmeden tez yazımı başlamaz" kararı kaldırıldı. Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Plan kayarsa tarih değil kapsam daralır: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi. Günlük takvim: `tasks/todo.md`.
 
 ## Okuma Zinciri (her AI oturumu başında)
 
@@ -42,9 +43,9 @@
 
 ## Günlük Kayıt (Journaling) Kuralı
 
-- **Oturum kapanış kaydı zorunlu:** Her çalışma oturumunun sonunda, o gün yapılan geliştirmeler, karşılaşılan hatalar, alınan kararlar ve sonraki oturuma bırakılan handoff notları `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` formatında dokümante edilir.
-- Gerekçe: dokümantasyon borcunu (Faz 1 denetiminde tespit edilen T4/R5 deseni) günlük olarak sıfırlamak; 1.5-2 saatlik oturum kısıtında bağlam kaybını önlemek.
-- **Literatür mikro-doz kuralı (2026-07-05):** Literatür taraması mikro-doz stratejisiyle yönetilecektir. Her oturum kaydının sonuna "Günün Literatür Mikro-Dozu" başlığıyla, incelenen akademik bir kaynaktan proje hedefleriyle (CNN-TFT, zaman serisi tahmini, SHAP) bağ kuran 1-2 paragraflık konsantre özet eklenecek ve bu notlar `05_tez/literature_notes.md` dosyasında da biriktirilecektir. Gerekçe: R8 riskini (boş tez katmanı) oturum başına ~10 dk maliyetle eritmek.
+- **Oturum kapanış kaydı zorunlu, en çok 5 satır (ADR-012):** Her çalışma oturumunun sonunda yapılanlar, kararlar ve sonraki oturumun ilk işi `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` dosyasına yazılır.
+- Gerekçe: dokümantasyon borcunu (Faz 1 denetiminde tespit edilen T4/R5 deseni) günlük olarak sıfırlamak; oturumlar arası bağlam kaybını önlemek.
+- **Hedefli literatür listesi (ADR-012; mikro-doz kuralının yerine geçer):** 16 Kas'a kadar Diebold–Mariano (1995) ve Harvey–Leybourne–Newbold (1997); 24 Kas'a kadar Lundberg–Lee (2017) ve yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak. Her kaynak, kullanıldığı oturumda `05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
 
 ## Zorunlu ML Kuralları
 
@@ -102,8 +103,8 @@
 4. **Explain Changes**: High-level summary at each step
 5. **Document Results**: Add review section to `tasks/todo.md`
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
-7. **Daily Journal**: Her çalışma oturumunun sonunda, o gün yapılan geliştirmeler `second_brain/second_brain/06_gunluk/` dizini altında `YYYY-MM-DD_oturum_ozeti.md` formatında dökümante edilecektir (bkz. "Günlük Kayıt Kuralı")
-8. **Literatür Mikro-Doz**: Literatür taraması mikro-doz stratejisiyle yönetilecektir. Her oturum kaydının sonuna incelenen akademik bir kaynaktan 1-2 paragraflık konsantre özet eklenecek ve bu notlar `second_brain/second_brain/05_tez/literature_notes.md` dosyasında da biriktirilecektir.
+7. **Daily Journal**: Her çalışma oturumunun sonunda `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` dosyasına en çok 5 satırlık kayıt yazılır (bkz. "Günlük Kayıt Kuralı")
+8. **Hedefli Literatür**: Kaynaklar ADR-012'deki tarihli listeye göre okunur; her kaynak kullanıldığı oturumda `second_brain/second_brain/05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
 
 ## Core Principles
 
