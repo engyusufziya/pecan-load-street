@@ -14,14 +14,19 @@
 
 - [x] **Hedef kararı (11 Kas, danışman + kullanıcı):** hedef = `grid` (gerçek net yük)
 - [x] **ADR-011:** hedef + B_tight sızıntı düzeltmesi + erratum listesi yazıldı (kod/öznitelik değişikliği ayrı onayla)
-- [ ] Notebook 03 §9.3–9.5 hesaplarının `features.py`'ye taşınması için onay
-- [ ] MPS cihaz seçimi (`trainer.py`; şu an yalnız cuda)
+- [x] Notebook 03 §9.3–9.5 hesaplarının `features.py`'ye taşınması onaylandı (11 Kas); hedef kolonunun adı `net_load` kalır (= `grid`)
+- [x] MPS cihaz seçimi (`trainer.py::get_device`, cuda → mps → cpu; bu makinede mps)
 - [ ] Bitirme 2 metni: LaTeX mi Word mü, hangi şablon
 
 ## 14–16 Kas — Tek yeniden koşu
 
-- [ ] Öznitelik fonksiyonları `features.py`'de (gecikmeli solar, yalnız-train statikler, önceki gün kWh, doğru hava gecikmeleri)
-- [ ] `tests/test_leakage_guards.py` genişletmesi (yasaklı kolonlar, gecikme ≠ o anki değer, statikler yalnız train, hava gecikmesi 16/96 adım)
+- [x] Öznitelik fonksiyonları `features.py`'de (`add_leakage_safe_features` tek çağrı; gerçek veride 0,8 sn)
+- [x] `tests/test_leakage_guards.py` genişletmesi (15 yeni test; 64/64)
+- [ ] Notebook hücrelerini fonksiyonlara bağla (kullanıcı diff'i gördükten sonra):
+  - nb 02 hücre 16: `net_load = grid` (`compute_net_load`)
+  - nb 03 hücre 11, 25, 27, 29: elle hesaplar yerine `add_leakage_safe_features(df, weather_df)`; `is_extreme_hot` kalır; hücre 29 grafiği gecikmesiz `solar_normalized` kullanıyor, uyarlanır
+  - nb 03 hücre 32, 34: `grid_1m_std`, `appliance_share` içeren kolon listeleri
+  - nb 04: A_wide artık `grid` içermiyor; SN_lag96 satırı eklenir
 - [ ] Notebook 02 → 03 → 04 tek yeniden koşu → BASE-012+ (`experiment_log.md`), SN_lag96 satırı dahil
 - [ ] Literatür: Diebold–Mariano (1995) + Harvey–Leybourne–Newbold (1997) → `references.bib` + `literature_notes.md` (3–5 satır)
 - [ ] **ADR-013:** karşılaştırma protokolü (H=4, hizalama, metrikler, zaman damgası ortalamalı DM, segmentler, yorumlanabilirlik ölçütü)
@@ -53,4 +58,4 @@
 
 ## Review
 
-*(Görevler tamamlandıkça bu bölüme sonuç özeti eklenir.)*
+- **11 Kas gecesi (ADR-011 uygulaması, kod katmanı):** `features.py`'ye 7 fonksiyon, `data.py`'de yeni B_tight + `FORBIDDEN_FEATURES`, 15 yeni sızıntı testi, `get_device`. 64/64 test. Sekiz kasıtlı hata denemesinin sekizi de testlerce yakalandı. Gerçek veride (salt okunur): yeni hava gecikmeleri tam 16/96 adım, eski değerlerden ortalama 2,76 °C farklı; `solar_owner` ve `has_*` hiçbir hanede değişmedi, `solar_capacity_proxy` 19 hanede en çok 0,11 kW değişti. **Dikkat:** `15min_eda.parquet` yeniden koşuya kadar yeni B_tight ile uyumsuz; notebook 04 o zamana kadar çalışmaz.

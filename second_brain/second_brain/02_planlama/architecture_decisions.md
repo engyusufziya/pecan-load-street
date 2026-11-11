@@ -283,6 +283,8 @@ ADR-002 hedefi `net_load = grid − solar` olarak tanımlamıştı. Faz 2 geçi�
 - `tests/test_leakage_guards.py` genişler: yasaklı kolon listesi, "gecikmeli öznitelik o anki değere eşit değil", "statik öznitelik yalnız train'den", "hava gecikmesi gerçekten 16/96 zaman adımı".
 - Yeniden koşudan sonra `.claude/CLAUDE.md` (hedef + çıta satırları) ve `ana_not_defteri.md` yeni hedefe göre güncellenir.
 
+> **Uygulama notu (2026-11-11):** Kullanıcı onayıyla hedef kolonunun adı `net_load` kalır (`net_load = grid`). Kod katmanı tamamlandı: `features.py::add_leakage_safe_features`, `data.py::FORBIDDEN_FEATURES`, genişletilmiş `tests/test_leakage_guards.py`. `A_wide` setinden `grid` çıkarıldı (artık hedefin kendisi). Yeni öznitelik adları: `solar_normalized_lag_1/96`, `*_prev_day_kwh`, `grid_1m_std_lag_1`, `grid_1m_range_lag_1`. Yeniden koşu bekliyor.
+
 ---
 
 ## ADR-012: Faz 2'ye Geçiş ve Sıkıştırılmış Takvim (2026-11-11)
