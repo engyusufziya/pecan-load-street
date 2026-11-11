@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from pecan_forecasting.metrics import (
+    diebold_mariano,
     mae,
     mape_filtered,
     persistence_forecast,
@@ -70,6 +71,49 @@ class TestPinballLoss:
         assert pinball_loss(y_true, under, 0.9) > pinball_loss(y_true, over, 0.9)
         # q=0.1: tersi
         assert pinball_loss(y_true, under, 0.1) < pinball_loss(y_true, over, 0.1)
+
+
+class TestDieboldMariano:
+    def test_clearly_better_model_gives_negative_stat_and_small_p(self):
+        rng = np.random.default_rng(42)
+        y_true = np.zeros(500)
+        pred_good = rng.normal(0, 0.1, 500)   # küçük hata
+        pred_bad = rng.normal(0, 1.0, 500)    # büyük hata
+        res = diebold_mariano(y_true, pred_good, pred_bad)
+        assert res["dm_stat"] < 0            # negatif → model 1 daha iyi
+        assert res["p_value"] < 0.01
+
+    def test_sign_flips_when_models_swapped(self):
+        rng = np.random.default_rng(7)
+        y_true = rng.normal(0, 1, 300)
+        p1 = y_true + rng.normal(0, 0.2, 300)
+        p2 = y_true + rng.normal(0, 0.5, 300)
+        r12 = diebold_mariano(y_true, p1, p2)
+        r21 = diebold_mariano(y_true, p2, p1)
+        assert r12["dm_stat"] == pytest.approx(-r21["dm_stat"])
+        assert r12["p_value"] == pytest.approx(r21["p_value"])
+
+    def test_identical_forecasts_are_not_significant(self):
+        y_true = np.array([1.0, 2.0, 3.0, 4.0])
+        pred = np.array([1.1, 2.1, 2.9, 4.2])
+        res = diebold_mariano(y_true, pred, pred.copy())
+        assert res["dm_stat"] == 0.0
+        assert res["p_value"] == 1.0
+
+    def test_equal_quality_noise_is_not_significant(self):
+        rng = np.random.default_rng(123)
+        y_true = rng.normal(0, 1, 2000)
+        p1 = y_true + rng.normal(0, 0.3, 2000)
+        p2 = y_true + rng.normal(0, 0.3, 2000)
+        res = diebold_mariano(y_true, p1, p2)
+        assert res["p_value"] > 0.05
+
+    def test_nan_rows_are_dropped(self):
+        y_true = np.array([1.0, 2.0, np.nan, 4.0])
+        p1 = np.array([1.0, 2.0, 3.0, 4.0])
+        p2 = np.array([0.0, 1.0, 3.0, 3.0])
+        res = diebold_mariano(y_true, p1, p2)
+        assert res["n"] == 3
 
 
 class TestNaiveBaselines:

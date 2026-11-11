@@ -155,6 +155,73 @@ def all_metrics(
 
 
 # ─────────────────────────────────────────────
+# Tahmin karşılaştırma testi
+# ─────────────────────────────────────────────
+
+def diebold_mariano(
+    y_true: np.ndarray,
+    y_pred_1: np.ndarray,
+    y_pred_2: np.ndarray,
+    h: int = 1,
+    power: int = 2,
+) -> dict:
+    """Diebold-Mariano testi (Harvey-Leybourne-Newbold küçük örneklem düzeltmeli).
+
+    İki tahmin serisinin doğruluk farkının istatistiksel anlamlılığını ölçer.
+    Kayıp farkı d_t = |e1_t|^power − |e2_t|^power üzerinden; varyans, ufuk h için
+    h−1 gecikmeli otokovaryanslarla (HAC) hesaplanır (Diebold & Mariano, 1995;
+    Harvey ve ark., 1997).
+
+    Not: Seriler zaman sıralı kabul edilir. Panel (25 hane) veride test seti
+    ts_utc sıralı stack'tir; h=1'de HAC yalnız gamma_0 kullandığından bu
+    varsayım sonucu etkilemez.
+
+    Args:
+        y_true:   Gerçek değerler.
+        y_pred_1: Birinci modelin tahminleri.
+        y_pred_2: İkinci modelin tahminleri.
+        h:        Tahmin ufku (varyans gecikme sayısı h-1). 1-adım için 1.
+        power:    Kayıp üssü (2 → kare hata / RMSE, 1 → mutlak hata / MAE).
+
+    Returns:
+        dict: dm_stat (negatif → model 1 daha iyi), p_value (çift yönlü,
+        t_{n-1}), mean_loss_diff, n.
+    """
+    from scipy import stats
+
+    y_true = np.asarray(y_true, dtype=float)
+    e1 = np.abs(y_true - np.asarray(y_pred_1, dtype=float)) ** power
+    e2 = np.abs(y_true - np.asarray(y_pred_2, dtype=float)) ** power
+    mask = ~(np.isnan(e1) | np.isnan(e2))
+    d = (e1 - e2)[mask]
+    n = int(d.size)
+    d_bar = float(np.mean(d))
+
+    d_c = d - d_bar
+    gamma = [float(np.dot(d_c, d_c)) / n]
+    for k in range(1, h):
+        gamma.append(float(np.dot(d_c[k:], d_c[:-k])) / n)
+    var_d = (gamma[0] + 2.0 * sum(gamma[1:])) / n
+
+    if var_d <= 0:
+        # Kayıp farkı sabit: fark yoksa anlamsız, varsa sonsuz kanıt.
+        dm = 0.0 if d_bar == 0 else float(np.sign(d_bar) * np.inf)
+        p = 1.0 if d_bar == 0 else 0.0
+    else:
+        dm = d_bar / np.sqrt(var_d)
+        # HLN küçük örneklem düzeltmesi
+        dm *= float(np.sqrt((n + 1 - 2 * h + h * (h - 1) / n) / n))
+        p = float(2 * stats.t.sf(abs(dm), df=n - 1))
+
+    return {
+        "dm_stat": float(dm),
+        "p_value": float(p),
+        "mean_loss_diff": d_bar,
+        "n": n,
+    }
+
+
+# ─────────────────────────────────────────────
 # Baseline modeller
 # ─────────────────────────────────────────────
 
