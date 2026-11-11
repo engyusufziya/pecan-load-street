@@ -22,7 +22,7 @@
 
 - [x] Öznitelik fonksiyonları `features.py`'de (`add_leakage_safe_features` tek çağrı; gerçek veride 0,8 sn)
 - [x] `tests/test_leakage_guards.py` genişletmesi (15 yeni test; 64/64)
-- [ ] Notebook hücrelerini fonksiyonlara bağla (kullanıcı diff'i gördükten sonra):
+- [x] Notebook hücrelerini fonksiyonlara bağla (kuru koşu hatasız; çıktılar yeniden koşuya kadar eski):
   - nb 02 hücre 16: `net_load = grid` (`compute_net_load`)
   - nb 03 hücre 11, 25, 27, 29: elle hesaplar yerine `add_leakage_safe_features(df, weather_df)`; `is_extreme_hot` kalır; hücre 29 grafiği gecikmesiz `solar_normalized` kullanıyor, uyarlanır
   - nb 03 hücre 32, 34: `grid_1m_std`, `appliance_share` içeren kolon listeleri
