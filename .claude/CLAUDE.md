@@ -26,9 +26,17 @@
 ## Okuma Zinciri (her AI oturumu başında)
 
 1. Bu dosya (anayasa + aktif faz)
-2. `second_brain/second_brain/00_project_index.md` (vault haritası)
-3. `second_brain/second_brain/01_hafiza/ana_not_defteri.md` (güncel durum + sonuçlar)
-4. `tasks/todo.md` (aktif görevler) + `tasks/lessons.md` (dersler)
+2. `tasks/todo.md` (aktif görevler + takvim)
+
+Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_index.md` (vault haritası), `second_brain/second_brain/01_hafiza/ana_not_defteri.md` (güncel durum + sonuçlar), `tasks/lessons.md` (dersler), ilgili ADR.
+
+## Token Tasarrufu Kuralları (2026-11-11)
+
+- **Tek oturum = tek mikro görev.** Görev bitip commit atılınca kullanıcıya `/clear` önerilir; yeni görev yeni oturumda başlar.
+- **Model tipi (görev başlamadan önce):** Her görevin ilk satırında `Tip:` ile model önerisi verilir. Rutin iş (commit, doküman, test koşma, küçük düzenleme) → `Tip: Bu görev rutin; /model ile Sonnet'e geç.` Zor iş (ADR, sızıntı analizi, hata ayıklama, model mimarisi) → `Tip: Bu görev zor; güçlü modelde kal.` Öneri mevcut modelden farklıysa göreve başlanmaz, kullanıcının yanıtı beklenir.
+- **Notebook'lar bütün okunmaz.** Yalnız ilgili hücre okunur (arama ya da hücre numarasıyla).
+- **Uzun çıktılar dosyaya yazılır.** Eğitim ve yeniden koşu çıktıları log dosyasına gider; yalnız son satırları okunur.
+- **Subagent yalnız kullanıcı isteyince.** Artifact/rapor da yalnız istenince üretilir.
 
 ## Single Source of Truth Haritası
 
@@ -59,17 +67,14 @@
 
 ## Workflow Orchestration
 
-### 1. Plan Mode Default
-- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions)
+### 1. Plan Mode for Structural Changes Only
+- Enter plan mode only for structural changes or architectural decisions (new module, target/feature change, ADR)
+- Small, well-defined micro tasks run directly, without plan mode
 - If something goes sideways, STOP and re-plan immediately - don't keep pushing
-- Use plan mode for verification steps, not just building
-- Write detailed specs upfront to reduce ambiguity
 
 ### 2. Subagent Strategy
-- Use subagents liberally to keep main context window clean
-- Offload research, exploration, and parallel analysis to subagents
-- For complex problems, throw more compute at it via subagents
-- One task per subagent for focused execution
+- Do not spawn subagents unless the user asks (each one starts cold and re-reads context)
+- Search and read with direct tools; read only the part of a file that is needed
 
 ### 3. Self-Improvement Loop
 - After ANY correction from the user: update `tasks/lessons.md` with the pattern
