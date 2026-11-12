@@ -154,7 +154,7 @@ def main() -> int:
     booster = xgb.Booster()
     booster.load_model(str(CHECKPOINTS / "xgb_B.ubj"))
     dtest = xgb.DMatrix(X_test_B, feature_names=feat_cols_B)
-    best_iter = 1472  # model_benchmark.csv best_params kaydı
+    best_iter = int(expected_df.loc["XGBoost_B", "best_params"].split("=")[1])  # "best_iter=N"
     y_hat = booster.predict(dtest, iteration_range=(0, best_iter + 1))
     rpt = regression_report(y_test, y_hat, label="XGBoost_B", mape_eps=MAPE_EPS)
     results.append(("XGBoost_B", *compare("XGBoost_B", rpt, expected_df.loc["XGBoost_B"])))
