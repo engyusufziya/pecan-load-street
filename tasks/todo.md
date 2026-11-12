@@ -27,7 +27,7 @@
   - nb 03 hücre 11, 25, 27, 29: elle hesaplar yerine `add_leakage_safe_features(df, weather_df)`; `is_extreme_hot` kalır; hücre 29 grafiği gecikmesiz `solar_normalized` kullanıyor, uyarlanır
   - nb 03 hücre 32, 34: `grid_1m_std`, `appliance_share` içeren kolon listeleri
   - nb 04: A_wide artık `grid` içermiyor; SN_lag96 satırı eklenir
-- [ ] Notebook 02 → 03 → 04 tek yeniden koşu → BASE-012+ (`experiment_log.md`), SN_lag96 satırı dahil
+- [x] Notebook 02 → 03 → 04 tek yeniden koşu → BASE-012…023 + REPRO-002 (`experiment_log.md`), SN_lag96 satırı dahil (12 Kas)
 - [ ] Literatür: Diebold–Mariano (1995) + Harvey–Leybourne–Newbold (1997) → `references.bib` + `literature_notes.md` (3–5 satır)
 - [ ] **ADR-013:** karşılaştırma protokolü (H=4, hizalama, metrikler, zaman damgası ortalamalı DM, segmentler, yorumlanabilirlik ölçütü)
 
@@ -59,3 +59,4 @@
 ## Review
 
 - **11 Kas gecesi (ADR-011 uygulaması, kod katmanı):** `features.py`'ye 7 fonksiyon, `data.py`'de yeni B_tight + `FORBIDDEN_FEATURES`, 15 yeni sızıntı testi, `get_device`. 64/64 test. Sekiz kasıtlı hata denemesinin sekizi de testlerce yakalandı. Gerçek veride (salt okunur): yeni hava gecikmeleri tam 16/96 adım, eski değerlerden ortalama 2,76 °C farklı; `solar_owner` ve `has_*` hiçbir hanede değişmedi, `solar_capacity_proxy` 19 hanede en çok 0,11 kW değişti. **Dikkat:** `15min_eda.parquet` yeniden koşuya kadar yeni B_tight ile uyumsuz; notebook 04 o zamana kadar çalışmaz.
+- **12 Kas (tek yeniden koşu):** nb 02 → 03 → 04 hatasız (8 dk 51 sn), parquet 876k × 74. Yeni çıta LightGBM RMSE 0.5051 (BASE-018); CatBoost 0.5053, XGBoost 0.5083, persistence 0.6102, SN_lag96 1.2796. Persistence'a göre kazanç %47'den %17'ye indi (sızıntı giderildi). `reproduce_baseline.py`'deki sabit `best_iter=1472` CSV'den okunacak şekilde düzeltildi; REPRO-002 5/5 PASS. 64/64 test. ADR-013'e devredilenler: naive satırlarda n_test hizalaması, boosting üçlüsünün DM ile sıralanması, Ridge `alpha` ızgara sınırında.

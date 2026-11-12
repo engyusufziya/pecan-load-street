@@ -4,8 +4,9 @@ Bu dosya projenin **birincil hafızasıdır**: sonuçlar, kararlar, bağlam ve "
 
 ## Son güncelleme
 
-- Tarih: 2026-11-11
-- Not: **Faz 2 başladı (ADR-012).** Teslim 5 Aralık 2026; takvim `tasks/todo.md`'de. ADR-010 geçersiz. Bekleyen karar: hedef değişken (`grid` mi `grid + solar` mı; ADR-011, danışmanla, son gün 13 Kas). Salt okunur incelemede doğrulananlar: mevcut `net_load = grid − solar` solar'ı iki kez çıkarıyor (B1, yalnız train'de de geçerli); B_tight'ta eşzamanlı/tüm-yıl öznitelikleri var; hava gecikme öznitelikleri (`temp_lag_4h`, `temp_lag_24h`, `*_roll_24h`) yanlış hesaplanmış. Bu yüzden 0.361 Bitirme 1 sonucu olarak kalır; yeni çıta BASE-012+ ile kurulur. DM testi commit'lendi (41/41 test).
+- Tarih: 2026-11-12
+- Not: **ADR-011 yeniden koşusu tamamlandı (BASE-012…023 + REPRO-002).** Hedef `grid`, yeni B_tight. Yeni çıta: **LightGBM test RMSE 0.5051 / R² 0.855** (BASE-018). CatBoost (0.5053) ve XGBoost (0.5083) çok yakın; sıralama DM testine (ADR-013) bırakıldı. Modellerin persistence'a göre RMSE kazancı %47'den %17'ye indi; bu düşüş giderilen sızıntının boyutunu gösterir. 64/64 test, REPRO-002 5/5 PASS.
+- Önceki not (2026-11-11): **Faz 2 başladı (ADR-012).** Teslim 5 Aralık 2026; takvim `tasks/todo.md`'de. ADR-010 geçersiz. Bekleyen karar: hedef değişken (`grid` mi `grid + solar` mı; ADR-011, danışmanla, son gün 13 Kas). Salt okunur incelemede doğrulananlar: mevcut `net_load = grid − solar` solar'ı iki kez çıkarıyor (B1, yalnız train'de de geçerli); B_tight'ta eşzamanlı/tüm-yıl öznitelikleri var; hava gecikme öznitelikleri (`temp_lag_4h`, `temp_lag_24h`, `*_roll_24h`) yanlış hesaplanmış. Bu yüzden 0.361 Bitirme 1 sonucu olarak kalır; yeni çıta BASE-012+ ile kurulur. DM testi commit'lendi (41/41 test).
 - Önceki not (2026-07-04): **Faz 1 — Konsolidasyon başladı** (ADR-010: DL bilinçli ertelendi). Baseline benchmark 2026-05-13'te tamamlanmıştı: en iyi model **XGBoost, test RMSE 0.361 / R² 0.970** (B_tight). 2026-07-04'te iki denetim raporu yazıldı ([[project_audit_2026-07-04]], [[project_audit_and_risk_analysis_v1]]), vault tematik klasörlere reorganize edildi, git hijyeni + `tasks/` kurulumu + SSoT senkronizasyonu yapıldı. Güncel yol haritası: `.claude/CLAUDE.md`.
 
 ---
@@ -39,6 +40,7 @@ Aşağıdaki maddeler Faz 1'in tamamlanan işleridir.
 | 2026-05-13 | **Tabular ML benchmark tamamlandı** (`04_baseline_model.ipynb`) | `15min_eda.parquet`, split ADR-009 | Ridge/EN/RF/LGB/XGB/CatBoost + 2 naive | **XGBoost şampiyon: test RMSE 0.361, MAE 0.186, R² 0.970, sMAPE 22.1** (B_tight). A_wide sızıntı referansı R²≈0.999 → sızıntı denetimi kanıtı. Kayıt: `model_benchmark.csv` + 3 checkpoint. |
 | 2026-07-04 | **Denetim + Konsolidasyon başlangıcı** | Tüm repo + vault | Yok | 2 denetim raporu (T1-T12 tutarsızlık, R1-R9 risk). ADR-009 (split) + ADR-010 (DL erteleme). Vault reorganizasyonu, `tasks/` kurulumu, git hijyeni. |
 | 2026-07-04 | **Faz 1 Konsolidasyon TAMAMLANDI** | `15min_eda.parquet` + checkpoint'ler | XGB/LGB/CatBoost (inference) | **REPRO-001: 5/5 PASS** — baseline metrikleri checkpoint'lerden ≤1e-3 toleransla yeniden üretildi. pytest 24/24 (sızıntı guard + metrik). Deney logu SSoT: BASE-001…011 + REPRO-001. |
+| 2026-11-12 | **ADR-011 yeniden koşusu** (nb 02 → 03 → 04, `nbconvert --execute`) | `15min_eda.parquet` (876k × 74), hedef `grid`, split ADR-009 | Ridge/EN/RF/LGB/XGB/CatBoost + 3 naive (SN_lag96 yeni) | **Yeni çıta: LightGBM RMSE 0.5051, MAE 0.262, R² 0.855** (B_tight). CatBoost 0.5053, XGBoost 0.5083, persistence 0.6102. Eski 0.361 kıyaslanamaz (eski hedef). REPRO-002 5/5 PASS. Kayıt: BASE-012…023. |
 
 ---
 

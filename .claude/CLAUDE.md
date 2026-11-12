@@ -4,7 +4,7 @@
 
 - **Tez:** "Interpretable Hybrid Deep Learning for Residential Load Forecasting: A CNN-TFT and SHAP-based Approach using Pecan Street Data" (lisans bitirme projesi)
 - **Veri:** Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Modelleme tablosu: `data/parquet/15min_eda.parquet` (876k × 72). Hedef: `net_load`.
-- **Geçilecek çıta:** test RMSE < 0.361 (XGBoost, B_tight seti — `reports/tables/model_benchmark.csv`)
+- **Geçilecek çıta:** test RMSE < 0.5051 (LightGBM, hedef `grid`, B_tight seti; BASE-018, ADR-011 — `reports/tables/model_benchmark.csv`). Eski 0.361 eski hedefe aittir ve kıyaslanamaz.
 - **Teslim:** 5 Aralık 2026. Tek öncelik tezi eksiksiz teslim etmek.
 - **Çalışma modeli:** Günlük 5+ saat (ADR-012); mikro görevler; JIT skill yükleme (`.cursor/skills/` yalnız aktif fazın uzmanlarını içerir)
 
