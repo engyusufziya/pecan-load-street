@@ -29,7 +29,7 @@
   - nb 04: A_wide artık `grid` içermiyor; SN_lag96 satırı eklenir
 - [x] Notebook 02 → 03 → 04 tek yeniden koşu → BASE-012…023 + REPRO-002 (`experiment_log.md`), SN_lag96 satırı dahil (12 Kas)
 - [x] Literatür: Diebold–Mariano (1995) + Harvey–Leybourne–Newbold (1997) → `references.bib` + `literature_notes.md` (3–5 satır)
-- [ ] **ADR-013:** karşılaştırma protokolü (H=4, hizalama, metrikler, zaman damgası ortalamalı DM, segmentler, yorumlanabilirlik ölçütü)
+- [x] **ADR-013:** karşılaştırma protokolü (H=4, hizalama, metrikler, zaman damgası ortalamalı DM, segmentler, yorumlanabilirlik ölçütü) — yazıldı, 15 Kas
 
 ## 17–23 Kas — CNN-TFT
 
@@ -37,7 +37,7 @@
 - [ ] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention)
 - [ ] Smoke run (yerel MPS)
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
-- [ ] Çok ufuklu baseline'lar (h=2–4: persistence, SN_lag96, XGBoost direct)
+- [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
 
 ## 24–28 Kas — Açıklanabilirlik ve karşılaştırma

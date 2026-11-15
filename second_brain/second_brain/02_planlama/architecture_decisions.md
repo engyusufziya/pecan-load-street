@@ -321,3 +321,77 @@ Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REP
 - CNN-TFT gradient boosting'i geçemezse bu bir sonuçtur: "benzer doğruluk + yorumlanabilirlik" olarak dürüstçe raporlanır.
 
 **Uygulama:** `.claude/CLAUDE.md`, `00_project_index.md` ve `01_hafiza/ana_not_defteri.md` aktif fazı Faz 2 olarak gösterir; takvim `tasks/todo.md`'dedir.
+
+---
+
+## ADR-013: Karşılaştırma Protokolü — CNN-TFT ve Baseline'lar (2026-11-15)
+
+**Bağlam:**
+Baseline'lar tek adımlı (h=1) nokta tahmini üretir; CNN-TFT `[H=4 × 3 kuantil]` çıktı verir. ADR-011 yeniden koşusu (BASE-012…023) üç konuyu bu ADR'ye devretti: naive satırlarda `n_test` farklı (184.643 / 184.559 / 184.509), boosting üçlüsünün RMSE farkı ≤ 0,003 ve Ridge `alpha` arama ızgarasının üst sınırında. ADR-011 ayrıca sıfır geçişlerinde şişen sMAPE'yi buraya bıraktı. Protokol, CNN-TFT eğitilmeden **önce** sabitlenir; böylece sonuçlar görüldükten sonra kural seçilemez. Kullanıcı 2026-11-15'te onayladı.
+
+**Karar:**
+
+### 1) Ufuk ve nokta tahmini
+- H = 4 adım (1 saat). Tahmin başlangıcı `t0` = son ölçülen adım; hedefler `y(t0+1 … t0+4)`.
+- CNN-TFT tek modelle dört adımı verir; nokta tahmini q50'dir.
+- Çok ufuklu baseline'lar: persistence `ŷ(t0+h) = y(t0)`, SN_lag96 `ŷ(t0+h) = y(t0+h−96)`, **LightGBM direct** (ufuk başına bir model). XGBoost çok ufuklu koşulara alınmaz; çıtayı LightGBM koyuyor (BASE-018).
+
+### 2) Bilgi kümesi
+- İki model ailesi aynı B_tight satırlarını görür. Görülen son satır `t0+1` satırıdır; bu satırın ölçüm öznitelikleri en az 1 adım gecikmeli olduğundan `t0` sonrasına ait ölçüm içermez (ADR-011).
+- LightGBM direct: `satır(t0+1) → y(t0+h)`. CNN-TFT: `satır(t0−94 … t0+1) → y(t0+1 … t0+4)` (lookback = 96).
+- Sonuç: h=1 kesiti mevcut tek adımlı benchmark ile aynı kurulumdur; BASE-018 h=1 çıtası olarak geçerliliğini korur.
+- Hiçbir model `t0+1` sonrasının hava verisini görmez. `t0+1` anındaki gerçek hava, ADR-011'deki "mükemmel hava tahmini" varsayımıyla iki aileye de açıktır.
+
+### 3) Hizalama
+- Ana tablo yalnız **ortak (hane, `t0`) kümesinde** hesaplanır: tüm modellerin h=1…4 için geçerli tahmini olan, hedefleri tümüyle test döneminde (ADR-009) kalan ve hane sınırını aşmayan pencereler.
+- Naive satırlar da bu kümede yeniden hesaplanır; her tabloda `n` raporlanır.
+- Lookback penceresi validation satırlarına yalnız **girdi** olarak uzanabilir; hedef olarak asla.
+- Ortak kümede LightGBM h=1 RMSE'si 0,5051'den küçük farkla sapabilir; kıyas ortak kümedeki değerle yapılır, 0,5051 başlık çıtası olarak kalır.
+
+### 4) Metrikler
+- **Birincil:** RMSE (kW, ters ölçeklenmiş), ufuk başına ve dört ufkun havuzlanmış değeri.
+- **İkincil:** MAE; persistence'a göre beceri puanı `1 − RMSE / RMSE_persistence`; WAPE `Σ|e| / Σ|y|`.
+- sMAPE ve MAPE ana tablodan çıkar (CSV'de Bitirme 1 ile süreklilik için kalır, yorumlanmaz).
+- Olasılıksal metrikler (pinball q10/q50/q90, %80 aralık kapsaması ve ortalama genişliği) yalnız CNN-TFT için **betimsel** raporlanır; baseline'ların kuantil çıktısı yoktur.
+
+### 5) Diebold–Mariano testi
+- Kayıp farkı her hedef zaman damgasında 25 hane üzerinden ortalanır (n ≈ 7.392); test bu seri üzerinde, HLN düzeltmesiyle ve h−1 gecikmeli varyansla çalıştırılır (`metrics.py::diebold_mariano`).
+- **Birincil hipotez:** CNN-TFT ile LightGBM direct, kare kayıp, ufuk başına 4 test, Holm düzeltmesi, α = 0,05, çift yönlü.
+- **İkincil:** mutlak kayıp; CNN-TFT ile persistence; boosting üçlüsü ikili kıyasları (h=1, Holm).
+- **Sağlamlık kontrolü:** kayıp farkı UTC gününe ortalanır (n ≈ 77) ve DM h=1 ile yinelenir. İki sonuç çelişirse **tutucu olan** (reddetmeyen) yazılır.
+- DM ile doğrulanmadan hiçbir model "şampiyon" olarak adlandırılmaz.
+
+### 6) Segmentler
+- Saat dilimi (Austin yerel saati: 00–06, 06–12, 12–18, 18–24), ay (Eki 16–31, Kas, Ara), solarlı/solarsız (19/6 hane; `solar_owner` yalnız train'den).
+- Ek: hane başına RMSE dağılımı (25 değer; CNN-TFT'nin LightGBM'i geçtiği hane sayısı).
+- Segment sonuçları betimseldir; segmentlerde DM uygulanmaz (çoklu test).
+
+### 7) Yorumlanabilirlik ölçütü
+- **(a) Sadakat — birincil, nicel:** Modelin en önemli dediği 5 öznitelik permüte edildiğinde oluşan RMSE artışı, rastgele seçilmiş 5 özniteliğin permütasyonundaki ortalama artıştan (10 rastgele çekim) büyük olmalıdır. Sıralama kaynağı: VSN ve ortalama |SHAP|, ayrı ayrı. Yeniden eğitim gerekmez.
+- **(b) Tutarlılık — nicel, betimsel:** VSN sıralaması ile ortalama |SHAP| sıralaması arasındaki Spearman ρ raporlanır (eşik konmaz).
+- **(c) Fiziksel akla yatkınlık — nitel:** günlük döngü, yakın geçmiş ve sıcaklığın önem sıralamasındaki yeri.
+- Destekleyici kaynak 24 Kas'a kadar doğrulanıp `literature_notes.md`'ye işlenir (ADR-012 listesi); doğrulanmadan künye yazılmaz.
+
+### 8) Seçim ve sonuç dili
+- Model ve hiperparametre seçimi yalnız validation'da yapılır; test, final model başına bir kez kullanılır.
+- Seed = 42 zorunlu; ek seed'ler (43, 44) yalnız zaman kalırsa ve ortalama ± std olarak raporlanır.
+- Sonuç, birincil hipoteze göre üç kategoriden biriyle yazılır: **anlamlı daha iyi** / **ayırt edilemez** ("benzer doğruluk + yorumlanabilirlik") / **anlamlı daha kötü** (dürüstçe raporlanır; ADR-012).
+
+**Gerekçe:**
+- **Bilgi kümesi:** Aynı satırlar ve aynı `t0`, iki aile arasındaki farkın veri erişiminden değil modelden kaynaklandığını garanti eder; h=1 kesitinin mevcut benchmark ile örtüşmesi yeniden koşu gerektirmez.
+- **sMAPE'nin çıkması:** Test hedefinin %17,3'ü negatif, %2,5'i sıfıra 0,1 kW'tan yakındır (`15min_eda.parquet`); yüzde metrikleri bu bölgede şişer. WAPE sıfır geçişinden etkilenmez.
+- **Zaman damgası ortalaması:** 25 hane aynı zaman damgasını paylaşır ve hataları ilişkilidir; hane-satırlarını bağımsız gözlem saymak etkin örneklem büyüklüğünü şişirir.
+- **Günlük sağlamlık kontrolü:** 15 dakikalık kayıp farkı serisi h−1 gecikmenin ötesinde otokorelasyon taşıyabilir; bu durumda yalnız h−1 gecikmeli DM fazla reddeder ve ≤ 0,003'lük farklar yanlışlıkla anlamlı çıkabilir.
+- **q50 ve RMSE:** Medyan tahmini MAE'yi en küçükler, RMSE'yi değil; bu CNN-TFT'ye hafif dezavantajdır. Çıta RMSE ile tanımlı olduğu için birincil metrik değişmez; MAE ve mutlak kayıplı DM bunu dengeler ve tezde açıkça yazılır.
+- **Sadakat ölçütü:** Önem sıralaması modelin gerçek davranışını yansıtmasa da grafik üretir; permütasyon sınaması iddiayı başarısız olabilen bir karşılaştırmaya indirir.
+
+**Sınırlılıklar (tezde yazılır):**
+- Ridge `alpha = 1000` arama ızgarasının üst sınırındadır; Ridge şampiyon adayı olmadığından yeniden koşulmaz.
+- İlişkili öznitelikler (ör. `lag_1` ile `roll_mean_4`, r = 0,90) permütasyon etkisini bastırır; bu yüzden sınama tek tek değil 5'li grupla yapılır, yine de etki tam giderilmez.
+- Tek seed; test dönemi yalnız Ekim ortası–Aralık (ADR-009).
+- AS-1…AS-3 metinleri repoda bulunmadığından bu ADR'nin araştırma sorularıyla eşlemesi boş bırakılmıştır.
+
+**Uygulama:**
+- 17–23 Kas: hane bazlı pencereleme ortak (hane, `t0`) anahtarını üretir; çok ufuklu baseline'lar (persistence, SN_lag96, LightGBM direct) bu anahtarla kaydedilir.
+- 24–28 Kas: karşılaştırma tablosu, DM (zaman damgası + günlük ortalama), segmentler, sadakat sınaması. Zaman damgası/gün ortalaması için `diebold_mariano` çağrılmadan önce kayıp farkı gruplanır; fonksiyonun kendisi değişmez.
+- Her koşu `experiments/experiment_log.md`'ye işlenir.
