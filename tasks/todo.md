@@ -28,7 +28,7 @@
   - nb 03 hücre 32, 34: `grid_1m_std`, `appliance_share` içeren kolon listeleri
   - nb 04: A_wide artık `grid` içermiyor; SN_lag96 satırı eklenir
 - [x] Notebook 02 → 03 → 04 tek yeniden koşu → BASE-012…023 + REPRO-002 (`experiment_log.md`), SN_lag96 satırı dahil (12 Kas)
-- [ ] Literatür: Diebold–Mariano (1995) + Harvey–Leybourne–Newbold (1997) → `references.bib` + `literature_notes.md` (3–5 satır)
+- [x] Literatür: Diebold–Mariano (1995) + Harvey–Leybourne–Newbold (1997) → `references.bib` + `literature_notes.md` (3–5 satır)
 - [ ] **ADR-013:** karşılaştırma protokolü (H=4, hizalama, metrikler, zaman damgası ortalamalı DM, segmentler, yorumlanabilirlik ölçütü)
 
 ## 17–23 Kas — CNN-TFT
