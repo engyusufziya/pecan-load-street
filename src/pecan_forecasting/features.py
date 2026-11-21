@@ -622,6 +622,9 @@ def create_windows(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Zaman serisi pencerelerini oluşturur.
 
+    Not: CNN-TFT eğitimi bunu değil `sequences.py`'yi kullanır (ADR-013 hizalaması,
+    zaman boşluğu kontrolü, bellekte pencere üretmeden indeksleme).
+
     Args:
         values:   [time, features] şeklinde numpy dizisi.
                   Son sütunun hedef değişken olduğu varsayılır.
