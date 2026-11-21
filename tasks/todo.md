@@ -38,9 +38,9 @@
 - [x] **Bulgu:** TFT VSN dilimleme hatası — Seçenek A: öznitelik başına `Linear(1, d_model)` gömme, CNN VSN'e tek değişken (n_vars = n_features + 1), `_vsn_weights` saklanıyor; ADR-004 notu; xfail'ler kalktı, suite 100/100 (21 Kas)
 - [x] **ADR-014:** eğitim ortamı Colab GPU + eğitim öncesi kullanıcı görüşü (21 Kas)
 - [x] `set_seed` tekilleştirildi: `utils.py` silindi, betikler `trainer.set_seed` kullanıyor (100/100, 21 Kas)
-- [ ] Colab kurulumu: ~~Dataport lisans kontrolü~~ (kullanıcı onayladı: Drive'a yükleme serbest, 21 Kas) → `15min_eda.parquet` Drive'a → VS Code Colab bağlantısı + `src/` kurulumu
+- [x] Colab kurulumu (21 Kas; tarayıcı Colab, L4 — A100 alınamadı; Colab'da veri 868.128 × 74, 113/113): ~~Dataport lisans kontrolü~~ (kullanıcı onayladı: Drive'a yükleme serbest, 21 Kas) → `15min_eda.parquet` Drive'a → VS Code Colab bağlantısı + `src/` kurulumu
   - [x] `pyproject.toml` (editable, `--no-deps`) + `notebooks/00_colab_setup.ipynb` (GPU → Drive → klon → kurulum → veri bağlantısı → pytest) (21 Kas)
-  - [ ] Kullanıcı: parquet'i `MyDrive/pecan/`'a yükle, GPU tipini seç, notebook'u Colab'da baştan sona koş
+  - [x] Kullanıcı notebook'u Colab'da koştu. Not: `pip install -e` sonrası oturum yeniden başlatılmalı; tarayıcıda `drive.mount` hücresi yok → notebook'a eklenecek
 - [x] **Bulgu (21 Kas):** eğitim döngüsü yoktu → `sequences.py` (ADR-013 hizalaması: X `t0−94…t0+1`, ham hedef X'te yok; hane + zaman boşluğu kontrolü; bellekte pencere üretmeden indeksleme; train'e fit doldurucu/scaler) + `trainer.train_epoch/evaluate` + `scripts/train_hybrid.py` (overfit, checkpoint/devam, sn/batch). Gerçek veri: 45 öznitelik; pencere train 552.961 / val 107.533 / test 184.336. Suite 113/113. Betik uçtan uca koşulmadı (eğitim = kullanıcı kararı)
 - [ ] Smoke run — Kademe 0 (tek batch ezberleme) + Kademe 1 (100 batch → checkpoint → `--resume` ile 200); ortam ve GPU kullanıcı kararı; SMOKE-001 kaydı
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
