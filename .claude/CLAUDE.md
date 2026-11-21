@@ -3,7 +3,7 @@
 ## Proje Kimliği
 
 - **Tez:** "Interpretable Hybrid Deep Learning for Residential Load Forecasting: A CNN-TFT and SHAP-based Approach using Pecan Street Data" (lisans bitirme projesi)
-- **Veri:** Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Modelleme tablosu: `data/parquet/15min_eda.parquet` (876k × 72). Hedef: `net_load`.
+- **Veri:** Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Modelleme tablosu: `data/parquet/15min_eda.parquet` (876k × 72). Hedef: `net_load` (= `grid` kolonu; ADR-011).
 - **Geçilecek çıta:** test RMSE < 0.5051 (LightGBM, hedef `grid`, B_tight seti; BASE-018, ADR-011 — `reports/tables/model_benchmark.csv`). Eski 0.361 eski hedefe aittir ve kıyaslanamaz.
 - **Teslim:** 5 Aralık 2026. Tek öncelik tezi eksiksiz teslim etmek.
 - **Çalışma modeli:** Günlük 5+ saat (ADR-012); mikro görevler; JIT skill yükleme (`.cursor/skills/` yalnız aktif fazın uzmanlarını içerir)
@@ -21,7 +21,7 @@
 | 5 — Tez Yazımı | Yeni bölümler + erratum + D1–D3; metin aktarımı 17 Kas'tan itibaren paralel | ⏳ 29 Kas–4 Ara |
 | 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
 
-> **Kapsam kararı (ADR-012, 2026-11-11):** 2026-07-05 tarihli "modelleme bitmeden tez yazımı başlamaz" kararı kaldırıldı. Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Plan kayarsa tarih değil kapsam daralır: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi. Günlük takvim: `tasks/todo.md`.
+> **Kapsam kararı (ADR-012, 2026-11-11):** Tez metni aktarımı modellemeyle paralel yürür. Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Plan kayarsa tarih değil kapsam daralır: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi. Günlük takvim: `tasks/todo.md`.
 
 ## Okuma Zinciri (her AI oturumu başında)
 
@@ -40,6 +40,8 @@ Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_in
 
 ## Single Source of Truth Haritası
 
+Vault yolları `second_brain/second_brain/` köküne göredir.
+
 | Bilgi türü | Tek yetkili kaynak |
 |---|---|
 | Yol haritası + aktif faz + kurallar | `.claude/CLAUDE.md` (bu dosya) |
@@ -53,7 +55,7 @@ Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_in
 
 - **Oturum kapanış kaydı zorunlu, en çok 5 satır (ADR-012):** Her çalışma oturumunun sonunda yapılanlar, kararlar ve sonraki oturumun ilk işi `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` dosyasına yazılır.
 - Gerekçe: dokümantasyon borcunu (Faz 1 denetiminde tespit edilen T4/R5 deseni) günlük olarak sıfırlamak; oturumlar arası bağlam kaybını önlemek.
-- **Hedefli literatür listesi (ADR-012; mikro-doz kuralının yerine geçer):** 16 Kas'a kadar Diebold–Mariano (1995) ve Harvey–Leybourne–Newbold (1997); 24 Kas'a kadar Lundberg–Lee (2017) ve yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak. Her kaynak, kullanıldığı oturumda `05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
+- **Hedefli literatür listesi (ADR-012):** 24 Kas'a kadar Lundberg–Lee (2017) ve yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak. Her kaynak, kullanıldığı oturumda `05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
 
 ## Zorunlu ML Kuralları
 
@@ -70,42 +72,31 @@ Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_in
 ### 1. Plan Mode for Structural Changes Only
 - Enter plan mode only for structural changes or architectural decisions (new module, target/feature change, ADR)
 - Small, well-defined micro tasks run directly, without plan mode
-- If something goes sideways, STOP and re-plan immediately - don't keep pushing
+- If something goes sideways, stop and re-plan instead of pushing on
 
 ### 2. Subagent Strategy
 - Do not spawn subagents unless the user asks (each one starts cold and re-reads context)
 - Search and read with direct tools; read only the part of a file that is needed
 
 ### 3. Self-Improvement Loop
-- After ANY correction from the user: update `tasks/lessons.md` with the pattern
-- Write rules for yourself that prevent the same mistake
-- Ruthlessly iterate on these lessons until mistake rate drops
-- Review lessons at session start for relevant project
+- When a user correction will matter in future sessions, add a short rule to `tasks/lessons.md` that prevents the same mistake
 
 ### 4. Verification Before Done
 - Never mark a task complete without proving it works
 - Diff behavior between main and your changes when relevant
-- Ask yourself: "Would a staff engineer approve this?"
 - Run tests, check logs, demonstrate correctness
 
-### 5. Demand Elegance (Balanced)
-- For non-trivial changes: pause and ask "is there a more elegant way?"
-- If a fix feels hacky: "Knowing everything I know now, implement the elegant solution"
-- Skip this for simple, obvious fixes - don't over-engineer
-- Challenge your own work before presenting it
-
-### 6. Autonomous Bug Fixing
+### 5. Autonomous Bug Fixing
 - When given a bug report: just fix it. Don't ask for hand-holding
 - Point at logs, errors, failing tests - then resolve them
 - Zero context switching required from the user
-- Go fix failing CI tests without being told how
 
 ## Task Management
 
 1. **Plan First**: Write plan to `tasks/todo.md` with checkable items
-2. **Verify Plan**: Check in before starting implementation
+2. **Verify Plan**: For structural changes (see Plan Mode above), check in before starting implementation
 3. **Track Progress**: Mark items complete as you go
-4. **Explain Changes**: High-level summary at each step
+4. **Explain Changes**: Summarize what changed when a micro task finishes
 5. **Document Results**: Add review section to `tasks/todo.md`
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
 7. **Daily Journal**: Her çalışma oturumunun sonunda `second_brain/second_brain/06_gunluk/YYYY-MM-DD_oturum_ozeti.md` dosyasına en çok 5 satırlık kayıt yazılır (bkz. "Günlük Kayıt Kuralı")
@@ -113,6 +104,5 @@ Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_in
 
 ## Core Principles
 
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
-- **Minimal Impact**: Changes should only touch what's necessary. Avoid introducing bugs.
+- **Simplicity First**: Make each change as simple as possible and touch only what the task needs.
+- **Root causes**: Fix the cause, not the symptom; no temporary patches.
