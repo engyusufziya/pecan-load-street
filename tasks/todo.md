@@ -33,7 +33,7 @@
 
 ## 17–23 Kas — CNN-TFT
 
-- [ ] Hane bazlı pencereleme (`create_windows` hane sınırını gözetmiyor)
+- [x] Hane bazlı pencereleme (`create_windows` hane sınırını gözetmiyor) — `groups` parametresi + 2 sızıntı testi, 66/66
 - [ ] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention)
 - [ ] Smoke run (yerel MPS)
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde

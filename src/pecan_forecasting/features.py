@@ -618,6 +618,7 @@ def create_windows(
     values: np.ndarray,
     lookback: int = 96,
     horizon: int = 4,
+    groups: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Zaman serisi pencerelerini oluşturur.
 
@@ -626,26 +627,45 @@ def create_windows(
                   Son sütunun hedef değişken olduğu varsayılır.
         lookback: Geri bakış penceresi (adım sayısı).
         horizon:  Tahmin ufku (adım sayısı).
+        groups:   [time] uzunluğunda hane kimlikleri (ör. `dataid`). Verilirse
+                  pencereler yalnız aynı hanenin ardışık satırlarından üretilir;
+                  hane geçişini kapsayan pencere üretilmez. Çok haneli veride
+                  zorunludur; None ise tüm satırlar tek seri sayılır.
 
     Returns:
         X: [n_windows, lookback, features]
         y: [n_windows, horizon]  — son sütun (hedef değişken) değerleri.
 
     Raises:
-        ValueError: `values` boyutu `lookback + horizon`'dan küçükse.
+        ValueError: `groups` uzunluğu `values` ile uyuşmazsa ya da hiçbir
+                    hane segmenti `lookback + horizon` adımı karşılamıyorsa.
     """
-    if len(values) < lookback + horizon:
+    if groups is None:
+        groups = np.zeros(len(values), dtype=int)
+    groups = np.asarray(groups)
+    if len(groups) != len(values):
         raise ValueError(
-            f"Veri uzunluğu ({len(values)}) lookback+horizon "
-            f"({lookback + horizon}) değerinden küçük."
+            f"groups uzunluğu ({len(groups)}) values uzunluğuna ({len(values)}) eşit değil."
         )
+
+    # Ardışık aynı-hane segmentleri: [starts[k], ends[k])
+    bounds = np.flatnonzero(groups[1:] != groups[:-1]) + 1
+    starts = np.r_[0, bounds]
+    ends = np.r_[bounds, len(values)]
 
     X_list: list[np.ndarray] = []
     y_list: list[np.ndarray] = []
 
-    for i in range(lookback, len(values) - horizon + 1):
-        X_list.append(values[i - lookback : i])
-        y_list.append(values[i : i + horizon, -1])  # Son sütun = hedef
+    for start, end in zip(starts, ends):
+        for i in range(start + lookback, end - horizon + 1):
+            X_list.append(values[i - lookback : i])
+            y_list.append(values[i : i + horizon, -1])  # Son sütun = hedef
+
+    if not X_list:
+        raise ValueError(
+            f"Hiçbir hane segmenti lookback+horizon ({lookback + horizon}) adımı "
+            f"karşılamıyor (en uzun segment: {int((ends - starts).max())})."
+        )
 
     return (
         np.array(X_list, dtype=np.float32),

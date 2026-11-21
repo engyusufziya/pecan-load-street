@@ -9,6 +9,7 @@ Korunan sözleşmeler:
     6. ADR-011: türetilmiş özellikler o anki ve sonraki ölçümlere bağlı değildir
     7. ADR-011: hane statikleri yalnız train döneminden hesaplanır
     8. ADR-011: hava gecikmeleri gerçekten 16 / 96 zaman adımıdır
+    9. create_windows her pencereyi tek haneden üretir (hane geçişinde pencere yok)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from pecan_forecasting.features import (
     add_weather_lag_features,
     build_weather_lag_table,
     compute_net_load,
+    create_windows,
     fit_and_save_scaler,
     merge_weather_hourly_ts_utc,
 )
@@ -312,3 +314,32 @@ class TestWeatherLags:
         t = pd.Timestamp("2018-09-01 15:00", tz="UTC")
         expected = cdd[(cdd.index >= t - pd.Timedelta(hours=24)) & (cdd.index < t)].sum()
         assert table.loc[t, "CDD_roll_24h"] == pytest.approx(expected, rel=1e-5)
+
+
+# ─────────────────────────────────────────────
+# 9. Pencereleme hane sınırını aşmaz
+# ─────────────────────────────────────────────
+
+class TestWindowsRespectHouseholds:
+    LOOKBACK, HORIZON, N_PER_HOUSE = 5, 2, 20
+
+    @pytest.fixture
+    def two_household_values(self):
+        # Sütun 0 = hane kimliği, son sütun (hedef) = 1000·hane + t → kaynak hane okunabilir
+        ids = np.repeat([1, 2], self.N_PER_HOUSE)
+        t = np.tile(np.arange(self.N_PER_HOUSE), 2)
+        return np.column_stack([ids, 1000 * ids + t]).astype(float), ids
+
+    def test_each_window_comes_from_one_household(self, two_household_values):
+        values, ids = two_household_values
+        X, y = create_windows(values, self.LOOKBACK, self.HORIZON, groups=ids)
+        x_house = X[:, :, 0]
+        y_house = y // 1000
+        assert (x_house == x_house[:, :1]).all(), "girdi penceresi iki haneyi karıştırıyor"
+        assert (y_house == x_house[:, :1]).all(), "hedef, girdiden farklı haneden geliyor"
+
+    def test_no_window_spans_household_switch(self, two_household_values):
+        values, ids = two_household_values
+        X, y = create_windows(values, self.LOOKBACK, self.HORIZON, groups=ids)
+        per_house = self.N_PER_HOUSE - self.LOOKBACK - self.HORIZON + 1
+        assert X.shape[0] == y.shape[0] == 2 * per_house
