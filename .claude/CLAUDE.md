@@ -22,6 +22,11 @@
 | 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
 
 > **Kapsam kararı (ADR-012, 2026-11-11):** Tez metni aktarımı modellemeyle paralel yürür. Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Plan kayarsa tarih değil kapsam daralır: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi. Günlük takvim: `tasks/todo.md`.
+>
+> **Araştırma soruları (Bitirme 1, Giriş):**
+> - **AS-1:** Konut net yükü tahmininde başlangıç ML modelleri (Rastgele Orman ve gradyan artırma) hangi doğruluğu sağlamakta ve naif baseline'ları ne ölçüde aşmaktadır?
+> - **AS-2:** Tahmini hangi öznitelikler sürüklemektedir ve ağaç tabanlı öznitelik önemi, model davranışını açıklamak için tek başına yeterli midir?
+> - **AS-3:** Yorumlanabilir hibrit bir derin mimari (CNN-TFT + SHAP), bu başlangıç çizgisini hangi mekanizmalarla aşmayı hedeflemektedir? (Bitirme 2'de ölçülür; aşmazsa bu da sonuç olarak raporlanır.)
 
 ## Okuma Zinciri (her AI oturumu başında)
 
