@@ -423,3 +423,5 @@ ADR-012 madde 4 eğitim ortamını "önce yerel M4 (MPS), Colab yalnız gerekirs
 - Ücretsiz/ücretli oturumlar düşebilir; GPU tipi her zaman garanti değildir.
 
 **Uygulama:** `.claude/CLAUDE.md` faz tablosu ve ML kuralları, `tasks/todo.md` smoke run maddesi güncellendi.
+
+**Güncelleme (2026-11-21, kullanıcı):** Madde 1 kesin şart değildir. Her koşunun ortamı (Colab GPU ya da yerel) ve Colab GPU tipi kullanıcının kararıdır; Colab GPU varsayılandır. Claude koşu önerisinde seçenekleri (ortam, GPU tipleri, tahmini süre, CU) sunar, seçim yapmaz.

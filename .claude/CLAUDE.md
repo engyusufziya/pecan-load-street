@@ -66,7 +66,7 @@ Vault yolları `second_brain/second_brain/` köküne göredir.
 
 - **Tensor Shape Validation:** Her model değişikliğinde sentetik tensörle forward pass + shape assertion (DL fazında `tests/test_model_shapes.py`).
 - **Deney Takibi:** Her eğitim/değerlendirme koşusu `experiments/experiment_log.md`'ye kaydedilir: seed, config, ortam, süre, metrikler. Seed=42 (`trainer.py::set_seed`, CuDNN deterministic dahil).
-- **Eğitim Ortamı ve Onay (ADR-014):** Smoke run dahil tüm model eğitimleri Colab GPU'da koşar; yerelde yalnız testler ve kısa CPU shape kontrolleri. Her eğitimden önce amaç, config, GPU tipi, tahmini süre ve CU kullanıcıya sunulur; kullanıcı görüş bildirmeden koşu başlatılmaz. GPU tipi ve harcanan CU deney kaydına yazılır.
+- **Eğitim Ortamı ve Onay (ADR-014):** Varsayılan ortam Colab GPU; ancak her koşunun ortamı (Colab ya da yerel) ve Colab GPU tipi kullanıcının kararıdır. Claude seçmez, seçim aşamasında haber verir. Her eğitimden önce amaç, config, ortam/GPU seçenekleri, tahmini süre ve CU kullanıcıya sunulur; kullanıcı karar vermeden koşu başlatılmaz. GPU tipi ve harcanan CU deney kaydına yazılır.
 - **Sızıntı Guard'ları:** Kronolojik split (ADR-009: train ≤ 2018-08-31, val ≤ 2018-10-15 UTC), scaler yalnız train'e fit, birincil feature seti B_tight (ham `grid`/`solar` hariç). `tests/` ile doğrulanır.
 - **Kapsam değişikliği = ADR:** Erteleme ve iptal dahil, karar oturumunda `architecture_decisions.md`'ye işlenir.
 - **1 mikro görev = 1 commit:** Anlamlı, küçük, izlenebilir commit'ler.
