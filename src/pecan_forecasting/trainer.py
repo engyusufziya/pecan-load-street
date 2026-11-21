@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import os
 import random
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import torch
+
+from pecan_forecasting.metrics import mae, rmse
+from pecan_forecasting.models.hybrid import quantile_loss
 
 PROJECT_ROOT   = Path(__file__).resolve().parents[2]
 CHECKPOINTS_DIR = PROJECT_ROOT / "checkpoints"
@@ -138,3 +143,106 @@ def find_best_checkpoint(model_name: str = "cnn_tft") -> Path | None:
             return float("inf")
 
     return min(candidates, key=extract_mae)
+
+
+# ─────────────────────────────────────────────
+# Eğitim / değerlendirme döngüsü
+# ─────────────────────────────────────────────
+
+def train_epoch(
+    model: torch.nn.Module,
+    loader: torch.utils.data.DataLoader,
+    optimizer: torch.optim.Optimizer,
+    quantiles: list[float],
+    device: torch.device,
+    max_batches: int | None = None,
+    start_batch: int = 0,
+    grad_clip: float = 1.0,
+    on_batch_end: Callable[[int, float], None] | None = None,
+) -> dict:
+    """Bir epoch eğitir; `max_batches` verilirse ilk o kadar batch'te durur.
+
+    Args:
+        start_batch:  Checkpoint'ten devamda zaten işlenmiş batch'ler atlanır
+                      (loader aynı seed'le karıştırıldığı için sıra aynıdır).
+        on_batch_end: Her adımdan sonra `(batch_idx, loss)` ile çağrılır (checkpoint için).
+
+    Returns:
+        loss (ortalama), first_loss, last_loss, n_batches, end_batch, sec_per_batch.
+        Süre veri yüklemeyi de kapsar: gerçek iş hacmidir.
+
+    Raises:
+        FloatingPointError: Kayıp NaN/inf olursa (sessizce sürmez).
+    """
+    model.train()
+    losses: list[float] = []
+    t_start = time.perf_counter()
+
+    for batch_idx, (x, y) in enumerate(loader):
+        if max_batches is not None and batch_idx >= max_batches:
+            break
+        if batch_idx < start_batch:
+            t_start = time.perf_counter()  # atlanan batch'ler süreye girmez
+            continue
+
+        x, y = x.to(device), y.to(device)
+        optimizer.zero_grad()
+        loss = quantile_loss(model(x), y, quantiles)
+        if not torch.isfinite(loss):
+            raise FloatingPointError(f"batch {batch_idx}: kayıp {loss.item()}")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+        optimizer.step()
+
+        losses.append(loss.item())
+        if on_batch_end is not None:
+            on_batch_end(batch_idx, losses[-1])
+
+    elapsed = time.perf_counter() - t_start
+    n = len(losses)
+    return {
+        "loss": float(np.mean(losses)) if n else float("nan"),
+        "first_loss": losses[0] if n else float("nan"),
+        "last_loss": losses[-1] if n else float("nan"),
+        "n_batches": n,
+        "end_batch": start_batch + n,
+        "sec_per_batch": elapsed / n if n else float("nan"),
+    }
+
+
+@torch.no_grad()
+def evaluate(
+    model: torch.nn.Module,
+    loader: torch.utils.data.DataLoader,
+    quantiles: list[float],
+    device: torch.device,
+    max_batches: int | None = None,
+    target_mean: float = 0.0,
+    target_std: float = 1.0,
+) -> dict:
+    """Kuantil kaybı (ölçekli) + q50 RMSE/MAE (kW) + kuantil kesişme oranı.
+
+    Kesişme oranı: q10 ≤ q50 ≤ q90 sırasının bozulduğu (örnek, ufuk) çiftlerinin payı.
+    """
+    model.eval()
+    preds, trues = [], []
+    for batch_idx, (x, y) in enumerate(loader):
+        if max_batches is not None and batch_idx >= max_batches:
+            break
+        preds.append(model(x.to(device)).cpu())
+        trues.append(y)
+
+    pred = torch.cat(preds)   # [n, horizon, n_quantiles]
+    true = torch.cat(trues)   # [n, horizon]
+
+    q50 = pred[..., quantiles.index(0.5)].numpy() * target_std + target_mean
+    y_kw = true.numpy() * target_std + target_mean
+    crossing = (pred[..., :-1] > pred[..., 1:]).any(dim=-1).float().mean().item()
+
+    return {
+        "loss": quantile_loss(pred, true, quantiles).item(),
+        "rmse_kw": rmse(y_kw.ravel(), q50.ravel()),
+        "mae_kw": mae(y_kw.ravel(), q50.ravel()),
+        "crossing_rate": crossing,
+        "n_samples": len(true),
+    }

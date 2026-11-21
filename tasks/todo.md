@@ -41,8 +41,8 @@
 - [ ] Colab kurulumu: ~~Dataport lisans kontrolü~~ (kullanıcı onayladı: Drive'a yükleme serbest, 21 Kas) → `15min_eda.parquet` Drive'a → VS Code Colab bağlantısı + `src/` kurulumu
   - [x] `pyproject.toml` (editable, `--no-deps`) + `notebooks/00_colab_setup.ipynb` (GPU → Drive → klon → kurulum → veri bağlantısı → pytest) (21 Kas)
   - [ ] Kullanıcı: parquet'i `MyDrive/pecan/`'a yükle, GPU tipini seç, notebook'u Colab'da baştan sona koş
-- [ ] **Bulgu (21 Kas):** eğitim döngüsü yok — `scripts/train_hybrid.py` TODO; `trainer.py` yalnız seed/cihaz/checkpoint. Smoke run'dan önce: veri hazırlama (B_tight, scaler, hane bazlı pencere) + eğitim/val döngüsü + Drive'a checkpoint
-- [ ] Smoke run (Colab GPU; öncesinde config + CU önerisi, kullanıcı görüşü; GPU tipini kullanıcı seçer)
+- [x] **Bulgu (21 Kas):** eğitim döngüsü yoktu → `sequences.py` (ADR-013 hizalaması: X `t0−94…t0+1`, ham hedef X'te yok; hane + zaman boşluğu kontrolü; bellekte pencere üretmeden indeksleme; train'e fit doldurucu/scaler) + `trainer.train_epoch/evaluate` + `scripts/train_hybrid.py` (overfit, checkpoint/devam, sn/batch). Gerçek veri: 45 öznitelik; pencere train 552.961 / val 107.533 / test 184.336. Suite 113/113. Betik uçtan uca koşulmadı (eğitim = kullanıcı kararı)
+- [ ] Smoke run — Kademe 0 (tek batch ezberleme) + Kademe 1 (100 batch → checkpoint → `--resume` ile 200); ortam ve GPU kullanıcı kararı; SMOKE-001 kaydı
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
