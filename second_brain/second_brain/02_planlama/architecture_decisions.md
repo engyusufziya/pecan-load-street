@@ -308,7 +308,7 @@ Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REP
 | 29 Kas–4 Ara | Yazım: yeni bölümler + erratum + D1–D3 diyagramları; 1 gün tampon |
 | 5 Ara | Teslim |
 
-4. **Eğitim ortamı:** Önce yerel M4 (MPS). Colab, W&B ve Optuna yalnız gerekirse kullanılır; veri Colab'a veya Drive'a yüklenmeden önce kullanıcıya sorulur.
+4. **Eğitim ortamı:** Önce yerel M4 (MPS). Colab, W&B ve Optuna yalnız gerekirse kullanılır; veri Colab'a veya Drive'a yüklenmeden önce kullanıcıya sorulur. *(2026-11-21: eğitim ortamı ADR-014 ile Colab GPU olarak değişti.)*
 5. **Literatür:** Günlük mikro-doz kuralı kalkar. Yerine tarihli, hedefli liste gelir: 16 Kas'a kadar Diebold–Mariano (1995) ve Harvey–Leybourne–Newbold (1997); 24 Kas'a kadar Lundberg–Lee (2017) ve yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak. Her kaynak, kullanıldığı oturumda `05_tez/literature_notes.md`'ye 3–5 satırlık notla işlenir.
 6. **Oturum kaydı:** `06_gunluk/` kaydı zorunlu kalır ama en çok 5 satırdır.
 7. **Kapsam filtresi:** Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Qdrant (ADR-007) ve FastAPI + UI (Faz 5+) ertelenmiş kalır.
@@ -395,3 +395,28 @@ Baseline'lar tek adımlı (h=1) nokta tahmini üretir; CNN-TFT `[H=4 × 3 kuanti
 - 17–23 Kas: hane bazlı pencereleme ortak (hane, `t0`) anahtarını üretir; çok ufuklu baseline'lar (persistence, SN_lag96, LightGBM direct) bu anahtarla kaydedilir.
 - 24–28 Kas: karşılaştırma tablosu, DM (zaman damgası + günlük ortalama), segmentler, sadakat sınaması. Zaman damgası/gün ortalaması için `diebold_mariano` çağrılmadan önce kayıp farkı gruplanır; fonksiyonun kendisi değişmez.
 - Her koşu `experiments/experiment_log.md`'ye işlenir.
+
+---
+
+## ADR-014: Eğitim Ortamı = Colab GPU ve Eğitim Öncesi Kullanıcı Görüşü (2026-11-21)
+
+**Bağlam:**
+ADR-012 madde 4 eğitim ortamını "önce yerel M4 (MPS), Colab yalnız gerekirse" olarak belirlemişti. Kullanıcı 2026-11-21'de, yerel donanımın uzun eğitim yüküyle yıpranmasını istemediğini ve Colab hesabındaki 63,5 işlem birimini (CU) kullanmak istediğini bildirdi. Ayrıca model eğitimlerinin kendisine danışılmadan başlatılmamasını istedi.
+
+**Karar:**
+1. **Eğitim ortamı:** Smoke run dahil tüm model eğitimleri Colab GPU'da (VS Code Colab bağlantısı) koşar. Yerel makinede yalnız testler (`pytest`) ve kısa CPU shape kontrolleri koşar. ADR-012 madde 4 bu kadarıyla geçersizdir; W&B ve Optuna "yalnız gerekirse" olarak kalır.
+2. **Eğitim öncesi kullanıcı görüşü:** Her eğitim koşusundan önce Claude kısa bir öneri sunar: amaç, config, GPU tipi, tahmini süre ve CU. Kullanıcı görüş bildirmeden koşu başlatılmaz.
+3. **Bütçe takibi:** Her koşunun GPU tipi ve harcadığı CU `experiments/experiment_log.md`'ye yazılır. CU oranları koşu öncesi Colab arayüzünden okunur.
+4. **Veri:** ADR-012'deki "yüklemeden önce sor" kuralı geçerlidir. Yalnız modelleme için gereken dosya (`15min_eda.parquet`) Drive'a yüklenir; Pecan Street Dataport lisans koşulu yüklemeden önce kullanıcı tarafından kontrol edilir.
+5. **Tekrarlanabilirlik:** Seed = 42 (`trainer.py::set_seed`, CuDNN deterministic). GPU tipi, CUDA ve torch sürümü kayda geçer. Checkpoint'ler Drive'a yazılır; oturum düşerse eğitim son checkpoint'ten sürer.
+
+**Gerekçe:**
+- Kullanıcı tercihi: yerel donanım korunur.
+- CUDA'da CuDNN deterministik ayarı tanımlıdır; MPS'te aynı garanti yoktur.
+- Eğitim kararları (config, bütçe) tez sahibinin onayına bağlanır; sonuçlar görüldükten sonra ayar değiştirme riski azalır (ADR-013 §8).
+
+**Sınırlılıklar:**
+- Yerel testler (CPU) ile eğitim (CUDA) farklı ortamda koşar; sürümler kayda geçirilerek izlenir.
+- Ücretsiz/ücretli oturumlar düşebilir; GPU tipi her zaman garanti değildir.
+
+**Uygulama:** `.claude/CLAUDE.md` faz tablosu ve ML kuralları, `tasks/todo.md` smoke run maddesi güncellendi.

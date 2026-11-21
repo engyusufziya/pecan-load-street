@@ -16,7 +16,7 @@
 |-----|--------|-------|
 | 1 — Konsolidasyon | Plan + baseline katmanının sağlamlaştırılması: SSoT senkronu, deney kaydı, sızıntı/metrik testleri, baseline repro doğrulaması | ✅ Tamamlandı |
 | 2 — CNN-TFT Doğrulama ve Mimari | ADR-011 (hedef + B_tight), tek yeniden koşu (BASE-012+), ADR-013 (karşılaştırma protokolü), shape testleri, smoke run | 🟢 AKTİF (12–23 Kas) |
-| 3 — Eğitim ve Optimizasyon | Önce yerel M4 (MPS); Colab/W&B/Optuna yalnız gerekirse | ⏳ 17–23 Kas |
+| 3 — Eğitim ve Optimizasyon | Colab GPU (ADR-014; 63,5 CU); W&B/Optuna yalnız gerekirse | ⏳ 17–23 Kas |
 | 4 — SHAP ve Açıklanabilirlik | VSN → attention → SHAP (ADR-005 sırası) | ⏳ 24–28 Kas |
 | 5 — Tez Yazımı | Yeni bölümler + erratum + D1–D3; metin aktarımı 17 Kas'tan itibaren paralel | ⏳ 29 Kas–4 Ara |
 | 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
@@ -66,6 +66,7 @@ Vault yolları `second_brain/second_brain/` köküne göredir.
 
 - **Tensor Shape Validation:** Her model değişikliğinde sentetik tensörle forward pass + shape assertion (DL fazında `tests/test_model_shapes.py`).
 - **Deney Takibi:** Her eğitim/değerlendirme koşusu `experiments/experiment_log.md`'ye kaydedilir: seed, config, ortam, süre, metrikler. Seed=42 (`trainer.py::set_seed`, CuDNN deterministic dahil).
+- **Eğitim Ortamı ve Onay (ADR-014):** Smoke run dahil tüm model eğitimleri Colab GPU'da koşar; yerelde yalnız testler ve kısa CPU shape kontrolleri. Her eğitimden önce amaç, config, GPU tipi, tahmini süre ve CU kullanıcıya sunulur; kullanıcı görüş bildirmeden koşu başlatılmaz. GPU tipi ve harcanan CU deney kaydına yazılır.
 - **Sızıntı Guard'ları:** Kronolojik split (ADR-009: train ≤ 2018-08-31, val ≤ 2018-10-15 UTC), scaler yalnız train'e fit, birincil feature seti B_tight (ham `grid`/`solar` hariç). `tests/` ile doğrulanır.
 - **Kapsam değişikliği = ADR:** Erteleme ve iptal dahil, karar oturumunda `architecture_decisions.md`'ye işlenir.
 - **1 mikro görev = 1 commit:** Anlamlı, küçük, izlenebilir commit'ler.
