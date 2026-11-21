@@ -5,11 +5,10 @@ Korunan sözleşmeler:
     2. Her bileşenin çıktı şekli docstring'deki sözleşmeye uyar
     3. batch=1 kenar durumu çalışır, çıktıda NaN yok, backward gradyan üretir
     4. quantile_loss skaler ve ≥ 0
+    5. VSN ağırlıkları [batch, seq, n_vars] ve softmax; hibritte n_vars = n_features + 1 (ADR-004 notu)
 
-Bilinen hata (2026-11-21): TFT, VSN'e `input_proj` sonrası [*, d_model] vektörü verip
-`n_vars=n_features` ile dilimliyor; n_features > 1 iken şekiller uyuşmuyor (RuntimeError).
-CNNTFTHybrid her zaman n_features + d_model > 1 ile TFT kurduğu için hep etkileniyor.
-Bu testler `xfail(strict=True)`: model düzelince XPASS → kırmızı olur, işaret kaldırılır.
+Düzeltilen hata (2026-11-21): TFT, VSN'e `input_proj` sonrası karışmış [*, d_model] vektörü
+`n_vars=n_features` ile dilimliyordu (RuntimeError). Artık her özniteliğin ayrı gömmesi var.
 """
 
 from __future__ import annotations
@@ -31,12 +30,6 @@ LOOKBACK = 96
 HORIZON = 4
 QUANTILES = [0.1, 0.5, 0.9]
 N_FEATURES = 8
-
-TFT_VSN_BUG = pytest.mark.xfail(
-    raises=RuntimeError,
-    strict=True,
-    reason="TFT VSN dilimleme hatası: n_features > 1 iken şekil uyuşmazlığı (model düzeltmesi bekliyor)",
-)
 
 
 @pytest.fixture(autouse=True)
@@ -172,11 +165,16 @@ class TestTemporalFusionTransformer:
         model = _tft(1)
         _assert_finite_and_backprop(model, model(_window(2, n_features=1)))
 
-    @TFT_VSN_BUG
     @pytest.mark.parametrize("batch", [1, 3])
     def test_multi_feature_output_shape(self, batch):
         out = _tft(N_FEATURES)(_window(batch))
         assert out.shape == (batch, HORIZON, len(QUANTILES))
+
+    def test_vsn_weights_one_per_feature(self):
+        model = _tft(N_FEATURES)
+        model(_window(2))
+        assert model._vsn_weights.shape == (2, LOOKBACK, N_FEATURES)
+        torch.testing.assert_close(model._vsn_weights.sum(dim=-1), torch.ones(2, LOOKBACK))
 
 
 # ─────────────────────────────────────────────
@@ -195,17 +193,21 @@ class TestCNNTFTHybrid:
         model = _hybrid()
         assert model.cnn_proj(model.cnn(_window(2))).shape == (2, 16)  # [batch, d_model]
 
-    @TFT_VSN_BUG
     @pytest.mark.parametrize("batch", [1, 3])
     def test_output_shape(self, batch):
         assert _hybrid()(_window(batch)).shape == (batch, HORIZON, len(QUANTILES))
 
-    @TFT_VSN_BUG
     def test_finite_backprop_and_attention(self):
         model = _hybrid()
         out = model(_window(2))
         assert model.attn_weights.shape == (2, LOOKBACK, LOOKBACK)
         _assert_finite_and_backprop(model, out)
+
+    def test_vsn_weights_features_plus_cnn(self):
+        model = _hybrid()
+        model(_window(2))
+        assert model.vsn_weights.shape == (2, LOOKBACK, N_FEATURES + 1)  # son sütun CNN
+        torch.testing.assert_close(model.vsn_weights.sum(dim=-1), torch.ones(2, LOOKBACK))
 
 
 class TestQuantileLoss:

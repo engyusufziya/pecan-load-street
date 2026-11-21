@@ -78,6 +78,9 @@ CNN çıktısı `[batch, cnn_channels, seq_len]` boyutundadır. TFT encoder gird
 - CNN'in yerel dalgalanma özelliklerini TFT'nin global bağımlılık modellemesine aktarmak için en sade yaklaşımdır.
 - Gradient akışı projeksiyon üzerinden korunur.
 
+**Not (2026-11-21) — VSN girdi düzeltmesi:**
+Eski uygulama ham girdiyi tek `input_proj` ile [*, d_model]'e karıştırıp VSN'de `n_vars=n_features` parçaya bölüyordu → n_features > 1 iken RuntimeError (hibrit hiç koşmuyordu) ve ağırlıklar özniteliklere karşılık gelmiyordu. Düzeltme: her ham özniteliğe ayrı `Linear(1, d_model)` gömmesi; CNN çıktısı `cnn_proj` ile d_model'e eşlenip zamana yayılır ve VSN'e **tek ek değişken** olarak girer (n_vars = n_features + 1, son sütun CNN). VSN ağırlıkları `_vsn_weights` [batch, seq, n_vars] olarak saklanır (ADR-005 adım 1). Testler: `tests/test_model_shapes.py`.
+
 ---
 
 ## ADR-005: XAI Sıralaması (2026-05-11)

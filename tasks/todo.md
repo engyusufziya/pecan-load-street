@@ -35,7 +35,7 @@
 
 - [x] Hane bazlı pencereleme (`create_windows` hane sınırını gözetmiyor) — `groups` parametresi + 2 sızıntı testi, 66/66
 - [x] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention) — 27 geçti + 5 xfail (strict), suite 93/93 + 5 xfail (21 Kas)
-- [ ] **Bulgu:** TFT VSN dilimleme hatası — `input_proj` sonrası [*, d_model] VSN'e `n_vars=n_features` ile veriliyor; n_features > 1 → RuntimeError, CNNTFTHybrid hiç koşmuyor. Smoke run'ı bloklar; düzeltme yaklaşımı kullanıcı onayı bekliyor
+- [x] **Bulgu:** TFT VSN dilimleme hatası — Seçenek A: öznitelik başına `Linear(1, d_model)` gömme, CNN VSN'e tek değişken (n_vars = n_features + 1), `_vsn_weights` saklanıyor; ADR-004 notu; xfail'ler kalktı, suite 100/100 (21 Kas)
 - [x] **ADR-014:** eğitim ortamı Colab GPU + eğitim öncesi kullanıcı görüşü (21 Kas)
 - [ ] Colab kurulumu: ~~Dataport lisans kontrolü~~ (kullanıcı onayladı: Drive'a yükleme serbest, 21 Kas) → `15min_eda.parquet` Drive'a → VS Code Colab bağlantısı + `src/` kurulumu
 - [ ] Smoke run (Colab GPU; öncesinde config + CU önerisi, kullanıcı görüşü)
@@ -46,6 +46,7 @@
 ## 24–28 Kas — Açıklanabilirlik ve karşılaştırma
 
 - [ ] shap kurulumu (onayla)
+- [ ] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]`
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
 - [ ] Literatür: Lundberg–Lee (2017) + yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak
 - [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız)

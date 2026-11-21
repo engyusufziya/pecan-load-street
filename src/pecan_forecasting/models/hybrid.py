@@ -4,7 +4,7 @@ Akış:
     1. Girdi [batch, lookback, n_features]
     2. LocalCNNExtractor → yerel özellikler [batch, cnn_out_dim]
     3. nn.Linear projeksiyon → [batch, d_model] (boyut uyuşmazlığı çözümü)
-    4. TFT VSN'e CNN özellikleri + ham girdi birlikte verilir
+    4. CNN özelliği zamana yayılıp VSN'e tek ek değişken olarak girer (n_vars = n_features + 1)
     5. Quantile çıktı [batch, horizon, n_quantiles]
 
 ADR-004: CNN→TFT entegrasyon kararı için bkz. second_brain/architecture_decisions.md
@@ -68,7 +68,7 @@ class CNNTFTHybrid(nn.Module):
         self.cnn_proj = nn.Linear(cnn_out_dim, d_model)
 
         self.tft = TemporalFusionTransformer(
-            n_features=n_features + d_model,  # ham + CNN özellikleri
+            n_features=n_features,
             d_model=d_model,
             n_heads=n_heads,
             n_lstm_layers=n_lstm_layers,
@@ -76,6 +76,7 @@ class CNNTFTHybrid(nn.Module):
             horizon=horizon,
             quantiles=quantiles,
             dropout=dropout,
+            n_extra_vars=1,  # CNN özelliği tek VSN değişkeni
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -91,16 +92,20 @@ class CNNTFTHybrid(nn.Module):
         # CNN: yerel özellikler [batch, d_model]
         cnn_feat = self.cnn_proj(self.cnn(x))  # [batch, d_model]
 
-        # CNN özelliğini zaman boyutuna yayarak TFT girdisine ekle
+        # CNN özelliğini zaman boyutuna yayarak VSN'e tek ek değişken olarak ver
         cnn_expanded = cnn_feat.unsqueeze(1).expand(-1, seq, -1)  # [batch, seq, d_model]
-        x_aug = torch.cat([x, cnn_expanded], dim=-1)              # [batch, seq, n_features + d_model]
 
-        return self.tft(x_aug)
+        return self.tft(x, extra=cnn_expanded)
 
     @property
     def attn_weights(self) -> torch.Tensor | None:
         """Son forward geçişinin attention ağırlıkları (XAI için)."""
         return self.tft._attn_weights
+
+    @property
+    def vsn_weights(self) -> torch.Tensor | None:
+        """Son forward geçişinin VSN ağırlıkları [batch, seq, n_features + 1]; son sütun CNN (XAI için)."""
+        return self.tft._vsn_weights
 
 
 def quantile_loss(

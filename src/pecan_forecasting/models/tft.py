@@ -149,6 +149,7 @@ class TemporalFusionTransformer(nn.Module):
         horizon:      Tahmin ufku (adım sayısı).
         quantiles:    Tahmin edilecek quantile listesi.
         dropout:      Dropout oranı.
+        n_extra_vars: d_model'e önceden gömülmüş ek VSN değişkeni sayısı (hibritte CNN = 1).
     """
 
     def __init__(
@@ -161,6 +162,7 @@ class TemporalFusionTransformer(nn.Module):
         horizon: int = 4,
         quantiles: list[float] | None = None,
         dropout: float = 0.1,
+        n_extra_vars: int = 0,
     ) -> None:
         super().__init__()
         if quantiles is None:
@@ -169,11 +171,12 @@ class TemporalFusionTransformer(nn.Module):
         self.n_quantiles = len(quantiles)
         self.horizon = horizon
 
-        self.input_proj = nn.Linear(n_features, d_model)
+        # ADR-004 notu (2026-11-21): her ham özniteliğe ayrı gömme → VSN ağırlığı = bir öznitelik
+        self.var_embed = nn.ModuleList([nn.Linear(1, d_model) for _ in range(n_features)])
 
         self.vsn = VariableSelectionNetwork(
             input_dim=d_model,
-            n_vars=n_features,
+            n_vars=n_features + n_extra_vars,
             hidden_dim=d_model,
             dropout=dropout,
         )
@@ -201,24 +204,27 @@ class TemporalFusionTransformer(nn.Module):
         self.quantile_head = nn.Linear(d_model, horizon * self.n_quantiles)
 
         self._attn_weights: torch.Tensor | None = None  # XAI için kayıt
+        self._vsn_weights: torch.Tensor | None = None   # XAI için kayıt
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, extra: torch.Tensor | None = None) -> torch.Tensor:
         """
         Args:
-            x: [batch, lookback, n_features]
+            x:     [batch, lookback, n_features]
+            extra: Opsiyonel gömülü ek değişkenler [batch, lookback, n_extra_vars * d_model]
 
         Returns:
             out: [batch, horizon, n_quantiles]
         """
-        batch, seq, n_feat = x.shape
+        batch = x.shape[0]
 
-        # Projeksiyon: [batch, seq, d_model]
-        x_proj = self.input_proj(x)
+        # Öznitelik başına gömme: [batch, seq, n_vars * d_model]
+        emb = torch.cat([lin(x[..., i : i + 1]) for i, lin in enumerate(self.var_embed)], dim=-1)
+        if extra is not None:
+            emb = torch.cat([emb, extra], dim=-1)
 
-        # VSN: [batch, seq, d_model]
-        x_flat = x_proj.reshape(batch * seq, -1)
-        vsn_out, _ = self.vsn(x_flat)
-        vsn_out = vsn_out.reshape(batch, seq, -1)
+        # VSN: [batch, seq, d_model], ağırlıklar [batch, seq, n_vars]
+        vsn_out, vsn_weights = self.vsn(emb)
+        self._vsn_weights = vsn_weights.detach()  # XAI hook
 
         # LSTM encoder
         enc_out, _ = self.encoder(vsn_out)  # [batch, seq, d_model]
