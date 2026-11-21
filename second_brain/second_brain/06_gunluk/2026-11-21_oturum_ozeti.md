@@ -5,3 +5,9 @@
 - VSN düzeltildi (Seçenek A; 83a38f4): her özniteliğin kendi `Linear(1, d_model)` gömmesi var, CNN VSN'e tek değişken olarak giriyor (n_vars = n_features + 1), `_vsn_weights` [B, seq, n_vars] saklanıyor. ADR-004'e not düşüldü, suite 100/100.
 - Kararlar: `explainability.py::vsn_variable_importance` yeni ağırlık şekline Faz 4'te uyarlanacak (todo'ya eklendi). Push yapıldı.
 - Sonraki ilk iş: Colab kurulumu (parquet → Drive, VS Code Colab bağlantısı, `src/` kurulumu), ardından smoke run önerisi (config + GPU + CU).
+
+## Oturum 2 — Colab kurulumu
+
+- `set_seed` tekilleştirildi: `utils.py` silindi, betikler `trainer.set_seed` kullanıyor (778830c, 100/100). `pyproject.toml` + `notebooks/00_colab_setup.ipynb` eklendi (f618d0e): GPU → Drive → token'la klon → `pip install -e --no-deps` → veri symlink'i → pytest.
+- Bulgu: eğitim döngüsü yok (`train_hybrid.py` TODO), yani smoke run'dan önce eğitim betiği gerekiyor. Karar: Colab GPU tipini kullanıcı seçer.
+- Sonraki ilk iş: kullanıcı notebook'u Colab'da koşar, ardından `train_hybrid.py` eğitim döngüsü (Colab'da koşmadan önce yerelde shape testi).
