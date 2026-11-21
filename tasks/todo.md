@@ -34,7 +34,8 @@
 ## 17–23 Kas — CNN-TFT
 
 - [x] Hane bazlı pencereleme (`create_windows` hane sınırını gözetmiyor) — `groups` parametresi + 2 sızıntı testi, 66/66
-- [ ] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention)
+- [x] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention) — 27 geçti + 5 xfail (strict), suite 93/93 + 5 xfail (21 Kas)
+- [ ] **Bulgu:** TFT VSN dilimleme hatası — `input_proj` sonrası [*, d_model] VSN'e `n_vars=n_features` ile veriliyor; n_features > 1 → RuntimeError, CNNTFTHybrid hiç koşmuyor. Smoke run'ı bloklar; düzeltme yaklaşımı kullanıcı onayı bekliyor
 - [ ] Smoke run (yerel MPS)
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
