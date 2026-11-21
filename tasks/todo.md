@@ -37,8 +37,12 @@
 - [x] `tests/test_model_shapes.py` + bileşen testleri (GRN, VSN, attention) — 27 geçti + 5 xfail (strict), suite 93/93 + 5 xfail (21 Kas)
 - [x] **Bulgu:** TFT VSN dilimleme hatası — Seçenek A: öznitelik başına `Linear(1, d_model)` gömme, CNN VSN'e tek değişken (n_vars = n_features + 1), `_vsn_weights` saklanıyor; ADR-004 notu; xfail'ler kalktı, suite 100/100 (21 Kas)
 - [x] **ADR-014:** eğitim ortamı Colab GPU + eğitim öncesi kullanıcı görüşü (21 Kas)
+- [x] `set_seed` tekilleştirildi: `utils.py` silindi, betikler `trainer.set_seed` kullanıyor (100/100, 21 Kas)
 - [ ] Colab kurulumu: ~~Dataport lisans kontrolü~~ (kullanıcı onayladı: Drive'a yükleme serbest, 21 Kas) → `15min_eda.parquet` Drive'a → VS Code Colab bağlantısı + `src/` kurulumu
-- [ ] Smoke run (Colab GPU; öncesinde config + CU önerisi, kullanıcı görüşü)
+  - [x] `pyproject.toml` (editable, `--no-deps`) + `notebooks/00_colab_setup.ipynb` (GPU → Drive → klon → kurulum → veri bağlantısı → pytest) (21 Kas)
+  - [ ] Kullanıcı: parquet'i `MyDrive/pecan/`'a yükle, GPU tipini seç, notebook'u Colab'da baştan sona koş
+- [ ] **Bulgu (21 Kas):** eğitim döngüsü yok — `scripts/train_hybrid.py` TODO; `trainer.py` yalnız seed/cihaz/checkpoint. Smoke run'dan önce: veri hazırlama (B_tight, scaler, hane bazlı pencere) + eğitim/val döngüsü + Drive'a checkpoint
+- [ ] Smoke run (Colab GPU; öncesinde config + CU önerisi, kullanıcı görüşü; GPU tipini kullanıcı seçer)
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
