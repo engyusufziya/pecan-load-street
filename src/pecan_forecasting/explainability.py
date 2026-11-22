@@ -29,6 +29,9 @@ from typing import TYPE_CHECKING
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from matplotlib.ticker import FuncFormatter
 
 if TYPE_CHECKING:
     from pecan_forecasting.models.hybrid import CNNTFTHybrid
@@ -96,24 +99,87 @@ def vsn_variable_importance(
     return dict(zip(names, weights_mean.numpy().tolist()))
 
 
+# VSN figürü renkleri: dataviz referans paleti, açık yüzey (validate_palette.js: tüm denetimler geçti)
+FEATURE_COLOR = "#2a78d6"   # öznitelik çubukları (kategorik slot 1)
+CNN_COLOR     = "#eb6834"   # cnn_local vurgusu (kategorik slot 2)
+INK_PRIMARY   = "#0b0b0b"   # öznitelik adları, değer etiketleri
+INK_SECONDARY = "#52514e"   # eksen yazısı, p10–p90 ve eşit pay çizgileri
+GRID_COLOR    = "#e1e0d9"
+AXIS_COLOR    = "#c3c2b7"
+
+
+def _comma(value: float, digits: int) -> str:
+    """Türkçe ondalık virgül (tez metniyle aynı yazım)."""
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
 def plot_vsn_importance(
     importance: dict[str, float],
+    spread: dict[str, tuple[float, float]] | None = None,
+    subtitle: str | None = None,
+    n_label: int = 5,
     save: bool = True,
     filename: str = "vsn_importance.png",
 ) -> plt.Figure:
-    """VSN değişken önemlerini bar grafik olarak çizer."""
-    names  = list(importance.keys())
-    scores = list(importance.values())
-    sorted_idx = np.argsort(scores)[::-1]
+    """VSN değişken önemlerini sıralı yatay çubuklarla çizer; en önemli en üstte.
 
-    fig, ax = plt.subplots(figsize=(10, max(4, len(names) * 0.35)))
-    ax.barh([names[i] for i in sorted_idx[::-1]], [scores[i] for i in sorted_idx[::-1]])
-    ax.set_xlabel("Ortalama VSN Ağırlığı")
-    ax.set_title("TFT Variable Selection Network — Değişken Önemi")
+    `cnn_local` (CNN dalının payı) ayrı renktedir. Kesikli çizgi eşit paydır (1 / n_vars): ağırlık
+    bunun üstündeyse değişken ortalamadan fazla seçilmiştir. `spread` verilirse her çubuğa
+    pencereler arası p10–p90 çizilir. Değer etiketi en önemli `n_label` özniteliğe (ADR-013 §7a
+    top-5) ve `cnn_local`'a yazılır; diğer değerler eksenden ve CSV'den okunur.
+    """
+    names = sorted(importance, key=lambda n: importance[n])   # barh alttan çizer → en önemli üstte
+    scores = np.array([importance[n] for n in names])
+    is_cnn = np.array([n == "cnn_local" for n in names])
+    y = np.arange(len(names))
+    uniform = 1 / len(names)
+
+    fig, ax = plt.subplots(figsize=(7, max(4, len(names) * 0.2)))
+    ax.barh(y, scores, height=0.6, color=[CNN_COLOR if c else FEATURE_COLOR for c in is_cnn], zorder=2)
+    ends = scores
+    if spread is not None:
+        lo = np.array([spread[n][0] for n in names])
+        hi = np.array([spread[n][1] for n in names])
+        ax.hlines(y, lo, hi, color=INK_SECONDARY, linewidth=1, zorder=3)
+        ends = np.maximum(scores, hi)
+    ax.axvline(uniform, color=INK_SECONDARY, linewidth=1, linestyle="--", zorder=3)
+
+    top = [i for i in np.argsort(-scores) if not is_cnn[i]][:n_label]
+    pad = 0.01 * ends.max()
+    for i in [*top, *np.flatnonzero(is_cnn)]:
+        ax.text(ends[i] + pad, y[i], _comma(scores[i], 3), va="center", fontsize=7, color=INK_PRIMARY)
+
+    ax.set_yticks(y, names)
+    ax.set_ylim(-0.7, len(names) - 0.3)
+    ax.set_xlim(0, ends.max() * 1.12)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: _comma(v, 2)))
+    ax.tick_params(axis="y", length=0, labelsize=7, labelcolor=INK_PRIMARY)
+    ax.tick_params(axis="x", length=0, labelsize=7, labelcolor=INK_SECONDARY)
+    ax.grid(axis="x", color=GRID_COLOR, linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(AXIS_COLOR)
+    ax.set_xlabel("Ortalama VSN ağırlığı (pencere ve zaman adımı ortalaması)", fontsize=8, color=INK_SECONDARY)
+    ax.set_title(
+        "CNN-TFT — VSN değişken önemi" + (f"\n{subtitle}" if subtitle else ""),
+        loc="left", fontsize=9, color=INK_PRIMARY,
+    )
+
+    handles = [
+        Patch(color=FEATURE_COLOR, label="Öznitelik"),
+        Patch(color=CNN_COLOR, label="CNN dalı (cnn_local)"),
+        Line2D([], [], color=INK_SECONDARY, linewidth=1, linestyle="--",
+               label=f"Eşit pay 1/{len(names)} ≈ {_comma(uniform, 4)}"),
+    ]
+    if spread is not None:
+        handles.insert(2, Line2D([], [], color=INK_SECONDARY, linewidth=1, label="p10–p90 (pencereler arası)"))
+    ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=7)
     fig.tight_layout()
 
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=150)
+        fig.savefig(FIGURES_DIR / filename, dpi=200)
     return fig
 
 

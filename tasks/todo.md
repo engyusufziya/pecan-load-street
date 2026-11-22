@@ -44,7 +44,7 @@
 - [x] **Bulgu (21 Kas):** eğitim döngüsü yoktu → `sequences.py` (ADR-013 hizalaması: X `t0−94…t0+1`, ham hedef X'te yok; hane + zaman boşluğu kontrolü; bellekte pencere üretmeden indeksleme; train'e fit doldurucu/scaler) + `trainer.train_epoch/evaluate` + `scripts/train_hybrid.py` (overfit, checkpoint/devam, sn/batch). Gerçek veri: 45 öznitelik; pencere train 552.961 / val 107.533 / test 184.336. Suite 113/113. Betik uçtan uca koşulmadı (eğitim = kullanıcı kararı)
 - [x] Smoke run — Kademe 0 (tek batch ezberleme) + Kademe 1 (100 batch → checkpoint → `--resume` ile 200); ortam ve GPU kullanıcı kararı; SMOKE-001 kaydı → ✅ 2026-11-22 T4: SMOKE-000/001 geçti; resume hatası düzeltildi (1f55501)
 - [x] `train_hybrid.py`: val kaybına göre best.pt + erken durdurma (`--patience 3`), durum last.pt'de, resume uyumlu; 119/119 + CPU uçtan uca (a68f895, 22 Kas)
-- [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
+- [x] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde. DL-001 bitti, DL-002 yok (ADR-013 notu, 22 Kas akşam)
   - **DL-001 önerisi (22 Kas) — kullanıcı kararı: Colab T4 (ADR-014); c91b18d push edildi, Colab pull bekliyor:**
     - Amaç: tam veriyle ilk gerçek eğitim; val'de en iyi epoch (best.pt) → AS-3 için çıtaya (0.5051) ilk kıyas adayı. Test bakılmaz.
     - Config: B_tight, lookback 96, ufuk 4, q {0.1, 0.5, 0.9}, batch 256, Adam lr 1e-3, `--epochs 20 --patience 3`, tam val, seed 42, `--ckpt-every 50`, `num_workers 2`, out-dir Drive `runs/DL-001`
@@ -72,7 +72,7 @@
   - [x] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5) → `metrics.py::grouped_dm/holm_adjust` + `scripts/dm_tests.py` + 16 test, 171/171 (1c9c4c7). **EVAL-005 (test):** kare kayıpta CNN-TFT h1–h4 anlamlı daha kötü; günlük h=1 aynı → h=1 kategorisi "anlamlı daha kötü", çıta aşılmadı. Mutlak kayıpta h1–h2 anlamlı daha iyi, h3–h4 ayırt edilemez; persistence'tan her ufukta anlamlı daha iyi
   - [ ] DM ikincil: boosting üçlüsü ikili kıyasları (LightGBM / XGBoost / CatBoost, h=1, Holm; ADR-013 §5). XGBoost ve CatBoost test tahmini gerekir; ayrı görev (kullanıcı kararı, 22 Kas)
   - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
-  - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3
+  - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3. VSN girdisi hazır: `vsn_importance.csv`, `kind = feature` ilk 5 (XAI-001)
   - [ ] Aşırı uyum sinyali (DL-001: train kaybı hızla düşüyor, val yatay; dropout 0.1, weight decay yok). Hiperparametre araması kapsam dışı → DL-001 sonrası raporlanır, gerekirse tek bir DL-002 önerilir. **EVAL-001 (22 Kas):** beceri her ufukta pozitif, DL-002 için ölçüt tetiklenmedi. DL-002'ye karar yalnız val'e göre verilir, test görüldükten sonra verilmez (§8). Sinyal tezde sınırlılık olarak yazılır
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
 
@@ -81,6 +81,7 @@
 - [ ] shap kurulumu (onayla)
 - [x] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]` (22 Kas, XAI öncesi maddesiyle aynı düzeltme)
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
+  - [x] XAI-001 VSN önemi: val 107.533 pencere, yerel CPU, 197 sn (kullanıcı kararı). `scripts/explain_vsn.py` → `vsn_importance.csv` + figür; 175/175. Top-5 öznitelik: lag_1, grid_1m_range_lag_1, solar_normalized_lag_1, hour_cos, hour_sin; `cnn_local` 0,053 (3/46) (22 Kas)
 - [ ] Literatür: Lundberg–Lee (2017) + yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak
 - [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız) — DM birincil + ikinciller ✅ (EVAL-005, 22 Kas); kalan: boosting üçlüsü DM'i, segmentler, tez tablosu
 
