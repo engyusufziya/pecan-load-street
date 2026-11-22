@@ -23,3 +23,9 @@
 - 5c77de2: `.claude/skills/otomode/` (SKILL.md + guard.py hook'ları; 47 test, suite 119/119). Yeni local `ask` kuralları: paket kurulumu, `train_hybrid.py`; `deny`: `.env`. Global ayarlar: `autoContinueAtUsageLimit`, statusline (`~/.claude/usage.json`).
 - Kararlar: görevler ana oturumda yürür (subagent yok); ADR-012 notu yazıldı (318cc4c).
 - Sonraki ilk iş: DL-001 durumu → experiment_log kaydı; ayrıca yeni oturumda `otomode-test` dalında `otomode 15m` denemesi.
+
+## Oturum 5 — evaluate_hybrid + DL-001 kapanışı
+- bf71cc1: `scripts/evaluate_hybrid.py` + `metrics.py::horizon_report/wape/interval_*` (ADR-013 §4; test guard'ı; `preds_<split>.parquet`), 132/132.
+- DL-001 bitti: erken durdu (epoch 8), en iyi epoch 5, val RMSE 1,0307 (havuz), ≈ 3,37 CU → d9347af; notebook geri alındı; push d9347af.
+- Kararlar: tutarlılık kontrolü ham q50 ile; 2 hatırlatma todo + hafızada (kıyaslanamazlık, epoch 4 vs 5) → a6e20b7.
+- Sonraki ilk iş: kullanıcı "başla" → EVAL-001 (yerel CPU, önce `--max-batches 20`, sonra tam val) → experiment_log.
