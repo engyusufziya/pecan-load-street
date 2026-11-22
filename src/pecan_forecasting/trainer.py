@@ -145,6 +145,41 @@ def find_best_checkpoint(model_name: str = "cnn_tft") -> Path | None:
     return min(candidates, key=extract_mae)
 
 
+class EarlyStopping:
+    """Val kaybı `patience` epoch üst üste iyileşmezse durdurma sinyali verir.
+
+    Durum (`state_dict`) last.pt'ye yazılır; `--resume` aynı kararları verir.
+    """
+
+    def __init__(self, patience: int = 3) -> None:
+        if patience < 1:
+            raise ValueError(f"patience ≥ 1 olmalı, alınan: {patience}")
+        self.patience = patience
+        self.best_loss = float("inf")
+        self.best_epoch: int | None = None
+        self.bad_epochs = 0
+
+    @property
+    def should_stop(self) -> bool:
+        return self.bad_epochs >= self.patience
+
+    def step(self, val_loss: float, epoch: int) -> bool:
+        """Epoch sonucunu işler; True → yeni en iyi (çağıran best.pt yazar). NaN iyileşme sayılmaz."""
+        if val_loss < self.best_loss:
+            self.best_loss, self.best_epoch, self.bad_epochs = val_loss, epoch, 0
+            return True
+        self.bad_epochs += 1
+        return False
+
+    def state_dict(self) -> dict:
+        return {"best_loss": self.best_loss, "best_epoch": self.best_epoch, "bad_epochs": self.bad_epochs}
+
+    def load_state_dict(self, state: dict) -> None:
+        self.best_loss = state["best_loss"]
+        self.best_epoch = state["best_epoch"]
+        self.bad_epochs = state["bad_epochs"]
+
+
 # ─────────────────────────────────────────────
 # Eğitim / değerlendirme döngüsü
 # ─────────────────────────────────────────────

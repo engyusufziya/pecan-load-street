@@ -13,6 +13,11 @@ Kademe 1 — smoke run (100. batch'te durur, checkpoint yazar):
 Devam testi — aynı klasörden sürer ve 200. batch'e tamamlar:
     python scripts/train_hybrid.py --out-dir /content/drive/MyDrive/pecan/runs/SMOKE-001 \\
         --max-train-batches 200 --max-val-batches 50 --resume
+
+Tam eğitim — val kaybı en iyi olan epoch best.pt'ye yazılır; `--patience` epoch üst üste
+iyileşme yoksa durur. Yalnız tam biten epoch'lar sayılır (kısmi smoke epoch'u sayılmaz).
+    python scripts/train_hybrid.py --out-dir /content/drive/MyDrive/pecan/runs/DL-001 \\
+        --epochs 20 --patience 3
 """
 
 from __future__ import annotations
@@ -39,6 +44,7 @@ from pecan_forecasting.sequences import (  # noqa: E402
     window_anchors,
 )
 from pecan_forecasting.trainer import (  # noqa: E402
+    EarlyStopping,
     evaluate,
     get_device,
     load_checkpoint,
@@ -61,6 +67,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--max-train-batches", type=int, default=None, help="Epoch başına en çok batch (smoke run).")
     p.add_argument("--max-val-batches", type=int, default=None)
+    p.add_argument("--patience", type=int, default=3, help="Val kaybı kaç epoch iyileşmezse durulur.")
     p.add_argument("--ckpt-every", type=int, default=50, help="Kaç batch'te bir last.pt yazılır.")
     p.add_argument("--resume", action="store_true", help="out-dir/last.pt'den sürdür.")
     p.add_argument("--overfit-steps", type=int, default=0, help="> 0 ise Kademe 0: tek batch ezberleme.")
@@ -83,8 +90,10 @@ def environment(device: torch.device) -> dict:
     return env
 
 
-def save_last(path: Path, model, optimizer, epoch: int, batch: int, config: dict) -> None:
-    """Devam için son durum: `epoch` içinde `batch` adet batch işlenmiş."""
+def save_last(
+    path: Path, model, optimizer, epoch: int, batch: int, config: dict, stopper: EarlyStopping
+) -> None:
+    """Devam için son durum: `epoch` içinde `batch` adet batch işlenmiş (+ erken durdurma durumu)."""
     torch.save(
         {
             "model_state": model.state_dict(),
@@ -92,11 +101,17 @@ def save_last(path: Path, model, optimizer, epoch: int, batch: int, config: dict
             "epoch": epoch,
             "batch": batch,
             "config": config,
+            "early_stop": stopper.state_dict(),
             "torch_rng": torch.get_rng_state(),
             "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         },
         path,
     )
+
+
+def save_best(path: Path, model, epoch: int, val: dict, config: dict) -> None:
+    """Val kaybı en düşük epoch'un ağırlıkları (değerlendirme ve SHAP bu dosyadan yüklenir)."""
+    torch.save({"model_state": model.state_dict(), "epoch": epoch, "val": val, "config": config}, path)
 
 
 def overfit_one_batch(model, optimizer, dataset, steps: int, device) -> dict:
@@ -161,15 +176,19 @@ def main() -> None:
         return
 
     last_path = args.out_dir / "last.pt"
+    best_path = args.out_dir / "best.pt"
+    stopper = EarlyStopping(args.patience)
     start_epoch, start_batch = 0, 0
     if args.resume:
         ckpt = load_checkpoint(last_path, model, optimizer, device=str(device))
         start_epoch, start_batch = ckpt["epoch"], ckpt["batch"]
+        if "early_stop" in ckpt:  # erken durdurma öncesi last.pt'ler (SMOKE-001) bu anahtarı taşımaz
+            stopper.load_state_dict(ckpt["early_stop"])
         # map_location RNG durumunu da GPU'ya taşır; set_rng_state CPU ByteTensor ister.
         torch.set_rng_state(ckpt["torch_rng"].cpu())
         if ckpt["cuda_rng"] is not None and torch.cuda.is_available():
             torch.cuda.set_rng_state_all([s.cpu() for s in ckpt["cuda_rng"]])
-        print(f"[devam] epoch {start_epoch}, batch {start_batch}'den sürüyor")
+        print(f"[devam] epoch {start_epoch}, batch {start_batch}'den sürüyor | erken durdurma {stopper.state_dict()}")
 
     pin = device.type == "cuda"
     val_loader = torch.utils.data.DataLoader(
@@ -180,6 +199,9 @@ def main() -> None:
     report["epochs"] = []
 
     for epoch in range(start_epoch, args.epochs):
+        if stopper.should_stop:
+            print(f"[erken durdurma] {stopper.patience} epoch iyileşme yok; en iyi epoch {stopper.best_epoch}")
+            break
         # Epoch'a bağlı seed: devamda karıştırma sırası aynı kalır
         generator = torch.Generator().manual_seed(args.seed + epoch)
         train_loader = torch.utils.data.DataLoader(
@@ -189,7 +211,7 @@ def main() -> None:
 
         def checkpoint(batch_idx: int, loss: float, epoch: int = epoch) -> None:
             if (batch_idx + 1) % args.ckpt_every == 0:
-                save_last(last_path, model, optimizer, epoch, batch_idx + 1, config)
+                save_last(last_path, model, optimizer, epoch, batch_idx + 1, config, stopper)
                 print(f"[ckpt] epoch {epoch} batch {batch_idx + 1}  kayıp {loss:.4f}")
 
         train = train_epoch(
@@ -197,15 +219,19 @@ def main() -> None:
             max_batches=args.max_train_batches, start_batch=start_batch, on_batch_end=checkpoint,
         )
         epoch_done = train["end_batch"] >= len(train_loader)
-        save_last(
-            last_path, model, optimizer,
-            epoch + 1 if epoch_done else epoch, 0 if epoch_done else train["end_batch"], config,
-        )
         start_batch = 0
 
         val = evaluate(
             model, val_loader, QUANTILES, device,
             max_batches=args.max_val_batches, target_mean=target_mean, target_std=target_std,
+        )
+        # last.pt val'den sonra yazılır: val sırasında kopan koşu devamda bu epoch'un val'ini atlamaz
+        if epoch_done and stopper.step(val["loss"], epoch):
+            save_best(best_path, model, epoch, val, config)
+            print(f"[best] epoch {epoch}  val kayıp {val['loss']:.4f} → {best_path.name}")
+        save_last(
+            last_path, model, optimizer,
+            epoch + 1 if epoch_done else epoch, 0 if epoch_done else train["end_batch"], config, stopper,
         )
         full_epoch_min = train["sec_per_batch"] * len(train_loader) / 60
         print(
@@ -215,8 +241,11 @@ def main() -> None:
         )
         report["epochs"].append(
             {"epoch": epoch, "train": train, "val": val,
-             "train_batches_per_epoch": len(train_loader), "est_full_epoch_min": full_epoch_min}
+             "train_batches_per_epoch": len(train_loader), "est_full_epoch_min": full_epoch_min,
+             "early_stop": stopper.state_dict()}
         )
+
+    report["early_stopping"] = {**stopper.state_dict(), "patience": args.patience, "stopped": stopper.should_stop}
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     (args.out_dir / f"metrics_{stamp}.json").write_text(json.dumps(report, indent=2))
