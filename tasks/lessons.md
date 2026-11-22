@@ -12,3 +12,8 @@
 
 **Desen:** Qdrant fiilen ertelendi, LazyPredict'ten vazgeçildi, baseline Colab yerine lokalde koşuldu — üçü de kayda geçmedi. Sonuç: ADR-007 "limbo"da kaldı, eski plan dosyası yanlış yol göstermeye devam etti (T2/R3 bulguları).
 **Kural:** Erteleme ve iptal dahil her kapsam değişikliği, kararın alındığı oturumda ADR'ye durum notuyla işlenir. DL ertelemesi bu kuralın ilk uygulaması (ADR-010).
+
+## 2026-11-22 — Colab hücresi = kullanıcının bir tıklaması
+
+**Desen:** `mcp__ide__executeCode` her çağrıda VS Code'da "Execute" onayı ister (eklentide sabit; ayarla kapanmaz). DL-001 başlatılırken 3 tıklama harcandı: `git pull` token istedi (repo private) ve hücre bu hatada durmadı; ardından pytest kontrolü "119 passed" satırını aradı, ama bu projenin pytest ayarı özet satırı yazmaz.
+**Kural:** Colab'a giden her iş tek hücrede ve her adım çıkış kodu ile kontrol edilerek yapılır (metin aramasıyla değil). Kod Colab'a token'sız aktarılır: yerelde `git bundle create "<Drive'ım>/pecan/repo.bundle" main`, Colab'da `git pull --ff-only /content/drive/MyDrive/pecan/repo.bundle main`. İzleme yerel Drive kopyasından (`~/Library/CloudStorage/GoogleDrive-…/Drive'ım/pecan/runs/`) yapılır; çekirdek çağrılmaz.
