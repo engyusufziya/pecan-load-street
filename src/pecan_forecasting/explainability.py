@@ -120,6 +120,9 @@ def plot_vsn_importance(
     n_label: int = 5,
     save: bool = True,
     filename: str = "vsn_importance.png",
+    title: str = "CNN-TFT — VSN değişken önemi",
+    xlabel: str = "Ortalama VSN ağırlığı (pencere ve zaman adımı ortalaması)",
+    uniform_line: bool = True,
 ) -> plt.Figure:
     """VSN değişken önemlerini sıralı yatay çubuklarla çizer; en önemli en üstte.
 
@@ -142,7 +145,8 @@ def plot_vsn_importance(
         hi = np.array([spread[n][1] for n in names])
         ax.hlines(y, lo, hi, color=INK_SECONDARY, linewidth=1, zorder=3)
         ends = np.maximum(scores, hi)
-    ax.axvline(uniform, color=INK_SECONDARY, linewidth=1, linestyle="--", zorder=3)
+    if uniform_line:   # eşit pay yalnız toplamı 1 olan ağırlıklarda anlamlı (VSN)
+        ax.axvline(uniform, color=INK_SECONDARY, linewidth=1, linestyle="--", zorder=3)
 
     top = [i for i in np.argsort(-scores) if not is_cnn[i]][:n_label]
     pad = 0.01 * ends.max()
@@ -161,18 +165,18 @@ def plot_vsn_importance(
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         ax.spines[side].set_color(AXIS_COLOR)
-    ax.set_xlabel("Ortalama VSN ağırlığı (pencere ve zaman adımı ortalaması)", fontsize=8, color=INK_SECONDARY)
+    ax.set_xlabel(xlabel, fontsize=8, color=INK_SECONDARY)
     ax.set_title(
-        "CNN-TFT — VSN değişken önemi" + (f"\n{subtitle}" if subtitle else ""),
+        title + (f"\n{subtitle}" if subtitle else ""),
         loc="left", fontsize=9, color=INK_PRIMARY,
     )
 
-    handles = [
-        Patch(color=FEATURE_COLOR, label="Öznitelik"),
-        Patch(color=CNN_COLOR, label="CNN dalı (cnn_local)"),
-        Line2D([], [], color=INK_SECONDARY, linewidth=1, linestyle="--",
-               label=f"Eşit pay 1/{len(names)} ≈ {_comma(uniform, 4)}"),
-    ]
+    handles = [Patch(color=FEATURE_COLOR, label="Öznitelik")]
+    if is_cnn.any():
+        handles.append(Patch(color=CNN_COLOR, label="CNN dalı (cnn_local)"))
+    if uniform_line:
+        handles.append(Line2D([], [], color=INK_SECONDARY, linewidth=1, linestyle="--",
+                              label=f"Eşit pay 1/{len(names)} ≈ {_comma(uniform, 4)}"))
     if spread is not None:
         handles.insert(2, Line2D([], [], color=INK_SECONDARY, linewidth=1, label="p10–p90 (pencereler arası)"))
     ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=7)
@@ -232,9 +236,148 @@ def plot_attention_heatmap(
     return fig
 
 
+@torch.no_grad()
+def last_query_attention(model: "CNNTFTHybrid", x: torch.Tensor, device: str = "cpu") -> np.ndarray:
+    """Son zaman adımı sorgusunun anahtarlar üzerindeki attention ağırlığı, [batch, lookback].
+
+    Tahmin yalnız son adımın çıkışından üretilir (`tft.py`: `dec_out[:, -1]`); diğer sorgu
+    satırları tahmine attention üzerinden girmez. `nn.MultiheadAttention` ağırlıkları baş
+    ortalamalı döndürür ([batch, seq, seq]); 4B gelirse burada ortalanır. Sütun j, pencerenin
+    j'inci satırıdır; çapa satırı (t0 + 1) son sütundur.
+    """
+    model.eval()
+    model(x.to(device))
+    attn = model.attn_weights
+    if attn is None:
+        raise RuntimeError("Attention ağırlıkları bulunamadı.")
+    if attn.dim() == 4:
+        attn = attn.mean(dim=1)
+    return attn[:, -1, :].cpu().numpy()
+
+
+SEQ_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]  # mavi 100→700
+
+
+def plot_attention_profile(
+    mean: np.ndarray,
+    p10: np.ndarray,
+    p90: np.ndarray,
+    by_hour: np.ndarray,
+    subtitle: str = "",
+    save: bool = True,
+    filename: str = "attention_profile.png",
+) -> plt.Figure:
+    """(a) Geri adıma göre ortalama ağırlık + p10–p90; (b) yerel saat × geri adım ısı haritası.
+
+    Girdiler pencere sırasıyla değil geri adım sırasıyla verilir: indeks k = çapadan k adım geri
+    (k = 0 çapa satırı). `by_hour` [24, lookback].
+    """
+    from matplotlib.colors import LinearSegmentedColormap
+
+    lookback = len(mean)
+    k = np.arange(lookback)
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1, figsize=(9, 7.5), gridspec_kw={"height_ratios": [1, 1.25]}, constrained_layout=True
+    )
+    ax1.fill_between(k, p10, p90, color=SEQ_RAMP[0], linewidth=0, label="p10–p90 (pencereler arası)")
+    ax1.plot(k, mean, color=FEATURE_COLOR, linewidth=2, label="ortalama")
+    ax1.axhline(1 / lookback, color=INK_SECONDARY, linewidth=1, linestyle=(0, (4, 3)), label=f"eşit pay 1/{lookback}")
+    ax1.set_xlim(0, lookback - 1)
+    ax1.set_ylim(bottom=0)
+    ax1.set_ylabel("Attention ağırlığı", color=INK_SECONDARY)
+    ax1.set_title("(a) Son sorgunun ağırlığı, geri adıma göre", loc="left", fontsize=11)
+    ax1.legend(frameon=False, fontsize=9, loc="upper right")
+
+    cmap = LinearSegmentedColormap.from_list("seq_blue", SEQ_RAMP)
+    im = ax2.imshow(by_hour, aspect="auto", cmap=cmap, origin="lower",
+                    extent=(-0.5, lookback - 0.5, -0.5, 23.5), interpolation="nearest")
+    ax2.set_yticks(range(0, 24, 3))
+    ax2.set_ylabel("Çapa saati (Austin yerel)", color=INK_SECONDARY)
+    ax2.set_title("(b) Saate göre ortalama ağırlık", loc="left", fontsize=11)
+    fig.colorbar(im, ax=ax2, label="Attention ağırlığı", shrink=0.9)
+
+    for ax in (ax1, ax2):
+        ax.set_xticks(range(0, lookback, 8))
+        ax.set_xlabel("Çapadan geri adım (15 dk; 0 = çapa satırı t0+1, 95 = ≈ 1 gün önce)", color=INK_SECONDARY)
+        ax.tick_params(colors=INK_SECONDARY, labelsize=9)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color(AXIS_COLOR)
+    ax1.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
+    ax1.set_axisbelow(True)
+    if subtitle:
+        fig.suptitle(subtitle, x=0.01, ha="left", fontsize=9, color=INK_SECONDARY)
+    if save:
+        fig.savefig(FIGURES_DIR / filename, dpi=200)
+    return fig
+
+
 # ─────────────────────────────────────────────
 # 3-4. SHAP Entegrasyonu
 # ─────────────────────────────────────────────
+
+def plot_fidelity(
+    table,
+    source_label: str,
+    subtitle: str = "",
+    save: bool = True,
+    filename: str = "fidelity.png",
+) -> plt.Figure:
+    """§7a sınaması: satır başına (havuz, h=1) rastgele 5'li ΔRMSE noktaları, ortalamaları ve top-5.
+
+    `table` fidelity.csv'nin tek kaynaklı dilimidir (`kind`, `delta_pooled`, `delta_h1`).
+    """
+    rows = [("delta_pooled", "Havuz (h=1–4)"), ("delta_h1", "h=1")]
+    fig, ax = plt.subplots(figsize=(8, 2.8))
+    for i, (col, label) in enumerate(rows):
+        y = len(rows) - 1 - i
+        rnd = table.loc[table["kind"] == "random", col].to_numpy()
+        top = float(table.loc[table["kind"] == "top5", col].iloc[0])
+        ax.scatter(rnd, np.full(len(rnd), y), s=40, color=FEATURE_COLOR, edgecolor="white", linewidth=1,
+                   zorder=3, label="Rastgele 5'li (10 çekim)" if i == 0 else None)
+        ax.vlines(rnd.mean(), y - 0.25, y + 0.25, color=INK_SECONDARY, linewidth=1.5, linestyle="--",
+                  zorder=2, label="Rastgele ortalama" if i == 0 else None)
+        ax.scatter([top], [y], s=90, marker="D", color=CNN_COLOR, edgecolor="white", linewidth=1,
+                   zorder=4, label=f"Top-5 ({source_label})" if i == 0 else None)
+        ax.text(top, y + 0.3, _comma(top, 3), ha="center", fontsize=7, color=INK_PRIMARY)
+        ax.text(rnd.mean(), y - 0.42, _comma(rnd.mean(), 3), ha="center", fontsize=7, color=INK_SECONDARY)
+    ax.set_yticks(range(len(rows)), [label for _, label in rows][::-1])
+    ax.set_ylim(-0.7, len(rows) - 0.3)
+    ax.set_xlim(left=min(0.0, ax.get_xlim()[0]))
+    ax.axvline(0, color=AXIS_COLOR, linewidth=1, zorder=1)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: _comma(v, 2)))
+    ax.set_xlabel("RMSE artışı (kW; permütasyonlu − temel, sıralı q50)", fontsize=8, color=INK_SECONDARY)
+    ax.tick_params(axis="y", length=0, labelsize=8, labelcolor=INK_PRIMARY)
+    ax.tick_params(axis="x", length=0, labelsize=7, labelcolor=INK_SECONDARY)
+    ax.grid(axis="x", color=GRID_COLOR, linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(AXIS_COLOR)
+    ax.set_title(f"Sadakat sınaması (ADR-013 §7a) — {source_label} sıralaması"
+                 + (f"\n{subtitle}" if subtitle else ""), loc="left", fontsize=9, color=INK_PRIMARY)
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.32), ncol=3, frameon=False, fontsize=7)
+    fig.tight_layout()
+    if save:
+        fig.savefig(FIGURES_DIR / filename, dpi=200, bbox_inches="tight")
+    return fig
+
+
+SHAP_OUTPUTS = ["h1", "pooled"]   # q50'nin h=1 değeri ve dört ufkun ortalaması
+
+
+class _Q50Outputs(torch.nn.Module):
+    """[batch, H, Q] → [batch, 2]: q50 h=1 ve q50 ufuk ortalaması (SHAP'in açıkladığı çıkışlar)."""
+
+    def __init__(self, model: torch.nn.Module, quantile_idx: int) -> None:
+        super().__init__()
+        self.model, self.q = model, quantile_idx
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        q50 = self.model(x)[..., self.q]
+        return torch.stack([q50[:, 0], q50.mean(dim=1)], dim=1)
+
 
 def compute_shap_values(
     model: "CNNTFTHybrid",
@@ -242,20 +385,16 @@ def compute_shap_values(
     X_test: torch.Tensor,
     device: str = "cpu",
     quantile_idx: int = 1,
+    nsamples: int = 200,
+    seed: int = 42,
 ) -> tuple:
-    """SHAP GradientExplainer ile feature importance hesaplar.
+    """SHAP GradientExplainer (beklenen gradyanlar) ile ölçekli q50 çıkışlarının atfı.
 
-    Not: Attention mekanizmalı modellerde SHAP yaklaşık değerler verir.
-    Önce VSN importance ve attention heatmap kullanılması önerilir (ADR-005).
-
-    Args:
-        model:        Eğitilmiş model.
-        X_background: Referans (background) veri [n_bg, lookback, n_features].
-        X_test:       Açıklanacak veri [n_test, lookback, n_features].
-        quantile_idx: Açıklanacak quantile indeksi (0=q10, 1=q50, 2=q90).
+    Çıkışlar `SHAP_OUTPUTS` sırasıyla: h=1 ve dört ufkun ortalaması. Gradyan CNN dalının içinden
+    de geçer; bu yüzden `cnn_local` ayrı bir değişken değildir, payı girdilere dağılır.
 
     Returns:
-        (explainer, shap_values) tuple.
+        (explainer, values) — values [n_test, lookback, n_features, 2], hedef ölçeğinde (z).
     """
     try:
         import shap
@@ -263,20 +402,21 @@ def compute_shap_values(
         raise ImportError("SHAP kurulu değil: pip install shap") from exc
 
     model.eval()
-    model.to(device)
+    wrapped = _Q50Outputs(model.to(device), quantile_idx).eval()
+    explainer = shap.GradientExplainer(wrapped, X_background.to(device))
+    values = explainer.shap_values(X_test.to(device), nsamples=nsamples, rseed=seed)
+    if isinstance(values, list):   # eski sürümler çıkış başına liste döndürür
+        values = np.stack(values, axis=-1)
+    return explainer, np.asarray(values)
 
-    def model_wrapper(x_np: np.ndarray) -> np.ndarray:
-        x_t = torch.tensor(x_np, dtype=torch.float32, device=device)
-        with torch.no_grad():
-            out = model(x_t)  # [batch, horizon, n_quantiles]
-        return out[:, -1, quantile_idx].cpu().numpy()
 
-    explainer  = shap.GradientExplainer(
-        (model, X_background.to(device)),
-        X_background.to(device),
-    )
-    shap_values = explainer.shap_values(X_test.to(device))
-    return explainer, shap_values
+def shap_feature_importance(values: np.ndarray) -> np.ndarray:
+    """Öznitelik başına ortalama |SHAP|: önce zaman adımları toplanır, sonra mutlak değer.
+
+    Beklenen gradyan atfı toplanabilir olduğu için bir özniteliğin 96 adımlık toplamı o
+    özniteliğin pencere düzeyindeki katkısıdır. values [n, seq, F, ...] → [F, ...].
+    """
+    return np.abs(values.sum(axis=1)).mean(axis=0)
 
 
 def plot_shap_summary(
