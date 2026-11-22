@@ -22,3 +22,8 @@
 
 **Desen:** Pecan'a özel `autoMode.environment` satırları `.claude/settings.local.json`'a yazılmıştı. `claude auto-mode config` çıktısında yoklardı; auto mode bu bloğu yalnız global ayardan okuyor. `permissions.ask` kuralları ise local dosyadan okunuyor: `git push` onay istedi, transcript'te `permissionDecision.source = user_temporary`.
 **Kural:** Bir ayar eklendikten sonra etkinliği ölçülür. auto mode için `claude auto-mode config`, izin kuralı için bir dry-run ve transcript'teki `permissionDecision` alanı kullanılır. Kesin yasaklar düz metne değil `permissions` kurallarına ya da hook'a yazılır.
+
+## 2026-11-22 — Eksikleri kullanıcıdan önce gör
+
+**Desen:** DL-001 durumu raporlanırken yalnız eğitim metrikleri verildi. ADR-013'ün istediği değerlendirme metriklerinin (ufuk başına RMSE, WAPE, beceri, pinball, kapsama), DM bağlantısının, segment analizinin ve sadakat sınamasının kodda karşılığı yoktu. Bu eksiği kullanıcı fark etti. Kullanıcı: "Projedeki eksiklikleri de senin farketmen gerekirdi."
+**Kural:** Her durum raporunda ve görev kapanışında aktif fazın sözleşmesi (ADR-013, ADR-005, AS-1–3) koda karşı denetlenir. "Tezin bu adımdan sonra ihtiyaç duyduğu ama kodda karşılığı olmayan" maddeler grep ile doğrulanıp `todo.md`'ye yazılır ve rapora eklenir. İlerleme raporu tek başına yeterli değildir.

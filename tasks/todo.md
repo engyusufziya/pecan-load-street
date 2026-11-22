@@ -54,6 +54,14 @@
 - [x] `otomode` skill'i (`.claude/skills/otomode/`: SKILL.md + guard.py hook'ları, 47 test). Global ayar: Pecan auto mode satırları, `autoContinueAtUsageLimit`, statusline. ADR-012 notu (22 Kas)
 - [ ] otomode yeni oturum testi: `otomode-test` dalında `otomode 15m`, 2 sahte görev (biri bilerek başarısız), teslimden önce
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
+- **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
+  - [ ] DL-001 bitince `experiment_log.md` kaydı (T4, CU, en iyi epoch, val metrikleri, kesişme)
+  - [ ] `scripts/evaluate_hybrid.py`: best.pt → ADR-013 §4 metrikleri (ufuk başına + havuzlanmış RMSE, MAE, beceri, WAPE; pinball q10/q50/q90, %80 kapsama + genişlik) → `reports/tables/dl_metrics.csv`. Önce val; test bir kez, kullanıcı onayıyla. Ortam kullanıcı kararı (ADR-014)
+  - [ ] Kuantil kesişme: modelde sıralama ya da monoton çıkış yok (DL-001 epoch 2: 0.119). Kapsama ve pinball buna duyarlı → karar + ADR notu (çıkarımda sıralama mı, model değişikliği mi)
+  - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)
+  - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
+  - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3
+  - [ ] Aşırı uyum sinyali (DL-001: train kaybı hızla düşüyor, val yatay; dropout 0.1, weight decay yok). Hiperparametre araması kapsam dışı → DL-001 sonrası raporlanır, gerekirse tek bir DL-002 önerilir
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
 
 ## 24–28 Kas — Açıklanabilirlik ve karşılaştırma
