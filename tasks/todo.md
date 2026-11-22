@@ -82,6 +82,7 @@
 - [x] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]` (22 Kas, XAI öncesi maddesiyle aynı düzeltme)
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
   - [x] XAI-001 VSN önemi: val 107.533 pencere, yerel CPU, 197 sn (kullanıcı kararı). `scripts/explain_vsn.py` → `vsn_importance.csv` + figür; 175/175. Top-5 öznitelik: lag_1, grid_1m_range_lag_1, solar_normalized_lag_1, hour_cos, hour_sin; `cnn_local` 0,053 (3/46) (22 Kas)
+  - [x] XAI-003 attention profili (val, 23 Kas gecesi): son sorgu; zirve pencerenin en eski ucunda (k 91–94, kenar etkisi olabilir), yakın geçmiş payı 0,18; saat × k'da gece 02–05'e bakan çapraz bant (betimsel)
 - [ ] Literatür: Lundberg–Lee (2017) + yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak
 - [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız) — DM birincil + ikinciller ✅ (EVAL-005, 22 Kas); kalan: boosting üçlüsü DM'i, segmentler, tez tablosu
 
