@@ -1,0 +1,5 @@
+- **Otomode gecesi (22 Kas 23:33 – 23 Kas 02:56, yerel CPU, 0 CU):** 6 commit (005a786…d186234), suite 191/191, push yok.
+- **Sonuçlar:** §7a sadakat VSN ve |SHAP| sıralamasıyla **geçti** (Δ havuz 0,697 / 0,693, rastgele ort. 0,125; sinyal çoğunlukla lag_1). §7b ρ 0,666. EVAL-006: CNN-TFT açığı 06–18 ve solarlı hanelerde. EVAL-007: LGB ≈ CatBoost, XGB anlamlı daha kötü. XAI-003 attention, XAI-006 lokal SHAP.
+- **Kararlar/varsayımlar:** Attention val'de (VSN ile aynı dönem). SHAP arka planı train'den 200 pencere. Rastgele 5'liler top-5'i de içerebilir (ADR metni). Lokal SHAP'te tamlık açığı 0,12 kW (nitel).
+- **Bekleyen (guard engeli):** Holm (1979) künyesi doğrulandı → `references.bib` + `literature_notes.md` onayı. Tez sonuç taslakları yazılmadı.
+- **Sonraki ilk iş:** push onayı → LaTeX şablonu sorusu → Holm bib girdisi → tez sonuç bölümü (XAI + DM + segment).
