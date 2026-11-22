@@ -45,7 +45,7 @@
 - [x] Smoke run — Kademe 0 (tek batch ezberleme) + Kademe 1 (100 batch → checkpoint → `--resume` ile 200); ortam ve GPU kullanıcı kararı; SMOKE-001 kaydı → ✅ 2026-11-22 T4: SMOKE-000/001 geçti; resume hatası düzeltildi (1f55501)
 - [x] `train_hybrid.py`: val kaybına göre best.pt + erken durdurma (`--patience 3`), durum last.pt'de, resume uyumlu; 119/119 + CPU uçtan uca (a68f895, 22 Kas)
 - [ ] CNN-TFT eğitimi (DL-001+); seçim yalnız validation üzerinde
-  - **DL-001 önerisi (22 Kas, kullanıcı onayı bekliyor — ADR-014):**
+  - **DL-001 önerisi (22 Kas) — kullanıcı kararı: Colab T4 (ADR-014); c91b18d push edildi, Colab pull bekliyor:**
     - Amaç: tam veriyle ilk gerçek eğitim; val'de en iyi epoch (best.pt) → AS-3 için çıtaya (0.5051) ilk kıyas adayı. Test bakılmaz.
     - Config: B_tight, lookback 96, ufuk 4, q {0.1, 0.5, 0.9}, batch 256, Adam lr 1e-3, `--epochs 20 --patience 3`, tam val, seed 42, `--ckpt-every 50`, `num_workers 2`, out-dir Drive `runs/DL-001`
     - Süre (T4, ölçülen 0.206 sn/batch × 2.160 batch + val): ≈ 8 dk/epoch → en az 4 epoch ≈ 35 dk, tavan 20 epoch ≈ 2 sa 45 dk
