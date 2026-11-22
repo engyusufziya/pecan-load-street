@@ -13,6 +13,9 @@ import pytest
 
 from pecan_forecasting.metrics import (
     diebold_mariano,
+    horizon_report,
+    interval_coverage,
+    interval_width,
     mae,
     mape_filtered,
     persistence_forecast,
@@ -22,6 +25,7 @@ from pecan_forecasting.metrics import (
     seasonal_naive_forecast,
     smape,
     sort_quantiles,
+    wape,
 )
 
 
@@ -44,6 +48,40 @@ class TestSortQuantiles:
         y = rng.normal(size=(2000, 4))
         q = y[..., None] + rng.normal(scale=1.0, size=(2000, 4, 3))  # çoğu örnekte kesişme var
         assert self._total_pinball(y, sort_quantiles(q), self.QS) <= self._total_pinball(y, q, self.QS) + 1e-12
+
+
+class TestHorizonReport:
+    QS = [0.1, 0.5, 0.9]
+
+    def test_wape_and_interval_hand_computed(self):
+        # Σ|e| = 1 + 0 + 2 = 3, Σ|y| = 1 + 2 + 3 = 6 → 0.5 (negatif hedefte de |y| kullanılır)
+        assert wape(np.array([1.0, -2.0, 3.0]), np.array([2.0, -2.0, 5.0])) == pytest.approx(0.5)
+        y, lo, hi = np.array([0.0, 5.0, 2.0]), np.array([-1.0, 0.0, 2.0]), np.array([1.0, 4.0, 3.0])
+        assert interval_coverage(y, lo, hi) == pytest.approx(2 / 3)   # sınırlar dahil
+        assert interval_width(lo, hi) == pytest.approx((2 + 4 + 1) / 3)
+
+    def test_rows_pooled_and_skill(self):
+        rng = np.random.default_rng(42)
+        y = rng.normal(size=(300, 4))
+        q = np.sort(y[..., None] + rng.normal(scale=0.5, size=(300, 4, 3)), axis=-1)
+        persist = rng.normal(size=300)
+        rep = horizon_report(y, q, persist, self.QS).set_index("horizon")
+        assert list(rep.index) == ["1", "2", "3", "4", "pooled"]
+        assert rep.loc["pooled", "n"] == 1200
+        assert rep.loc["2", "rmse"] == pytest.approx(rmse(y[:, 1], q[:, 1, 1]))
+        assert rep.loc["pooled", "rmse"] == pytest.approx(rmse(y.ravel(), q[..., 1].ravel()))
+        p_rmse = rmse(y.ravel(), np.repeat(persist, 4))
+        assert rep.loc["pooled", "skill"] == pytest.approx(1 - rep.loc["pooled", "rmse"] / p_rmse)
+
+    def test_crossing_from_raw_metrics_from_sorted(self):
+        # Örnek 0 ufuk 1 kesişiyor: ham q10 = 2 > q90 = 0. Ham aralıkta y = 1 kapsanmaz, sıralıda kapsanır.
+        y = np.array([[1.0, 1.0]])
+        q = np.array([[[2.0, 1.0, 0.0], [0.0, 1.0, 2.0]]])
+        rep = horizon_report(y, q, np.array([0.0]), self.QS).set_index("horizon")
+        assert rep.loc["1", "crossing_rate_raw"] == 1.0
+        assert rep.loc["pooled", "crossing_rate_raw"] == 0.5
+        assert rep.loc["1", "coverage_80"] == 1.0
+        assert rep.loc["1", "width_80"] == pytest.approx(2.0)
 
 
 class TestPointMetrics:

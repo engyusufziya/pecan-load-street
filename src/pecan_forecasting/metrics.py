@@ -1,7 +1,8 @@
 """Tahmin metrikleri ve baseline modeller.
 
 Metrikler:
-    mae, rmse, mape, smape, pinball_loss
+    mae, rmse, mape, smape, wape, pinball_loss, interval_coverage, interval_width
+    horizon_report            — ADR-013 §4 tablosu (ufuk başına + havuzlanmış)
 
 Baseline modeller:
     persistence_forecast      — ŷ(t) = y(t-1)
@@ -80,6 +81,71 @@ def sort_quantiles(q_pred: np.ndarray) -> np.ndarray:
         q_pred: [..., n_quantiles], kuantil seviyeleri artan sırada.
     """
     return np.sort(q_pred, axis=-1)
+
+
+def interval_coverage(y_true: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> float:
+    """Gerçek değerin [lo, hi] aralığına düşme oranı (q10–q90 için nominal %80)."""
+    return float(np.mean((y_true >= lo) & (y_true <= hi)))
+
+
+def interval_width(lo: np.ndarray, hi: np.ndarray) -> float:
+    """Ortalama aralık genişliği (hedef biriminde)."""
+    return float(np.mean(hi - lo))
+
+
+def wape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    """Weighted Absolute Percentage Error: Σ|e| / Σ|y| (oran; sıfır geçişinde şişmez, ADR-013 §4)."""
+    return float(np.sum(np.abs(y_true - y_pred)) / np.sum(np.abs(y_true)))
+
+
+def horizon_report(
+    y_true: np.ndarray,
+    q_pred_raw: np.ndarray,
+    y_persist: np.ndarray,
+    quantiles: list[float],
+) -> pd.DataFrame:
+    """ADR-013 §4 metrikleri: ufuk başına (h = 1…H) ve havuzlanmış (`pooled`) satırlar.
+
+    Nokta tahmini q50'dir. Kesişme oranı ham tahminden, öbür tüm metrikler
+    `sort_quantiles` ile sıralanmış tahminden hesaplanır (ADR-013 notu, 2026-11-22).
+
+    Args:
+        y_true:     [n, H] gerçek değer (kW).
+        q_pred_raw: [n, H, Q] ham kuantil tahmini (kW), seviyeler artan.
+        y_persist:  [n] persistence tahmini y(t0); her ufukta aynıdır (ADR-013 §1).
+        quantiles:  0.1, 0.5 ve 0.9'u içermeli.
+    """
+    i10, i50, i90 = (quantiles.index(q) for q in (0.1, 0.5, 0.9))
+    q_sorted = sort_quantiles(q_pred_raw)
+    crossed = (q_pred_raw[..., :-1] > q_pred_raw[..., 1:]).any(axis=-1)   # [n, H]
+    persist = np.broadcast_to(y_persist[:, None], y_true.shape)
+
+    def row(h, sl) -> dict:
+        y, q, yp = y_true[:, sl].ravel(), q_sorted[:, sl], persist[:, sl].ravel()
+        q10, q50, q90 = (q[..., i].ravel() for i in (i10, i50, i90))
+        rmse_m, rmse_p = rmse(y, q50), rmse(y, yp)
+        return {
+            "horizon": h,
+            "n": len(y),
+            "rmse": rmse_m,
+            "mae": mae(y, q50),
+            "wape": wape(y, q50),
+            "rmse_persistence": rmse_p,
+            "skill": 1 - rmse_m / rmse_p,
+            "pinball_q10": pinball_loss(y, q10, 0.1),
+            "pinball_q50": pinball_loss(y, q50, 0.5),
+            "pinball_q90": pinball_loss(y, q90, 0.9),
+            "coverage_80": interval_coverage(y, q10, q90),
+            "width_80": interval_width(q10, q90),
+            "crossing_rate_raw": float(crossed[:, sl].mean()),
+            "smape": smape(y, q50),            # yalnız Bitirme 1 sürekliliği; yorumlanmaz (§4)
+            "mape_eps": mape_filtered(y, q50),
+        }
+
+    horizon = y_true.shape[1]
+    rows = [row(str(h + 1), slice(h, h + 1)) for h in range(horizon)]
+    rows.append(row("pooled", slice(None)))
+    return pd.DataFrame(rows)
 
 
 def r2_score_manual(y_true: np.ndarray, y_pred: np.ndarray) -> float:
