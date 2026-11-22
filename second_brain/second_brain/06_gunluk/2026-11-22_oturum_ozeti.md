@@ -60,3 +60,9 @@
 - ab1e8bd: `vsn_variable_importance` batch + zaman ortalaması, `cnn_local` payı; 174/174.
 - Kararlar (kullanıcı): arıza kuralı (çıktı yazılmadıysa aynı komut bir kez; gerekmedi); DM kapsamı birincil + günlük + iki ikincil, boosting üçlüsü ayrı görev; kullanıcı dinlenirken DM + vsn bu oturumda. Push yok.
 - Sonraki ilk iş: push onayı → XAI-001 (VSN önemi, ADR-005 sırası) ya da boosting üçlüsü DM'i; Holm (1979) künyesi doğrulanıp `references.bib`'e.
+
+## Oturum 11 — XAI-001 (VSN önemi)
+- Kararlar (kullanıcı): VSN önemi val'in tamamında hesaplanır (107.533 pencere). Sıralama val'de kurulur, §7a sadakat sınaması testte bağımsız kalır. Çıktı: ortalama + p10/p90 + vurgulu figür. Ortam yerel CPU. İki SHA256 OK.
+- da311a0: `scripts/explain_vsn.py` ve yenilenen `plot_vsn_importance` (`cnn_local` vurgusu, eşit pay 1/46, p10–p90; palet doğrulandı) + 1 test, 175/175. Koşu 197 sn.
+- Sonuç: `lag_1` baskın (0,241). Top-5 öznitelik: lag_1, grid_1m_range_lag_1, solar_normalized_lag_1, hour_cos, hour_sin. `cnn_local` 0,053 (3/46). Genel durum ≈ %48; asıl risk yazım (LaTeX şablonu seçilmedi, PDF aktarımı başlamadı).
+- Sonraki ilk iş: push onayı → §7a sadakat sınaması kodu (önce VSN sıralaması, SHAP sıralaması sonra; hangi kümede koşulacağı kullanıcı kararı). LaTeX şablonu sorusu kullanıcıda açık.
