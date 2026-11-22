@@ -47,3 +47,9 @@
 - Çıta ölçütü testten önce sabitlendi: h=1 + ortak test kümesi + DM h=1; hatırlatma 1–2 için tez dili ADR'de.
 - Bulgular: `vsn_variable_importance` boyut hatası; `check_h1` test modunda yok; `shap` yerelde yok.
 - Sonraki ilk iş: `evaluate_baselines` test modu için LGB h=1 tam test = 0,5051 kontrolü + test → sonra test bir kez.
+
+## Oturum 9 — `check_h1` test modu
+- `evaluate_baselines.py::check_h1` testte tam test kümesinde tahmin + n + RMSE'yi BASE-018 (`model_benchmark.csv`) ile sınar, dosya yazılmadan önce. 4 test, 155/155; gerçek `.pkl`'lerle val provası geçti (n 107.800, maks fark 0). Test kümesine bakılmadı.
+- Bulgu: torch + LightGBM aynı süreçte segfault (3 libomp); testlerde sahte booster, kural `lessons.md`'de.
+- Karar (kullanıcı): tek seferlik kod repoda `scratch/` (.gitignore) altında script olarak yazılır, VS Code'da görünür.
+- Sonraki ilk iş: `best.pt` SHA256 doğrula → `evaluate_hybrid --split test --confirm-test` → `evaluate_baselines --split test --confirm-test`.
