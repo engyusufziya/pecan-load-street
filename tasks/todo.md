@@ -16,7 +16,7 @@
 - [x] **ADR-011:** hedef + B_tight sızıntı düzeltmesi + erratum listesi yazıldı (kod/öznitelik değişikliği ayrı onayla)
 - [x] Notebook 03 §9.3–9.5 hesaplarının `features.py`'ye taşınması onaylandı (11 Kas); hedef kolonunun adı `net_load` kalır (= `grid`)
 - [x] MPS cihaz seçimi (`trainer.py::get_device`, cuda → mps → cpu; bu makinede mps)
-- [ ] Bitirme 2 metni: LaTeX mi Word mü, hangi şablon
+- [x] Bitirme 2 metni: LaTeX mi Word mü, hangi şablon → LaTeX (2026-11-22, kullanıcı kararı); şablon seçimi açık
 
 ## 14–16 Kas — Tek yeniden koşu
 
