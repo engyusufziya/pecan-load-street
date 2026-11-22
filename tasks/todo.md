@@ -55,11 +55,11 @@
 - [ ] otomode yeni oturum testi: `otomode-test` dalında `otomode 15m`, 2 sahte görev (biri bilerek başarısız), teslimden önce
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
 - **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
-  - [ ] DL-001 bitince `experiment_log.md` kaydı (T4, CU, en iyi epoch, val metrikleri, kesişme)
+  - [x] DL-001 `experiment_log.md` kaydı: erken durdu (epoch 8), en iyi epoch 5, val RMSE 1.0307 (havuz), ≈ 3.37 CU (22 Kas)
   - [x] `scripts/evaluate_hybrid.py` + `metrics.py::horizon_report/wape/interval_*`: best.pt → ADR-013 §4 metrikleri → `reports/tables/dl_metrics.csv` (upsert), `preds_<split>.parquet` (DM/segment girdisi), `eval_<split>.json`. Test guard'ı: `--confirm-test` + ikinci kez red. 132/132 (22 Kas)
   - [ ] EVAL-001: DL-001 bitince yerel CPU'da önce `--max-batches 20` (süre), sonra tam val (kullanıcıya haber verilerek); ham q50 RMSE ve kesişme `best.pt` val'iyle eşleşmeli
   - [ ] Çok ufuklu baseline notu: SN_lag96 h=1 için `target[a−96]` gerekir; bu değer CNN penceresinin bir adım dışında kalır. Ortak küme (CNN çapaları ∩ LightGBM satırları) `preds_*.parquet`'teki (dataid, t0_utc) ile kurulur
-  - [ ] DL-001 bitince `notebooks/00_colab_setup.ipynb` `git restore` (executeCode hücreleri 15–18; kullanıcı kararı)
+  - [x] `notebooks/00_colab_setup.ipynb` `git restore` (executeCode hücreleri 15–18; 0–14 HEAD ile aynıydı; 22 Kas)
   - [x] Kuantil kesişme → karar: çıkarım sonrası sıralama (`metrics.py::sort_quantiles` + 2 test, 121/121); kesişme ham tahminden raporlanır; ADR-013 notu (22 Kas)
   - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)
   - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
