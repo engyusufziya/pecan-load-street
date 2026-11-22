@@ -7,7 +7,9 @@ Ortak küme = CNN-TFT çapaları ∩ LightGBM satırları ∩ geçerli naive tah
 
 LightGBM direct yalnız `--split val` koşusunda eğitilir ve `checkpoints/lgb_direct_h{h}.pkl`'ye
 yazılır; test koşusu bu dosyaları yükler. h=1 modeli `lgb_B.pkl` (BASE-018) ile karşılaştırılır:
-best_iter ya da tahminler farklıysa betik durur (hat BASE-018'den sapmış demektir).
+best_iter ya da tahminler farklıysa betik durur (hat BASE-018'den sapmış demektir). Testte
+karşılaştırma tam test kümesinde yapılır; n ve RMSE de `model_benchmark.csv`'deki BASE-018 satırına
+(0,5051) eşit olmalıdır. Kontrol hiçbir dosya yazılmadan önce koşar.
 
 Çıktılar:
     reports/tables/horizon_benchmark.csv             dl_metrics.csv sütunları + `model`; upsert
@@ -46,7 +48,7 @@ from pecan_forecasting.data import (  # noqa: E402
     chronological_split,
     load_eda_dataset,
 )
-from pecan_forecasting.metrics import horizon_report, point_horizon_report, sort_quantiles  # noqa: E402
+from pecan_forecasting.metrics import horizon_report, point_horizon_report, rmse, sort_quantiles  # noqa: E402
 from pecan_forecasting.multihorizon import (  # noqa: E402
     ES_ROUNDS,
     LGB_PARAMS,
@@ -54,6 +56,7 @@ from pecan_forecasting.multihorizon import (  # noqa: E402
     anchor_arrays,
     common_mask,
     direct_targets,
+    lookup,
     naive_forecasts,
     prepare_rows,
     row_positions,
@@ -62,6 +65,7 @@ from pecan_forecasting.multihorizon import (  # noqa: E402
 from pecan_forecasting.sequences import STEP  # noqa: E402
 
 DEFAULT_OUT = ROOT / "reports" / "tables" / "horizon_benchmark.csv"
+BENCHMARK_CSV = ROOT / "reports" / "tables" / "model_benchmark.csv"   # BASE-018 test n ve RMSE
 PROCESSED = ROOT / "data" / "processed"
 CHECKPOINTS = ROOT / "checkpoints"
 HORIZON = 4
@@ -73,6 +77,7 @@ COLUMNS = [
     "width_80", "crossing_rate_raw", "smape", "mape_eps",
 ]
 H1_TOL = 1e-6
+RMSE_TOL = H1_TOL + 5e-7   # tahmin farkı RMSE'yi en çok H1_TOL kaydırır; CSV 6 haneye yuvarlı
 
 
 def parse_args() -> argparse.Namespace:
@@ -115,18 +120,33 @@ def train_direct(X_tr, k_tr, X_va, k_va, y_lookup, feature_names, h: int) -> tup
     return model, info
 
 
-def check_h1(model: lgb.Booster, X_va: np.ndarray) -> dict:
-    """h=1 direct = BASE-018 olmalı: aynı best_iter, aynı tahmin."""
+def check_h1(model: lgb.Booster, X: np.ndarray, y: np.ndarray | None = None) -> dict:
+    """h=1 direct = BASE-018 olmalı: aynı best_iter, aynı tahmin.
+
+    Testte `y` de verilir ve X tam test kümesidir: n ve RMSE `model_benchmark.csv`'deki BASE-018
+    satırına eşit olmalı (ADR-013 notu, 22 Kas akşam). Tahmin karşılaştırması iki modeli aynı X'te
+    sınar; öznitelik ya da satır hattındaki bir sapmayı yalnız n ve RMSE yakalar.
+    """
     ref = joblib.load(CHECKPOINTS / "lgb_B.pkl")
-    diff = float(np.abs(
-        model.predict(X_va, num_iteration=model.best_iteration)
-        - ref.predict(X_va, num_iteration=ref.best_iteration)
-    ).max())
+    pred = model.predict(X, num_iteration=model.best_iteration)
+    diff = float(np.abs(pred - ref.predict(X, num_iteration=ref.best_iteration)).max())
     result = {"best_iter": model.best_iteration, "best_iter_base018": ref.best_iteration,
               "max_abs_pred_diff": diff}
-    if model.best_iteration != ref.best_iteration or diff > H1_TOL:
+    ok = model.best_iteration == ref.best_iteration and diff <= H1_TOL
+    if y is not None:
+        base = pd.read_csv(BENCHMARK_CSV).set_index("model").loc["LightGBM_B"]
+        valid = np.isfinite(y)                          # regression_report gibi: NaN hedef sayılmaz
+        result.update({"n": int(valid.sum()), "n_base018": int(base["n_test"]),
+                       "rmse": rmse(y[valid], pred[valid]), "rmse_base018": float(base["rmse"])})
+        same_rows = result["n"] == result["n_base018"]
+        same_rmse = abs(result["rmse"] - result["rmse_base018"]) <= RMSE_TOL
+        ok = ok and same_rows and same_rmse
+    if not ok:
         raise RuntimeError(f"h=1 direct BASE-018'i yeniden üretmedi: {result}")
-    print(f"[h=1 kontrol] BASE-018 ile aynı: best_iter {ref.best_iteration}, maks fark {diff:.2e}")
+    msg = f"[h=1 kontrol] BASE-018 ile aynı: best_iter {ref.best_iteration}, maks fark {diff:.2e}"
+    if y is not None:
+        msg += f", n {result['n']:,}, RMSE {result['rmse']:.6f} (BASE-018 {result['rmse_base018']})"
+    print(msg)
     return result
 
 
@@ -160,7 +180,7 @@ def main() -> None:
     y_lookup = target_lookup(df)
     print(f"[satır] train {len(X_tr):,} | val {len(X_va):,} | {args.split} {len(X_ev):,}")
 
-    # LightGBM direct: val'de eğit + kaydet, testte yükle
+    # LightGBM direct: val'de eğit + kaydet, testte yükle; h=1 iki durumda da BASE-018 ile sınanır
     models, fit_info, h1_check = {}, [], None
     for h in range(1, HORIZON + 1):
         path = CHECKPOINTS / f"lgb_direct_h{h}.pkl"
@@ -172,6 +192,8 @@ def main() -> None:
             joblib.dump(models[h], path)
         else:
             models[h] = joblib.load(path)
+    if args.split == "test":                            # tam test kümesi; h=1 hedefi satırın kendisi
+        h1_check = check_h1(models[1], X_ev, lookup(y_lookup, k_ev["dataid"], k_ev["ts_utc"]))
 
     # CNN-TFT çapaları ve ortak küme
     cnn = pd.read_parquet(args.cnn_run_dir / f"preds_{args.split}.parquet")

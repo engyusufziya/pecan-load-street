@@ -27,3 +27,13 @@
 
 **Desen:** DL-001 durumu raporlanırken yalnız eğitim metrikleri verildi. ADR-013'ün istediği değerlendirme metriklerinin (ufuk başına RMSE, WAPE, beceri, pinball, kapsama), DM bağlantısının, segment analizinin ve sadakat sınamasının kodda karşılığı yoktu. Bu eksiği kullanıcı fark etti. Kullanıcı: "Projedeki eksiklikleri de senin farketmen gerekirdi."
 **Kural:** Her durum raporunda ve görev kapanışında aktif fazın sözleşmesi (ADR-013, ADR-005, AS-1–3) koda karşı denetlenir. "Tezin bu adımdan sonra ihtiyaç duyduğu ama kodda karşılığı olmayan" maddeler grep ile doğrulanıp `todo.md`'ye yazılır ve rapora eklenir. İlerleme raporu tek başına yeterli değildir.
+
+## 2026-11-22 — Tek seferlik kod repoda script olarak yazılır
+
+**Desen:** Val provası ve tanı kodu oturumun geçici klasöründe yazılıp terminalden koşuldu; kullanıcı kodu VS Code'da göremedi. Kullanıcı: "doğrudan terminal üzerinde çalışmak bana mantıklı gelmiyor."
+**Kural:** Tek seferlik kontrol kodu repoda `scratch/` altında (.gitignore'da) `.py` olarak yazılır. VS Code tanıları okunur, aynı `.venv` ile koşulur, çıktı yanına `.log` olarak yazılır. pytest ve git dışındaki Python kodu terminalde tek satır (`python -c`) olarak koşulmaz.
+
+## 2026-11-22 — torch ve LightGBM aynı süreçte hesap yapmaz (macOS libomp)
+
+**Desen:** torch, LightGBM (Homebrew) ve sklearn ayrı libomp kopyaları yüklüyor (`threadpoolctl` ile görüldü). Aynı süreçte ikinci yüklenen kütüphanenin paralel hesabı segfault veriyor: torch önce gelirse LightGBM, LightGBM önce gelirse torch çöküyor. Import sırası tek başına çözmüyor.
+**Kural:** Bir süreçte ya torch ya LightGBM hesabı koşar. LightGBM betiklerinde `import lightgbm`, torch'u yükleyen modüllerden önce gelir (`evaluate_baselines.py`). Birim testlerinde LightGBM hesabı yerine sahte booster kullanılır (`tests/test_multihorizon.py::FakeBooster`); gerçek `.pkl`'ler ayrı süreçte val provasıyla sınanır.

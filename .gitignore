@@ -40,6 +40,9 @@ wandb/
 mlruns/
 runs/
 
+# Tek seferlik kontrol script'leri ve logları (VS Code'da görünür, commit dışı)
+scratch/
+
 # OS
 .DS_Store
 Thumbs.db

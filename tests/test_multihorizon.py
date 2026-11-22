@@ -9,11 +9,13 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 
 from pecan_forecasting.data import TRAIN_END
+from pecan_forecasting.metrics import regression_report
 from pecan_forecasting.multihorizon import (
     SEASONAL_LAG,
     anchor_arrays,
@@ -36,6 +38,22 @@ def _load(name: str):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+class FakeBooster:
+    """`lgb.Booster` yerine: `check_h1`'in kullandığı iki şey, `best_iteration` ve `predict`.
+
+    Gerçek LightGBM burada hesap yapmaz. macOS'ta torch, LightGBM ve sklearn ayrı libomp kopyaları
+    yükler; suite'te torch testleri de koştuğu için LightGBM hesabı segfault verir. Gerçek `.pkl`
+    dosyaları val provasıyla sınanır.
+    """
+
+    def __init__(self, weights, best_iteration: int):
+        self.weights = np.asarray(weights, dtype=float)
+        self.best_iteration = best_iteration
+
+    def predict(self, X, num_iteration: int):
+        return (X @ self.weights) * num_iteration / 10      # iterasyon sayısı tahmini değiştirir
 
 
 @pytest.fixture
@@ -208,3 +226,51 @@ class TestScriptGuards:
         self.ev.upsert(out, pd.DataFrame([{**row, "rmse": 2.0}]))
         saved = pd.read_csv(out)
         assert len(saved) == 1 and saved["rmse"].iloc[0] == 2.0
+
+    @pytest.fixture
+    def base018(self, tmp_path, monkeypatch):
+        """Sentetik BASE-018: `lgb_B.pkl` + `model_benchmark.csv` satırı.
+
+        CSV satırı gerçekteki gibi `regression_report` ile yazılır: n NaN hedefi saymaz, RMSE 6
+        haneye yuvarlı. Döner: aynı dosyadan yüklenen kopya (= `lgb_direct_h1.pkl`), X, y.
+        """
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(400, 3))
+        y = X @ np.array([1.0, -2.0, 0.5]) + rng.normal(scale=0.1, size=400)
+        model = FakeBooster([0.7, -1.3, 0.3], best_iteration=15)
+        joblib.dump(model, tmp_path / "lgb_B.pkl")
+        y[5] = np.nan
+        rpt = regression_report(y, model.predict(X, num_iteration=15))
+        csv = tmp_path / "model_benchmark.csv"
+        pd.DataFrame([{"model": "LightGBM_B", "n_test": rpt["n_test"], "rmse": rpt["rmse"]}]).to_csv(csv, index=False)
+        monkeypatch.setattr(self.ev, "CHECKPOINTS", tmp_path)
+        monkeypatch.setattr(self.ev, "BENCHMARK_CSV", csv)
+        return joblib.load(tmp_path / "lgb_B.pkl"), X, y
+
+    def test_h1_test_mode_accepts_base018_copy(self, base018):
+        """Aynı model, aynı satırlar: n, RMSE ve tahmin BASE-018 ile aynı (yuvarlama tolerans içinde)."""
+        model, X, y = base018
+        r = self.ev.check_h1(model, X, y)
+        assert r["n"] == r["n_base018"] == len(y) - 1
+        assert r["max_abs_pred_diff"] == 0.0
+
+    def test_h1_test_mode_rejects_missing_row(self, base018):
+        """Test satır kümesi BASE-018'inkinden farklı (bir satır eksik): n tutmaz."""
+        model, X, y = base018
+        with pytest.raises(RuntimeError, match="BASE-018"):
+            self.ev.check_h1(model, X[:-1], y[:-1])
+
+    def test_h1_test_mode_rejects_feature_drift(self, base018):
+        """Öznitelik hattı farklı (ör. başka doldurucu): tahmin kontrolü geçer, RMSE yakalar."""
+        model, X, y = base018
+        X_drift = X + np.array([0.5, 0.0, 0.0])
+        self.ev.check_h1(model, X_drift)                # yalnız tahmin: iki model aynı X'te aynı
+        with pytest.raises(RuntimeError, match="BASE-018"):
+            self.ev.check_h1(model, X_drift, y)
+
+    def test_h1_rejects_other_model(self, base018):
+        """Farklı best_iter (ör. başka koşunun dosyası): tahminler ayrışır."""
+        model, X, y = base018
+        model.best_iteration = 10
+        with pytest.raises(RuntimeError, match="BASE-018"):
+            self.ev.check_h1(model, X, y)
