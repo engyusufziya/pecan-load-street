@@ -19,7 +19,7 @@
 | 3 — Eğitim ve Optimizasyon | Colab GPU (ADR-014; 63,5 CU); W&B/Optuna yalnız gerekirse | ⏳ 17–23 Kas |
 | 4 — SHAP ve Açıklanabilirlik | VSN → attention → SHAP (ADR-005 sırası) | ⏳ 24–28 Kas |
 | 5 — Tez Yazımı | Yeni bölümler + erratum + D1–D3; metin aktarımı 17 Kas'tan itibaren paralel | ⏳ 29 Kas–4 Ara |
-| 5+ — FastAPI + UI | MVP | 🚫 Kapsam dışı — çekirdek bitmeden başlanmaz |
+| 5+ — FastAPI + UI | Sunum için çalışan sistem (ADR-012 notu 22 Kas) | ⏳ 6–11 Ara — yalnız tez 5 Ara'da bitince; gecikmede demo betiği |
 
 > **Kapsam kararı (ADR-012, 2026-11-11):** Tez metni aktarımı modellemeyle paralel yürür. Yalnız AS-1, AS-2 ve AS-3'e hizmet eden işler yapılır. Plan kayarsa tarih değil kapsam daralır: hiperparametre araması → ek ufuklar → pytorch-forecasting paritesi. Günlük takvim: `tasks/todo.md`.
 >

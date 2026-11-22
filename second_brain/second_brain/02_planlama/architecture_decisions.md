@@ -334,6 +334,13 @@ Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REP
 > - **HTML dokümantasyon hub'ı (PRD, TRD, Data Dictionary & Lineage, Evaluation & Benchmark Plan, ADR) teslimden sonraya (6 Ara+) ertelendi.** Gerekçeler: AS-1–3'e hizmet etmiyor; 29 Kas–4 Ara yazım süresini ve tamponu yer; PRD için doğrulanmış ürün gereksinimi yok; sonuçlar gelmeden yazılan değerlendirme belgesi eskir.
 > - Teslimden sonra yapılınca: mevcut md/csv tek kaynaktır (SSoT), HTML yalnız sunum katmanıdır. PRD yerine "Proje Özeti" (AS-1–3 + kapsam) yazılır.
 
+> **Not (2026-11-22, akşam) — MVP sırası, Graphify ertelemesi, FastAPI + UI (kullanıcı kararı):**
+> - **İlke:** doğruluktan değil kapsamdan kesilir. Pazarlık konusu olmayanlar: seçim yalnız val'de yapılır, test bir kez kullanılır, bütün modeller aynı (hane, `t0`) kümesinde ölçülür, her koşu kayda geçer, "şampiyon" yalnız DM sonrası söylenir.
+> - **Sıra:** ① çok ufuklu baseline'lar (persistence, SN_lag96, LightGBM direct h=1–4) **val ve testte**, `dl_metrics.csv` ile aynı sütunlarla ② val'de CNN-TFT ile LightGBM kıyası; DL-002 kararı yalnız burada verilir ③ final model dondurulur, bütün modeller için test bir kez ④ DM (birincil hipotez) ve segmentler ⑤ VSN, SHAP ve sadakat sınaması ⑥ yazım ⑦ FastAPI + UI.
+> - **Tek adımlı baseline'lar yeniden eğitilmez.** BASE-012…023 h=1 için geçerlidir (ADR-013 §2). RF, XGBoost ve CatBoost çok ufuklu koşulmaz.
+> - **Graphify pilotu teslimden sonraya ertelendi:** AS-1–3'e hizmet etmiyor. Aynı gerekçeyle otomode testi de teslimden sonraya kaldı.
+> - **FastAPI + UI kapsama alındı (Faz 5+):** sunumda çalışan bir sistem gösterilecek. İç teslim tarihi 5 Ara olarak kalır (çekirdek + tez); FastAPI + UI 6–11 Ara'da yapılır. Başlama koşulu tez metninin 5 Ara'da bitmiş olmasıdır. Çekirdek iş gecikirse kapsam, `best.pt`'yi yükleyen bir demo betiğine iner (hane ve gün seçilir; tahmin, gerçek değer, %80 aralık ve önemler gösterilir). Paket kurulumu (fastapi, uvicorn vb.) kullanıcı onayıyla yapılır.
+
 ---
 
 ## ADR-013: Karşılaştırma Protokolü — CNN-TFT ve Baseline'lar (2026-11-15)

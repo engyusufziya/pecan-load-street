@@ -34,4 +34,5 @@
 - DL-001 val değerlendirmesi yerel CPU'da (194 sn, 0 CU). Ham q50 RMSE 1,030651 ve kesişme 0,00119, eğitim val'iyle birebir aynı.
 - Persistence'a göre beceri h1–h4: 0,281 / 0,234 / 0,198 / 0,208 → hepsi pozitif, DL-002 tetiklenmedi; %80 kapsama 0,795.
 - `dl_metrics.csv` repoya alındı; sklearn 1.6.1→1.8.0 uyarısı eşleşmeyle zararsız doğrulandı.
-- Sonraki ilk iş: Graphify pilotu (temiz oturum) → çok ufuklu baseline'lar.
+- Sonraki ilk iş: çok ufuklu baseline'lar (val + test, ortak küme).
+- Karar (akşam): MVP sırası, Graphify + otomode testi teslim sonrasına; FastAPI + UI 6–11 Ara (koşul: tez 5 Ara'da bitmiş) → ADR-012 notu.
