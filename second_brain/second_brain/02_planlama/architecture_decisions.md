@@ -325,6 +325,8 @@ Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REP
 
 **Uygulama:** `.claude/CLAUDE.md`, `00_project_index.md` ve `01_hafiza/ana_not_defteri.md` aktif fazı Faz 2 olarak gösterir; takvim `tasks/todo.md`'dedir.
 
+> **Not (2026-11-22) — otomode (kullanıcı kararı):** Kullanıcı yokken güvenli mikro görevler için proje içi `otomode` skill'i kuruldu (`.claude/skills/otomode/`). Başlatma "otomode 6h": görevler, bitiş kontrolleri ve izinler tek turda sorulur. Görevler **ana oturumda** yürür; subagent kullanılmaz, çünkü limit hızlı tükeniyor. Bayrak açıkken `guard.py` hook'ları soruları ve izin istemlerini reddedip `QUESTIONS.md`'ye yazar. Şunları engeller: push, silme, eğitim/GPU, paket kurulumu, mesaj/yayın, `mcp__ide__executeCode`, tez metni, ADR dosyası, `.env`. Her görev bitiş kontrolünden geçerse commit'lenir. 3 başarısızlıkta patch + stash yapılır ve görev atlanır. Kullanım %95'te yeni iş başlamaz (statusline → `~/.claude/usage.json`). Limit sonrası `autoContinueAtUsageLimit` devam ettirir, saatlik cron watchdog yedektir. "otomode off" ile önce hook kapanır, sonra kısa rapor gelir, ardından sorular sorulur. Otomode, "tek oturum = tek mikro görev" kuralının tek istisnasıdır. Teslimden önce yeni bir oturumda `otomode-test` dalında denenir.
+
 ---
 
 ## ADR-013: Karşılaştırma Protokolü — CNN-TFT ve Baseline'lar (2026-11-15)

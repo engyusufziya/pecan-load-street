@@ -51,6 +51,8 @@
     - Süre (T4, ölçülen 0.206 sn/batch × 2.160 batch + val): ≈ 8 dk/epoch → en az 4 epoch ≈ 35 dk, tavan 20 epoch ≈ 2 sa 45 dk
     - CU: T4 2,30 CU/sa (ölçülen) → 1,4–6,3 CU. L4 / A100 hızı ölçülmedi; oranlar koşu öncesi Colab arayüzünden okunur
     - Kopma riski: last.pt Drive'da; `--resume` erken durdurma durumunu da sürdürür
+- [x] `otomode` skill'i (`.claude/skills/otomode/`: SKILL.md + guard.py hook'ları, 47 test). Global ayar: Pecan auto mode satırları, `autoContinueAtUsageLimit`, statusline. ADR-012 notu (22 Kas)
+- [ ] otomode yeni oturum testi: `otomode-test` dalında `otomode 15m`, 2 sahte görev (biri bilerek başarısız), teslimden önce
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013)
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
 

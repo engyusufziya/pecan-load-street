@@ -17,3 +17,8 @@
 
 **Desen:** `mcp__ide__executeCode` her çağrıda VS Code'da "Execute" onayı ister (eklentide sabit; ayarla kapanmaz). DL-001 başlatılırken 3 tıklama harcandı: `git pull` token istedi (repo private) ve hücre bu hatada durmadı; ardından pytest kontrolü "119 passed" satırını aradı, ama bu projenin pytest ayarı özet satırı yazmaz.
 **Kural:** Colab'a giden her iş tek hücrede ve her adım çıkış kodu ile kontrol edilerek yapılır (metin aramasıyla değil). Kod Colab'a token'sız aktarılır: yerelde `git bundle create "<Drive'ım>/pecan/repo.bundle" main`, Colab'da `git pull --ff-only /content/drive/MyDrive/pecan/repo.bundle main`. İzleme yerel Drive kopyasından (`~/Library/CloudStorage/GoogleDrive-…/Drive'ım/pecan/runs/`) yapılır; çekirdek çağrılmaz.
+
+## 2026-11-22 — Ayar yazıldı diye etkin sanma; etkin config'i oku
+
+**Desen:** Pecan'a özel `autoMode.environment` satırları `.claude/settings.local.json`'a yazılmıştı. `claude auto-mode config` çıktısında yoklardı; auto mode bu bloğu yalnız global ayardan okuyor. `permissions.ask` kuralları ise local dosyadan okunuyor: `git push` onay istedi, transcript'te `permissionDecision.source = user_temporary`.
+**Kural:** Bir ayar eklendikten sonra etkinliği ölçülür. auto mode için `claude auto-mode config`, izin kuralı için bir dry-run ve transcript'teki `permissionDecision` alanı kullanılır. Kesin yasaklar düz metne değil `permissions` kurallarına ya da hook'a yazılır.
