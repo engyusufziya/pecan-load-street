@@ -47,6 +47,9 @@ Thumbs.db
 # Third-party skill reference repo (cloned locally, not project code)
 claude-skills/
 
+# Otomode çalışma zamanı durumu (ACTIVE, OTOMODE.md, QUESTIONS.md, loglar)
+.claude/otomode/
+
 # Graphify local cache (regenerable)
 graphify-out/cache/
 
