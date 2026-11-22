@@ -21,7 +21,29 @@ from pecan_forecasting.metrics import (
     rmse,
     seasonal_naive_forecast,
     smape,
+    sort_quantiles,
 )
+
+
+class TestSortQuantiles:
+    QS = (0.1, 0.5, 0.9)
+
+    @staticmethod
+    def _total_pinball(y, q_pred, qs):
+        return sum(pinball_loss(y, q_pred[..., i], q) for i, q in enumerate(qs))
+
+    def test_removes_crossing_and_keeps_sorted_input(self):
+        rng = np.random.default_rng(42)
+        q = rng.normal(size=(500, 4, 3))
+        s = sort_quantiles(q)
+        assert (np.diff(s, axis=-1) >= 0).all()
+        assert np.array_equal(sort_quantiles(s), s)
+
+    def test_never_increases_total_pinball(self):
+        rng = np.random.default_rng(42)
+        y = rng.normal(size=(2000, 4))
+        q = y[..., None] + rng.normal(scale=1.0, size=(2000, 4, 3))  # çoğu örnekte kesişme var
+        assert self._total_pinball(y, sort_quantiles(q), self.QS) <= self._total_pinball(y, q, self.QS) + 1e-12
 
 
 class TestPointMetrics:

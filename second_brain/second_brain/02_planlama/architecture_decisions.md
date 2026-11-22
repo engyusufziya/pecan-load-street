@@ -401,6 +401,8 @@ Baseline'lar tek adımlı (h=1) nokta tahmini üretir; CNN-TFT `[H=4 × 3 kuanti
 - 24–28 Kas: karşılaştırma tablosu, DM (zaman damgası + günlük ortalama), segmentler, sadakat sınaması. Zaman damgası/gün ortalaması için `diebold_mariano` çağrılmadan önce kayıp farkı gruplanır; fonksiyonun kendisi değişmez.
 - Her koşu `experiments/experiment_log.md`'ye işlenir.
 
+> **Not (2026-11-22) — kuantil kesişmesi (kullanıcı onayı):** Model q10 ≤ q50 ≤ q90 sırasını garanti etmiyor. DL-001'in epoch 2'sinde kesişme oranı 0.119'du. Karar: raporlanan tüm metrikler (RMSE/MAE'nin q50'si, pinball, %80 kapsama ve genişlik) **çıkarım sonrası sıralanmış** kuantillerle hesaplanır (`metrics.py::sort_quantiles`). Sıralama, örnek başına toplam pinball kaybını artırmaz; bu testle doğrulandı. Kesişme oranı **ham** tahminden ayrıca raporlanır. Eğitim kaybı ve erken durdurma ölçütü değişmez; böylece DL-001 sonraki koşularla kıyaslanabilir kalır. Model içi monoton çıkış yeniden eğitim gerektirdiği için reddedildi. Tezde yöntem bölümünde not edilir; yeniden düzenleme literatürü (Chernozhukov vd.) künyesi doğrulanmadan yazılmaz.
+
 ---
 
 ## ADR-014: Eğitim Ortamı = Colab GPU ve Eğitim Öncesi Kullanıcı Görüşü (2026-11-21)

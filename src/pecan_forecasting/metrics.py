@@ -68,6 +68,20 @@ def pinball_loss(
     return float(np.mean(np.where(errors >= 0, quantile * errors, (quantile - 1) * errors)))
 
 
+def sort_quantiles(q_pred: np.ndarray) -> np.ndarray:
+    """Kuantil tahminlerini son eksende artan sıraya dizer (çıkarım sonrası yeniden düzenleme).
+
+    Model q10 ≤ q50 ≤ q90 sırasını garanti etmez; kesişen örneklerde kapsama ve
+    aralık genişliği anlamsızlaşır. Sıralama, kuantil seviyeleri artan verildiğinde
+    her örnekte toplam pinball kaybını artırmaz. Raporlanan metrikler sıralı
+    tahminle, kesişme oranı ham tahminle hesaplanır.
+
+    Args:
+        q_pred: [..., n_quantiles], kuantil seviyeleri artan sırada.
+    """
+    return np.sort(q_pred, axis=-1)
+
+
 def r2_score_manual(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     """R² (coefficient of determination).
 

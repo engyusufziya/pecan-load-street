@@ -57,7 +57,7 @@
 - **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
   - [ ] DL-001 bitince `experiment_log.md` kaydı (T4, CU, en iyi epoch, val metrikleri, kesişme)
   - [ ] `scripts/evaluate_hybrid.py`: best.pt → ADR-013 §4 metrikleri (ufuk başına + havuzlanmış RMSE, MAE, beceri, WAPE; pinball q10/q50/q90, %80 kapsama + genişlik) → `reports/tables/dl_metrics.csv`. Önce val; test bir kez, kullanıcı onayıyla. Ortam kullanıcı kararı (ADR-014)
-  - [ ] Kuantil kesişme: modelde sıralama ya da monoton çıkış yok (DL-001 epoch 2: 0.119). Kapsama ve pinball buna duyarlı → karar + ADR notu (çıkarımda sıralama mı, model değişikliği mi)
+  - [x] Kuantil kesişme → karar: çıkarım sonrası sıralama (`metrics.py::sort_quantiles` + 2 test, 121/121); kesişme ham tahminden raporlanır; ADR-013 notu (22 Kas)
   - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)
   - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
   - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3
