@@ -54,6 +54,8 @@
 - [x] `otomode` skill'i (`.claude/skills/otomode/`: SKILL.md + guard.py hook'ları, 47 test). Global ayar: Pecan auto mode satırları, `autoContinueAtUsageLimit`, statusline. ADR-012 notu (22 Kas)
 - [ ] ⏸ (teslimden sonraya ertelendi) otomode yeni oturum testi: `otomode-test` dalında `otomode 15m`, 2 sahte görev (biri bilerek başarısız), teslimden önce
 - [ ] Çok ufuklu baseline'lar (h=1–4, ortak (hane, t0) kümesi: persistence, SN_lag96, LightGBM direct — ADR-013). **Val ve testte**, `dl_metrics.csv` ile aynı sütunlar (ADR-012 notu 22 Kas akşam)
+  - [x] Val: `scripts/evaluate_baselines.py` + `multihorizon.py` + 19 test (61b20d9, 151/151). BASE-024 (h=1 = BASE-018 birebir) + EVAL-002: ortak küme 107.531; havuz RMSE LGB 1,029 / CNN-TFT 1,031; CNN-TFT h1–h2'de, LGB h3–h4'te önde (22 Kas). Tablo `horizon_benchmark.csv` (kardeş tablo, kullanıcı kararı)
+  - [ ] Test: yalnız "test bir kez" adımında, `evaluate_hybrid --split test --confirm-test` sonrasında `evaluate_baselines --split test --confirm-test` (LightGBM yeniden eğitilmez, `lgb_direct_h*.pkl` yüklenir)
 - [ ] Val'de CNN-TFT ile LightGBM direct kıyası (aynı pencereler) → DL-002 kararı yalnız burada; ardından final model dondurulur, test bütün modeller için bir kez
 - **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
   - [x] DL-001 `experiment_log.md` kaydı: erken durdu (epoch 8), en iyi epoch 5, val RMSE 1.0307 (havuz), ≈ 3.37 CU (22 Kas)
@@ -62,7 +64,7 @@
     - **🔔 Hatırlatma 1 (kullanıcı isteği, 22 Kas):** DL-001'in 1,03 kW'ı çıtayla (0,5051) doğrudan kıyaslanamaz. Çıta test döneminde ve yalnız h=1'de ölçüldü; DL-001'in değeri val döneminde (Eyl–15 Eki, yüksek klima yükü) ve h=1–4 havuzlanmış. Asıl ölçüt EVAL-001'deki ufuk başına persistence'a göre beceridir. **Beceri negatifse:** DL-002 önerisi (ör. weight decay) ADR'ye işlenir ve kullanıcıya sunulur
     - **🔔 Hatırlatma 2 (kullanıcı isteği, 22 Kas):** val RMSE'de en iyi epoch 4'tür (1,010). Önceden sabitlenen ölçüt val kaybı olduğu için epoch 5 seçildi; kural sonradan değiştirilmez (ADR-013 §8). Tezin yöntem/sonuç bölümünde açıkça yazılır (`experiment_log.md` DL-001 notu)
   - [ ] ⏸ **Teslimden sonraya ertelendi (ADR-012 notu 22 Kas akşam; otomode testi de).** Graphify pilotu: ① AST haritası (`src/ scripts/ tests/`, `graphify-out/` → `.gitignore`) ② 3 soru × 2 temiz oturum (Graphify / grep+Read), token transcript usage'tan: (a) `evaluate_hybrid` → `CNNTFTHybrid` çağrı yolu (b) sızıntı guard'larını koruyan testler (c) `prepare_panel`'e bağlı kodlar ③ ölçüt: ikisinde de doğru + ≥ %30 daha az token → CLAUDE.md'ye tek satır + `graphify --update`; değilse sil
-  - [ ] Çok ufuklu baseline notu: SN_lag96 h=1 için `target[a−96]` gerekir; bu değer CNN penceresinin bir adım dışında kalır. Ortak küme (CNN çapaları ∩ LightGBM satırları) `preds_*.parquet`'teki (dataid, t0_utc) ile kurulur
+  - [x] (EVAL-002'de uygulandı: SN zaman damgasıyla aranıyor, 2 çapa düştü) Çok ufuklu baseline notu: SN_lag96 h=1 için `target[a−96]` gerekir; bu değer CNN penceresinin bir adım dışında kalır. Ortak küme (CNN çapaları ∩ LightGBM satırları) `preds_*.parquet`'teki (dataid, t0_utc) ile kurulur
   - [x] `notebooks/00_colab_setup.ipynb` `git restore` (executeCode hücreleri 15–18; 0–14 HEAD ile aynıydı; 22 Kas)
   - [x] Kuantil kesişme → karar: çıkarım sonrası sıralama (`metrics.py::sort_quantiles` + 2 test, 121/121); kesişme ham tahminden raporlanır; ADR-013 notu (22 Kas)
   - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)

@@ -36,3 +36,8 @@
 - `dl_metrics.csv` repoya alındı; sklearn 1.6.1→1.8.0 uyarısı eşleşmeyle zararsız doğrulandı.
 - Sonraki ilk iş: çok ufuklu baseline'lar (val + test, ortak küme).
 - Karar (akşam): MVP sırası, Graphify + otomode testi teslim sonrasına; FastAPI + UI 6–11 Ara (koşul: tez 5 Ara'da bitmiş) → ADR-012 notu.
+
+## Oturum 7 — çok ufuklu baseline'lar (val)
+- 61b20d9: `multihorizon.py` + `evaluate_baselines.py` + 19 sızıntı/hizalama testi, 151/151. Kararlar: 4 ufuk yeniden eğitildi, h=1 BASE-018'e karşı doğrulandı (birebir); tablo `horizon_benchmark.csv`.
+- BASE-024 + EVAL-002 (yerel CPU, 65 sn): havuz RMSE LGB 1,029 / CNN-TFT 1,031; CNN-TFT h1–h2, LGB h3–h4 önde; MAE her ufukta CNN-TFT.
+- Sonraki ilk iş: val'de CNN-TFT–LightGBM kıyası → DL-002 kararı (yalnız val'e göre).
