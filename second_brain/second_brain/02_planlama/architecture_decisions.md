@@ -327,6 +327,13 @@ Tez teslim tarihi 5 Aralık 2026'dır (24 gün). Faz 1 kapandı (41/41 test, REP
 
 > **Not (2026-11-22) — otomode (kullanıcı kararı):** Kullanıcı yokken güvenli mikro görevler için proje içi `otomode` skill'i kuruldu (`.claude/skills/otomode/`). Başlatma "otomode 6h": görevler, bitiş kontrolleri ve izinler tek turda sorulur. Görevler **ana oturumda** yürür; subagent kullanılmaz, çünkü limit hızlı tükeniyor. Bayrak açıkken `guard.py` hook'ları soruları ve izin istemlerini reddedip `QUESTIONS.md`'ye yazar. Şunları engeller: push, silme, eğitim/GPU, paket kurulumu, mesaj/yayın, `mcp__ide__executeCode`, tez metni, ADR dosyası, `.env`. Her görev bitiş kontrolünden geçerse commit'lenir. 3 başarısızlıkta patch + stash yapılır ve görev atlanır. Kullanım %95'te yeni iş başlamaz (statusline → `~/.claude/usage.json`). Limit sonrası `autoContinueAtUsageLimit` devam ettirir, saatlik cron watchdog yedektir. "otomode off" ile önce hook kapanır, sonra kısa rapor gelir, ardından sorular sorulur. Otomode, "tek oturum = tek mikro görev" kuralının tek istisnasıdır. Teslimden önce yeni bir oturumda `otomode-test` dalında denenir.
 
+> **Not (2026-11-22) — Graphify pilotu ve HTML dokümantasyonu (kullanıcı kararı):**
+> - **Graphify pilotu kapsama alındı, sırası EVAL-001'den sonra.** Kod yalnız AST ile haritalanır (LLM yok): `src/`, `scripts/`, `tests/`. Veri, checkpoint, `runs/`, `.venv`, notebook'lar ve `second_brain/` kapsam dışıdır. `graphify-out/` `.gitignore`'a girer.
+> - **Ölçüm:** 3 sabit soru, her biri iki ayrı temiz oturumda yanıtlanır (Graphify sorgusu / grep+Read).
+> - **Kabul ölçütü:** iki yöntemle de doğru yanıt ve Graphify'da ≥ %30 daha az token. Ölçüt karşılanırsa entegrasyon yalnız CLAUDE.md okuma zincirine tek satır + kod commit'lerinden sonra `graphify --update` olur; ayrı bilgi katmanı ya da ek altyapı kurulmaz. Karşılanmazsa `graphify-out` silinir.
+> - **HTML dokümantasyon hub'ı (PRD, TRD, Data Dictionary & Lineage, Evaluation & Benchmark Plan, ADR) teslimden sonraya (6 Ara+) ertelendi.** Gerekçeler: AS-1–3'e hizmet etmiyor; 29 Kas–4 Ara yazım süresini ve tamponu yer; PRD için doğrulanmış ürün gereksinimi yok; sonuçlar gelmeden yazılan değerlendirme belgesi eskir.
+> - Teslimden sonra yapılınca: mevcut md/csv tek kaynaktır (SSoT), HTML yalnız sunum katmanıdır. PRD yerine "Proje Özeti" (AS-1–3 + kapsam) yazılır.
+
 ---
 
 ## ADR-013: Karşılaştırma Protokolü — CNN-TFT ve Baseline'lar (2026-11-15)

@@ -60,6 +60,7 @@
   - [ ] EVAL-001: DL-001 bitince yerel CPU'da önce `--max-batches 20` (süre), sonra tam val (kullanıcıya haber verilerek); ham q50 RMSE ve kesişme `best.pt` val'iyle eşleşmeli
     - **🔔 Hatırlatma 1 (kullanıcı isteği, 22 Kas):** DL-001'in 1,03 kW'ı çıtayla (0,5051) doğrudan kıyaslanamaz. Çıta test döneminde ve yalnız h=1'de ölçüldü; DL-001'in değeri val döneminde (Eyl–15 Eki, yüksek klima yükü) ve h=1–4 havuzlanmış. Asıl ölçüt EVAL-001'deki ufuk başına persistence'a göre beceridir. **Beceri negatifse:** DL-002 önerisi (ör. weight decay) ADR'ye işlenir ve kullanıcıya sunulur
     - **🔔 Hatırlatma 2 (kullanıcı isteği, 22 Kas):** val RMSE'de en iyi epoch 4'tür (1,010). Önceden sabitlenen ölçüt val kaybı olduğu için epoch 5 seçildi; kural sonradan değiştirilmez (ADR-013 §8). Tezin yöntem/sonuç bölümünde açıkça yazılır (`experiment_log.md` DL-001 notu)
+  - [ ] Graphify pilotu (EVAL-001'den sonra; ADR-012 notu 22 Kas): ① AST haritası (`src/ scripts/ tests/`, `graphify-out/` → `.gitignore`) ② 3 soru × 2 temiz oturum (Graphify / grep+Read), token transcript usage'tan: (a) `evaluate_hybrid` → `CNNTFTHybrid` çağrı yolu (b) sızıntı guard'larını koruyan testler (c) `prepare_panel`'e bağlı kodlar ③ ölçüt: ikisinde de doğru + ≥ %30 daha az token → CLAUDE.md'ye tek satır + `graphify --update`; değilse sil
   - [ ] Çok ufuklu baseline notu: SN_lag96 h=1 için `target[a−96]` gerekir; bu değer CNN penceresinin bir adım dışında kalır. Ortak küme (CNN çapaları ∩ LightGBM satırları) `preds_*.parquet`'teki (dataid, t0_utc) ile kurulur
   - [x] `notebooks/00_colab_setup.ipynb` `git restore` (executeCode hücreleri 15–18; 0–14 HEAD ile aynıydı; 22 Kas)
   - [x] Kuantil kesişme → karar: çıkarım sonrası sıralama (`metrics.py::sort_quantiles` + 2 test, 121/121); kesişme ham tahminden raporlanır; ADR-013 notu (22 Kas)
@@ -85,6 +86,10 @@
 - [ ] 1 gün tampon
 
 ## 5 Ara — Teslim
+
+## Teslim sonrası (6 Ara+)
+
+- [ ] HTML dokümantasyon hub'ı: Proje Özeti (PRD yerine), TRD, Data Dictionary & Lineage, Evaluation & Benchmark, ADR. md/csv SSoT, HTML yalnız sunum (ADR-012 notu, 22 Kas)
 
 ## Review
 
