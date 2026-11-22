@@ -69,7 +69,8 @@
   - [x] (EVAL-002'de uygulandı: SN zaman damgasıyla aranıyor, 2 çapa düştü) Çok ufuklu baseline notu: SN_lag96 h=1 için `target[a−96]` gerekir; bu değer CNN penceresinin bir adım dışında kalır. Ortak küme (CNN çapaları ∩ LightGBM satırları) `preds_*.parquet`'teki (dataid, t0_utc) ile kurulur
   - [x] `notebooks/00_colab_setup.ipynb` `git restore` (executeCode hücreleri 15–18; 0–14 HEAD ile aynıydı; 22 Kas)
   - [x] Kuantil kesişme → karar: çıkarım sonrası sıralama (`metrics.py::sort_quantiles` + 2 test, 121/121); kesişme ham tahminden raporlanır; ADR-013 notu (22 Kas)
-  - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)
+  - [x] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5) → `metrics.py::grouped_dm/holm_adjust` + `scripts/dm_tests.py` + 16 test, 171/171 (1c9c4c7). **EVAL-005 (test):** kare kayıpta CNN-TFT h1–h4 anlamlı daha kötü; günlük h=1 aynı → h=1 kategorisi "anlamlı daha kötü", çıta aşılmadı. Mutlak kayıpta h1–h2 anlamlı daha iyi, h3–h4 ayırt edilemez; persistence'tan her ufukta anlamlı daha iyi
+  - [ ] DM ikincil: boosting üçlüsü ikili kıyasları (LightGBM / XGBoost / CatBoost, h=1, Holm; ADR-013 §5). XGBoost ve CatBoost test tahmini gerekir; ayrı görev (kullanıcı kararı, 22 Kas)
   - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
   - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3
   - [ ] Aşırı uyum sinyali (DL-001: train kaybı hızla düşüyor, val yatay; dropout 0.1, weight decay yok). Hiperparametre araması kapsam dışı → DL-001 sonrası raporlanır, gerekirse tek bir DL-002 önerilir. **EVAL-001 (22 Kas):** beceri her ufukta pozitif, DL-002 için ölçüt tetiklenmedi. DL-002'ye karar yalnız val'e göre verilir, test görüldükten sonra verilmez (§8). Sinyal tezde sınırlılık olarak yazılır
@@ -81,7 +82,7 @@
 - [ ] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]`
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
 - [ ] Literatür: Lundberg–Lee (2017) + yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak
-- [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız)
+- [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız) — DM birincil + ikinciller ✅ (EVAL-005, 22 Kas); kalan: boosting üçlüsü DM'i, segmentler, tez tablosu
 
 ## 29 Kas–4 Ara — Yazım
 
