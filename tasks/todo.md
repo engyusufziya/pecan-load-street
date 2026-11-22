@@ -58,7 +58,7 @@
   - [x] Test: EVAL-004 (22 Kas), `evaluate_hybrid` sonrasında; LightGBM yeniden eğitilmedi, `lgb_direct_h*.pkl` yüklendi. Ortak küme 184.335 / 184.336 (SN eksik 1)
 - [x] Val'de CNN-TFT ile LightGBM direct kıyası → **DL-002 yok** (kullanıcı kararı, ADR-013 notu 22 Kas akşam); DL-001 `best.pt` donduruldu (SHA256 kayıtta); çıta ölçütü = h=1 + ortak test kümesi + DM h=1 (22 Kas)
 - [x] Test bir kez (EVAL-003 + EVAL-004, 22 Kas, yerel CPU, kullanıcı kararı): ① SHA256 ikisi de OK ② CNN-TFT 184.336 pencere, 337 sn ③ h=1 kontrolü geçti (tam test n 184.509, RMSE 0,505132 = BASE-018, maks fark 0) ④ başlık çıtası + ortak küme tablosu `experiment_log.md`'de. Betimsel: LightGBM direct RMSE'de dört ufukta da önde (h=1 ortak küme 0,5051 / CNN-TFT 0,5174) → "çıta aşıldı" iddiası kurulamaz; kategori (ayırt edilemez / anlamlı daha kötü) DM h=1 ile belirlenir
-- [ ] XAI öncesi: `explainability.py::vsn_variable_importance` hatası — `[B, 96, 46]` ağırlıkta `.mean(dim=0)` → `[96, 46]`, `[:45]` zaman adımlarını kesiyor; CNN değişkeni (son sütun) atılıyor, payı raporlanmalı. Testle düzelt. `shap` yerelde yok (kurulum onayı ya da Colab)
+- [x] XAI öncesi: `explainability.py::vsn_variable_importance` hatası — `[B, 96, 46]` ağırlıkta `.mean(dim=0)` → `[96, 46]`, `[:45]` zaman adımlarını kesiyordu; CNN değişkeni (son sütun) atılıyordu. Düzeltme (22 Kas): batch + zaman ortalaması, son sütun `cnn_local`, isim sayısı uyuşmazsa hata; `tests/test_explainability.py` 3 test (eski kodda üçü de düşüyor), 174/174. `shap` yerelde yok → 24–28 Kas "shap kurulumu" maddesi
 - **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
   - [x] DL-001 `experiment_log.md` kaydı: erken durdu (epoch 8), en iyi epoch 5, val RMSE 1.0307 (havuz), ≈ 3.37 CU (22 Kas)
   - [x] `scripts/evaluate_hybrid.py` + `metrics.py::horizon_report/wape/interval_*`: best.pt → ADR-013 §4 metrikleri → `reports/tables/dl_metrics.csv` (upsert), `preds_<split>.parquet` (DM/segment girdisi), `eval_<split>.json`. Test guard'ı: `--confirm-test` + ikinci kez red. 132/132 (22 Kas)
@@ -79,7 +79,7 @@
 ## 24–28 Kas — Açıklanabilirlik ve karşılaştırma
 
 - [ ] shap kurulumu (onayla)
-- [ ] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]`
+- [x] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]` (22 Kas, XAI öncesi maddesiyle aynı düzeltme)
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
 - [ ] Literatür: Lundberg–Lee (2017) + yorumlanabilirlik ölçütünü destekleyen doğrulanmış 1 kaynak
 - [ ] Karşılaştırma tablosu, DM testleri, segment analizi (saat dilimi, ay, solarlı/solarsız) — DM birincil + ikinciller ✅ (EVAL-005, 22 Kas); kalan: boosting üçlüsü DM'i, segmentler, tez tablosu

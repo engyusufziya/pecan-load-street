@@ -10,8 +10,8 @@ Kullanım:
     model = CNNTFTHybrid(...)
     # ... eğitim ...
 
-    # 1. VSN importance
-    imp = vsn_variable_importance(model, feature_names)
+    # 1. VSN importance (son anahtar `cnn_local`: CNN özelliğinin payı)
+    imp = vsn_variable_importance(model, feature_names, x_sample)
 
     # 2. Attention heatmap
     fig = plot_attention_heatmap(model, x_sample, feature_names)
@@ -50,6 +50,10 @@ def vsn_variable_importance(
 ) -> dict[str, float]:
     """VSN softmax ağırlıklarından değişken önem skorlarını çıkarır.
 
+    Ağırlıklar [batch, seq, n_vars] şeklindedir; önem, batch ve zaman adımları üzerinden ortalamadır.
+    Hibritte n_vars = n_features + 1 ve son sütun CNN özelliğidir (ADR-004 notu); payı
+    `cnn_local` adıyla raporlanır.
+
     Args:
         model:         Eğitilmiş CNNTFTHybrid modeli.
         feature_names: Özellik isim listesi (n_features uzunluğunda).
@@ -57,7 +61,7 @@ def vsn_variable_importance(
         device:        Hesaplama cihazı.
 
     Returns:
-        Özellik ismi → ortalama önem skoru sözlüğü (toplamı 1.0).
+        Özellik ismi (+ `cnn_local`) → ortalama önem skoru sözlüğü (toplamı 1.0; her satır softmax).
     """
     model.eval()
     x_sample = x_sample.to(device)
@@ -80,15 +84,16 @@ def vsn_variable_importance(
     if not vsn_weights:
         raise RuntimeError("VSN forward hook boş döndü; model mimarisi kontrol edilmeli.")
 
-    # weights shape: [batch*seq, n_vars] veya [batch, seq, n_vars]
-    weights_mean = vsn_weights[0].mean(dim=0)  # [n_vars]
-    weights_mean = weights_mean / weights_mean.sum()
+    weights = vsn_weights[0]                                        # [batch, seq, n_vars]
+    weights_mean = weights.reshape(-1, weights.shape[-1]).mean(dim=0)  # [n_vars]
 
-    n_vars = len(feature_names)
-    if len(weights_mean) > n_vars:
-        weights_mean = weights_mean[:n_vars]
+    names = list(feature_names)
+    if len(weights_mean) == len(names) + 1:
+        names.append("cnn_local")
+    if len(weights_mean) != len(names):
+        raise ValueError(f"VSN {len(weights_mean)} değişken veriyor, {len(names)} isim verildi.")
 
-    return dict(zip(feature_names, weights_mean.numpy().tolist()))
+    return dict(zip(names, weights_mean.numpy().tolist()))
 
 
 def plot_vsn_importance(
