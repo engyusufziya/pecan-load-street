@@ -98,6 +98,46 @@ def wape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(np.sum(np.abs(y_true - y_pred)) / np.sum(np.abs(y_true)))
 
 
+def _horizon_slices(horizon: int) -> list[tuple[str, slice]]:
+    """Ufuk başına (h = 1…H) dilimler ve havuzlanmış (`pooled`) dilim."""
+    return [(str(h + 1), slice(h, h + 1)) for h in range(horizon)] + [("pooled", slice(None))]
+
+
+def point_horizon_report(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    y_persist: np.ndarray,
+) -> pd.DataFrame:
+    """ADR-013 §4 nokta metrikleri: ufuk başına ve havuzlanmış satırlar.
+
+    Kuantil çıktısı olmayan çok ufuklu baseline'lar bunu doğrudan kullanır;
+    `horizon_report` aynı sütunları q50 ile üretir.
+
+    Args:
+        y_true:    [n, H] gerçek değer (kW).
+        y_pred:    [n, H] nokta tahmini (kW).
+        y_persist: [n] persistence tahmini y(t0); her ufukta aynıdır (ADR-013 §1).
+    """
+    persist = np.broadcast_to(y_persist[:, None], y_true.shape)
+
+    def row(h, sl) -> dict:
+        y, yh, yp = y_true[:, sl].ravel(), y_pred[:, sl].ravel(), persist[:, sl].ravel()
+        rmse_m, rmse_p = rmse(y, yh), rmse(y, yp)
+        return {
+            "horizon": h,
+            "n": len(y),
+            "rmse": rmse_m,
+            "mae": mae(y, yh),
+            "wape": wape(y, yh),
+            "rmse_persistence": rmse_p,
+            "skill": 1 - rmse_m / rmse_p,
+            "smape": smape(y, yh),             # yalnız Bitirme 1 sürekliliği; yorumlanmaz (§4)
+            "mape_eps": mape_filtered(y, yh),
+        }
+
+    return pd.DataFrame([row(h, sl) for h, sl in _horizon_slices(y_true.shape[1])])
+
+
 def horizon_report(
     y_true: np.ndarray,
     q_pred_raw: np.ndarray,
@@ -118,34 +158,22 @@ def horizon_report(
     i10, i50, i90 = (quantiles.index(q) for q in (0.1, 0.5, 0.9))
     q_sorted = sort_quantiles(q_pred_raw)
     crossed = (q_pred_raw[..., :-1] > q_pred_raw[..., 1:]).any(axis=-1)   # [n, H]
-    persist = np.broadcast_to(y_persist[:, None], y_true.shape)
+    point = point_horizon_report(y_true, q_sorted[..., i50], y_persist)
 
-    def row(h, sl) -> dict:
-        y, q, yp = y_true[:, sl].ravel(), q_sorted[:, sl], persist[:, sl].ravel()
+    def row(sl) -> dict:
+        y, q = y_true[:, sl].ravel(), q_sorted[:, sl]
         q10, q50, q90 = (q[..., i].ravel() for i in (i10, i50, i90))
-        rmse_m, rmse_p = rmse(y, q50), rmse(y, yp)
         return {
-            "horizon": h,
-            "n": len(y),
-            "rmse": rmse_m,
-            "mae": mae(y, q50),
-            "wape": wape(y, q50),
-            "rmse_persistence": rmse_p,
-            "skill": 1 - rmse_m / rmse_p,
             "pinball_q10": pinball_loss(y, q10, 0.1),
             "pinball_q50": pinball_loss(y, q50, 0.5),
             "pinball_q90": pinball_loss(y, q90, 0.9),
             "coverage_80": interval_coverage(y, q10, q90),
             "width_80": interval_width(q10, q90),
             "crossing_rate_raw": float(crossed[:, sl].mean()),
-            "smape": smape(y, q50),            # yalnız Bitirme 1 sürekliliği; yorumlanmaz (§4)
-            "mape_eps": mape_filtered(y, q50),
         }
 
-    horizon = y_true.shape[1]
-    rows = [row(str(h + 1), slice(h, h + 1)) for h in range(horizon)]
-    rows.append(row("pooled", slice(None)))
-    return pd.DataFrame(rows)
+    prob = pd.DataFrame([row(sl) for _, sl in _horizon_slices(y_true.shape[1])])
+    return pd.concat([point.drop(columns=["smape", "mape_eps"]), prob, point[["smape", "mape_eps"]]], axis=1)
 
 
 def r2_score_manual(y_true: np.ndarray, y_pred: np.ndarray) -> float:

@@ -20,6 +20,7 @@ from pecan_forecasting.metrics import (
     mape_filtered,
     persistence_forecast,
     pinball_loss,
+    point_horizon_report,
     r2_score_manual,
     rmse,
     seasonal_naive_forecast,
@@ -82,6 +83,24 @@ class TestHorizonReport:
         assert rep.loc["pooled", "crossing_rate_raw"] == 0.5
         assert rep.loc["1", "coverage_80"] == 1.0
         assert rep.loc["1", "width_80"] == pytest.approx(2.0)
+
+    def test_column_order_matches_dl_metrics(self):
+        """dl_metrics.csv (EVAL-001) ile horizon_benchmark.csv aynı sütunları taşır."""
+        rep = horizon_report(np.ones((2, 2)), np.zeros((2, 2, 3)), np.zeros(2), self.QS)
+        assert list(rep.columns) == [
+            "horizon", "n", "rmse", "mae", "wape", "rmse_persistence", "skill", "pinball_q10",
+            "pinball_q50", "pinball_q90", "coverage_80", "width_80", "crossing_rate_raw", "smape", "mape_eps",
+        ]
+
+    def test_point_report_equals_q50_columns(self):
+        """Baseline'ların nokta metrikleri CNN-TFT'ninkilerle aynı formülle hesaplanır."""
+        rng = np.random.default_rng(0)
+        y = rng.normal(size=(200, 4))
+        q = y[..., None] + rng.normal(size=(200, 4, 3))       # kesişmeli: q50 sıralı tahminden gelir
+        persist = rng.normal(size=200)
+        full = horizon_report(y, q, persist, self.QS)
+        point = point_horizon_report(y, sort_quantiles(q)[..., 1], persist)
+        pd.testing.assert_frame_equal(point, full[point.columns])
 
 
 class TestPointMetrics:
