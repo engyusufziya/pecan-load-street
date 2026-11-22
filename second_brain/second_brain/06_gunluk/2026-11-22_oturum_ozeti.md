@@ -17,3 +17,9 @@
 - Doğrulama: 119/119; gerçek veriyle küçültülmüş CPU uçtan uca: best.pt, resume'da sayaç korunuyor, patience'ta duruyor, durmuş koşu resume'da eğitmiyor.
 - DL-001 önerisi `tasks/todo.md`'de (≈ 8 dk/epoch T4, 20 epoch tavan, 1,4–6,3 CU). Eğitim başlatılmadı.
 - Sonraki ilk iş: kullanıcı DL-001 ortam/GPU kararı → push + Colab pull → DL-001.
+
+## Oturum 4 — otomode
+- Doğrulama: `git push` ask kuralı local dosyadan çalışıyor (`user_temporary`). auto mode `autoMode` bloğunu yalnız global ayardan okuyor; Pecan satırları global ayara taşındı, `claude auto-mode config` ile doğrulandı.
+- 5c77de2: `.claude/skills/otomode/` (SKILL.md + guard.py hook'ları; 47 test, suite 119/119). Yeni local `ask` kuralları: paket kurulumu, `train_hybrid.py`; `deny`: `.env`. Global ayarlar: `autoContinueAtUsageLimit`, statusline (`~/.claude/usage.json`).
+- Kararlar: görevler ana oturumda yürür (subagent yok); ADR-012 notu yazıldı (318cc4c).
+- Sonraki ilk iş: DL-001 durumu → experiment_log kaydı; ayrıca yeni oturumda `otomode-test` dalında `otomode 15m` denemesi.
