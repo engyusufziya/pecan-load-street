@@ -165,9 +165,10 @@ def main() -> None:
     if args.resume:
         ckpt = load_checkpoint(last_path, model, optimizer, device=str(device))
         start_epoch, start_batch = ckpt["epoch"], ckpt["batch"]
-        torch.set_rng_state(ckpt["torch_rng"])
+        # map_location RNG durumunu da GPU'ya taşır; set_rng_state CPU ByteTensor ister.
+        torch.set_rng_state(ckpt["torch_rng"].cpu())
         if ckpt["cuda_rng"] is not None and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(ckpt["cuda_rng"])
+            torch.cuda.set_rng_state_all([s.cpu() for s in ckpt["cuda_rng"]])
         print(f"[devam] epoch {start_epoch}, batch {start_batch}'den sürüyor")
 
     pin = device.type == "cuda"
