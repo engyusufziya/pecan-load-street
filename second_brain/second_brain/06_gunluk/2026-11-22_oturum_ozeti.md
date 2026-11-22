@@ -5,3 +5,9 @@
 - Bulgu: 0.45 sn/batch, 1.3M parametre için yavaş; darboğaz büyük ihtimalle veri yükleme (2 vCPU, `num_workers=2`). DL-001'den önce GPU kullanımı ölçülecek.
 - Karar bekleyenler: tez şablonu (LaTeX/Word); otomode (global mi, proje mi; ADR-012 notu). Otomode eğitim, GPU, push, tez metni ve ADR kararı yapmaz.
 - Sonraki ilk iş: GPU kullanımı ölçümü (2 dk) → DL-001 önerisi (amaç, config, GPU seçenekleri, süre, CU) → kullanıcı onayı.
+
+## Oturum 2 — darboğaz ölçümü
+- Ölçüm (T4, batch 256): DataLoader 0.005–0.013 sn/batch, model adımı 0.42 sn → veri yükleme şüphesi yanlış. Profil: süre VSN'deki 46 ayrı dilimin geri yayılımında (her biri tam boy sıfır tensörü).
+- Düzeltme 070f55c: tek `view` + `unbind`; 0.419 → 0.206 sn/batch (2.04×), çıktı ve gradyan bit düzeyinde aynı, state_dict değişmedi; 113/113 test.
+- Eksik bulundu: `train_hybrid.py` best.pt / erken durdurma yazmıyor; DL-001'den önce eklenmeli. Colab kopyası eski (5a457cf), push + pull gerekiyor.
+- Sonraki ilk iş: kullanıcı onayıyla push → best.pt + patience ekle (CPU testli) → DL-001 onayı.
