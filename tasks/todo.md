@@ -57,7 +57,7 @@
 - **Eksik denetimi (22 Kas, ADR-013'e karşı; kodda karşılığı yok):**
   - [x] DL-001 `experiment_log.md` kaydı: erken durdu (epoch 8), en iyi epoch 5, val RMSE 1.0307 (havuz), ≈ 3.37 CU (22 Kas)
   - [x] `scripts/evaluate_hybrid.py` + `metrics.py::horizon_report/wape/interval_*`: best.pt → ADR-013 §4 metrikleri → `reports/tables/dl_metrics.csv` (upsert), `preds_<split>.parquet` (DM/segment girdisi), `eval_<split>.json`. Test guard'ı: `--confirm-test` + ikinci kez red. 132/132 (22 Kas)
-  - [ ] EVAL-001: DL-001 bitince yerel CPU'da önce `--max-batches 20` (süre), sonra tam val (kullanıcıya haber verilerek); ham q50 RMSE ve kesişme `best.pt` val'iyle eşleşmeli
+  - [x] EVAL-001: yerel CPU, tam val 194 sn. Ham q50 RMSE 1.030651 ve kesişme 0.00119, eğitim val'iyle birebir eşleşti. Beceri h1–h4 0.281 / 0.234 / 0.198 / 0.208 (hepsi pozitif → DL-002 tetiklenmedi); %80 kapsama 0.795 (22 Kas)
     - **🔔 Hatırlatma 1 (kullanıcı isteği, 22 Kas):** DL-001'in 1,03 kW'ı çıtayla (0,5051) doğrudan kıyaslanamaz. Çıta test döneminde ve yalnız h=1'de ölçüldü; DL-001'in değeri val döneminde (Eyl–15 Eki, yüksek klima yükü) ve h=1–4 havuzlanmış. Asıl ölçüt EVAL-001'deki ufuk başına persistence'a göre beceridir. **Beceri negatifse:** DL-002 önerisi (ör. weight decay) ADR'ye işlenir ve kullanıcıya sunulur
     - **🔔 Hatırlatma 2 (kullanıcı isteği, 22 Kas):** val RMSE'de en iyi epoch 4'tür (1,010). Önceden sabitlenen ölçüt val kaybı olduğu için epoch 5 seçildi; kural sonradan değiştirilmez (ADR-013 §8). Tezin yöntem/sonuç bölümünde açıkça yazılır (`experiment_log.md` DL-001 notu)
   - [ ] Graphify pilotu (EVAL-001'den sonra; ADR-012 notu 22 Kas): ① AST haritası (`src/ scripts/ tests/`, `graphify-out/` → `.gitignore`) ② 3 soru × 2 temiz oturum (Graphify / grep+Read), token transcript usage'tan: (a) `evaluate_hybrid` → `CNNTFTHybrid` çağrı yolu (b) sızıntı guard'larını koruyan testler (c) `prepare_panel`'e bağlı kodlar ③ ölçüt: ikisinde de doğru + ≥ %30 daha az token → CLAUDE.md'ye tek satır + `graphify --update`; değilse sil
@@ -67,7 +67,7 @@
   - [ ] DM bağlantısı: CNN-TFT vs LightGBM, ufuk başına, zaman damgası + günlük ortalama, Holm (ADR-013 §5)
   - [ ] Segment analizi kodu (saat dilimi, ay, solarlı/solarsız; ADR-013 §6)
   - [ ] Sadakat sınaması kodu (top-5 vs rastgele 5'li permütasyon; ADR-013 §7a) — yorumlanabilirliğin birincil ölçütü, AS-3
-  - [ ] Aşırı uyum sinyali (DL-001: train kaybı hızla düşüyor, val yatay; dropout 0.1, weight decay yok). Hiperparametre araması kapsam dışı → DL-001 sonrası raporlanır, gerekirse tek bir DL-002 önerilir
+  - [ ] Aşırı uyum sinyali (DL-001: train kaybı hızla düşüyor, val yatay; dropout 0.1, weight decay yok). Hiperparametre araması kapsam dışı → DL-001 sonrası raporlanır, gerekirse tek bir DL-002 önerilir. **EVAL-001 (22 Kas):** beceri her ufukta pozitif, DL-002 için ölçüt tetiklenmedi. DL-002'ye karar yalnız val'e göre verilir, test görüldükten sonra verilmez (§8). Sinyal tezde sınırlılık olarak yazılır
 - [ ] Paralel, günde ~30 dk: PDF metnini yeni kaynağa aktarma
 
 ## 24–28 Kas — Açıklanabilirlik ve karşılaştırma
