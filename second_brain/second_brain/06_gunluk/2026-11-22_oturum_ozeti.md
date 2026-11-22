@@ -11,3 +11,9 @@
 - Düzeltme 070f55c: tek `view` + `unbind`; 0.419 → 0.206 sn/batch (2.04×), çıktı ve gradyan bit düzeyinde aynı, state_dict değişmedi; 113/113 test.
 - Eksik bulundu: `train_hybrid.py` best.pt / erken durdurma yazmıyor; DL-001'den önce eklenmeli. Colab kopyası eski (5a457cf), push + pull gerekiyor.
 - Sonraki ilk iş: kullanıcı onayıyla push → best.pt + patience ekle (CPU testli) → DL-001 onayı.
+
+## Oturum 3 — best.pt + erken durdurma
+- a68f895: `EarlyStopping` (trainer.py), val kaybına göre best.pt, `--patience 3`; durum last.pt'de, eski last.pt'ler de sürer. Yalnız tam epoch sayılır; epoch sonu last.pt artık val'den sonra yazılıyor.
+- Doğrulama: 119/119; gerçek veriyle küçültülmüş CPU uçtan uca: best.pt, resume'da sayaç korunuyor, patience'ta duruyor, durmuş koşu resume'da eğitmiyor.
+- DL-001 önerisi `tasks/todo.md`'de (≈ 8 dk/epoch T4, 20 epoch tavan, 1,4–6,3 CU). Eğitim başlatılmadı.
+- Sonraki ilk iş: kullanıcı DL-001 ortam/GPU kararı → push + Colab pull → DL-001.
