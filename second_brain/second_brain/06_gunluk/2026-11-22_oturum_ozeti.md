@@ -41,3 +41,9 @@
 - 61b20d9: `multihorizon.py` + `evaluate_baselines.py` + 19 sızıntı/hizalama testi, 151/151. Kararlar: 4 ufuk yeniden eğitildi, h=1 BASE-018'e karşı doğrulandı (birebir); tablo `horizon_benchmark.csv`.
 - BASE-024 + EVAL-002 (yerel CPU, 65 sn): havuz RMSE LGB 1,029 / CNN-TFT 1,031; CNN-TFT h1–h2, LGB h3–h4 önde; MAE her ufukta CNN-TFT.
 - Sonraki ilk iş: val'de CNN-TFT–LightGBM kıyası → DL-002 kararı (yalnız val'e göre).
+
+## Oturum 8 — DL-002 kararı
+- Karar (kullanıcı): DL-002 yok; DL-001 `best.pt` (epoch 5) donduruldu, SHA256 kayıtta (c347804, ADR-013 notu).
+- Çıta ölçütü testten önce sabitlendi: h=1 + ortak test kümesi + DM h=1; hatırlatma 1–2 için tez dili ADR'de.
+- Bulgular: `vsn_variable_importance` boyut hatası; `check_h1` test modunda yok; `shap` yerelde yok.
+- Sonraki ilk iş: `evaluate_baselines` test modu için LGB h=1 tam test = 0,5051 kontrolü + test → sonra test bir kez.
