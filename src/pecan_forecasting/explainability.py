@@ -179,7 +179,8 @@ def plot_vsn_importance(
                               label=f"Eşit pay 1/{len(names)} ≈ {_comma(uniform, 4)}"))
     if spread is not None:
         handles.insert(2, Line2D([], [], color=INK_SECONDARY, linewidth=1, label="p10–p90 (pencereler arası)"))
-    ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=7)
+    if len(handles) > 1:   # tek seride lejant yok; başlık seriyi adlandırır
+        ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=7)
     fig.tight_layout()
 
     if save:
