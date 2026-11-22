@@ -4,6 +4,9 @@ Metrikler:
     mae, rmse, mape, smape, wape, pinball_loss, interval_coverage, interval_width
     horizon_report            — ADR-013 §4 tablosu (ufuk başına + havuzlanmış)
 
+Karşılaştırma testi (ADR-013 §5):
+    diebold_mariano, grouped_dm (kayıp grup ortalamalı), holm_adjust
+
 Baseline modeller:
     persistence_forecast      — ŷ(t) = y(t-1)
     seasonal_naive_forecast   — ŷ(t) = y(t - season_period)
@@ -327,6 +330,61 @@ def diebold_mariano(
         "mean_loss_diff": d_bar,
         "n": n,
     }
+
+
+def grouped_dm(
+    frame: pd.DataFrame,
+    pred_1: str,
+    pred_2: str,
+    by: str,
+    h: int = 1,
+    power: int = 2,
+) -> dict:
+    """Kaybı `by` grubunda (zaman damgası ya da gün) ortalayıp DM testi uygular (ADR-013 §5).
+
+    25 hane aynı zaman damgasını paylaşır ve hataları ilişkilidir; hane satırlarını bağımsız
+    saymak örneklemi şişirir. Bu yüzden önce her grubun ortalama kaybı alınır. groupby anahtarı
+    sıraladığı için seri zaman sıralıdır.
+
+    `diebold_mariano` değişmeden kullanılır: kayıp farkını |y − ŷ|^power'dan kurduğu için
+    y = 0, ŷ = grubun ortalama kaybı (≥ 0) ve power = 1 verilir; böylece d_t = L̄1_t − L̄2_t olur.
+
+    Args:
+        frame:  `y`, `pred_1`, `pred_2` ve `by` sütunlarını taşıyan uzun tablo (tek ufuk).
+        pred_1: Birinci modelin tahmin sütunu (dm_stat < 0 → model 1 daha iyi).
+        pred_2: İkinci modelin tahmin sütunu.
+        by:     Grup sütunu (ör. `target_utc` ya da UTC günü).
+        h:      DM ufku (varyans gecikme sayısı h − 1).
+        power:  Kayıp üssü (2 → kare, 1 → mutlak).
+
+    Returns:
+        `diebold_mariano` sözlüğü; `n` grup sayısıdır.
+    """
+    losses = pd.DataFrame({
+        "loss_1": np.abs(frame["y"] - frame[pred_1]) ** power,
+        "loss_2": np.abs(frame["y"] - frame[pred_2]) ** power,
+    })
+    mean_loss = losses.groupby(frame[by]).mean()
+    return diebold_mariano(
+        np.zeros(len(mean_loss)), mean_loss["loss_1"].to_numpy(), mean_loss["loss_2"].to_numpy(),
+        h=h, power=1,
+    )
+
+
+def holm_adjust(p_values) -> np.ndarray:
+    """Holm (1979) adım adım düzeltilmiş p değerleri (bir aile içindeki testler için).
+
+    En küçük p, test sayısı m ile çarpılır; ikinci en küçük m − 1 ile, ve böyle sürer.
+    Düzeltilmiş değerler sıralamada azalmaz ve 1'de kesilir. Düzeltilmiş p < α → ret.
+    """
+    p = np.asarray(p_values, dtype=float)
+    m = p.size
+    adjusted = np.empty(m)
+    running_max = 0.0
+    for rank, idx in enumerate(np.argsort(p)):
+        running_max = max(running_max, (m - rank) * p[idx])
+        adjusted[idx] = min(1.0, running_max)
+    return adjusted
 
 
 # ─────────────────────────────────────────────

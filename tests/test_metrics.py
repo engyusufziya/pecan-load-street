@@ -13,6 +13,8 @@ import pytest
 
 from pecan_forecasting.metrics import (
     diebold_mariano,
+    grouped_dm,
+    holm_adjust,
     horizon_report,
     interval_coverage,
     interval_width,
@@ -193,6 +195,65 @@ class TestDieboldMariano:
         p2 = np.array([0.0, 1.0, 3.0, 3.0])
         res = diebold_mariano(y_true, p1, p2)
         assert res["n"] == 3
+
+
+def _grouped_frame(n_groups: int, n_per_group: int, seed: int) -> pd.DataFrame:
+    """Grup (zaman damgası) başına n_per_group hane; p1 p2'den isabetli."""
+    rng = np.random.default_rng(seed)
+    key = np.repeat(np.arange(n_groups), n_per_group)
+    y = rng.normal(0, 1, key.size)
+    return pd.DataFrame({
+        "key": key,
+        "y": y,
+        "p1": y + rng.normal(0, 0.3, key.size),
+        "p2": y + rng.normal(0, 0.5, key.size),
+    })
+
+
+class TestGroupedDM:
+    @pytest.mark.parametrize("power,h", [(2, 1), (1, 1), (2, 3)])
+    def test_one_row_per_group_equals_plain_dm(self, power, h):
+        f = _grouped_frame(200, 1, seed=1)
+        expected = diebold_mariano(f["y"], f["p1"], f["p2"], h=h, power=power)
+        got = grouped_dm(f, "p1", "p2", by="key", h=h, power=power)
+        for k in ("dm_stat", "p_value", "mean_loss_diff"):
+            assert got[k] == pytest.approx(expected[k])
+        assert got["n"] == expected["n"] == 200
+
+    def test_households_averaged_per_timestamp(self):
+        # 2 hane × 50 zaman damgası → n = 50; hane satırları bağımsız sayılmaz
+        f = _grouped_frame(50, 2, seed=2)
+        d = (f["y"] - f["p1"]) ** 2 - (f["y"] - f["p2"]) ** 2
+        d_t = d.groupby(f["key"]).mean().to_numpy()
+        n = d_t.size
+        # h=1: DM = d̄ / sqrt(γ0 / n), HLN çarpanı sqrt((n − 1) / n)
+        gamma0 = np.mean((d_t - d_t.mean()) ** 2)
+        expected = d_t.mean() / np.sqrt(gamma0 / n) * np.sqrt((n - 1) / n)
+        got = grouped_dm(f, "p1", "p2", by="key", h=1, power=2)
+        assert got["n"] == 50
+        assert got["dm_stat"] == pytest.approx(expected)
+        assert got["mean_loss_diff"] == pytest.approx(d.mean())
+
+    def test_row_order_does_not_matter(self):
+        f = _grouped_frame(80, 3, seed=3)
+        shuffled = f.sample(frac=1.0, random_state=0)
+        a = grouped_dm(f, "p1", "p2", by="key", h=2)
+        b = grouped_dm(shuffled, "p1", "p2", by="key", h=2)
+        assert a["dm_stat"] == pytest.approx(b["dm_stat"])
+        assert a["p_value"] == pytest.approx(b["p_value"])
+
+
+class TestHolmAdjust:
+    def test_known_example(self):
+        # sıralı: 0.005×4 = 0.02, 0.01×3 = 0.03, 0.03×2 = 0.06, 0.04×1 = 0.04 → azalmaz: 0.06
+        adjusted = holm_adjust([0.01, 0.04, 0.03, 0.005])
+        np.testing.assert_allclose(adjusted, [0.03, 0.06, 0.06, 0.02])
+
+    def test_capped_at_one(self):
+        np.testing.assert_allclose(holm_adjust([0.5, 0.6]), [1.0, 1.0])
+
+    def test_single_test_unchanged(self):
+        np.testing.assert_allclose(holm_adjust([0.03]), [0.03])
 
 
 class TestNaiveBaselines:
