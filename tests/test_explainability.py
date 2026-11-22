@@ -123,6 +123,20 @@ def test_plot_fidelity_marks_top5_and_random_mean():
     plt.close(fig)
 
 
+def test_plot_local_attribution_folds_rest_and_colors_by_sign():
+    from pecan_forecasting.explainability import NEG_COLOR, POS_COLOR, plot_local_attribution
+
+    contrib = {"a": 0.5, "b": -0.3, "c": 0.01, "d": -0.02}
+    fig = plot_local_attribution(contrib, base=1.0, pred=1.2, title="t", n_top=2, save=False)
+    ax = fig.axes[0]
+    widths = sorted(round(p.get_width(), 6) for p in ax.patches[:3])
+    assert widths == [-0.3, -0.01, 0.5]   # "diğer 2" = 0.01 − 0.02
+    red = [p for p in ax.patches[:3] if same_color(p.get_facecolor(), POS_COLOR)]
+    assert len(red) == 1 and same_color(ax.patches[1].get_facecolor(), NEG_COLOR)
+    assert "diğer 2 öznitelik" in [t.get_text() for t in ax.get_yticklabels()]
+    plt.close(fig)
+
+
 def test_shap_feature_importance_sums_time_before_abs():
     v = np.zeros((2, 3, 2, 1))
     v[0, :, 0, 0] = [1.0, -1.0, 0.5]   # zaman toplamı 0.5

@@ -318,6 +318,61 @@ def plot_attention_profile(
 # 3-4. SHAP Entegrasyonu
 # ─────────────────────────────────────────────
 
+POS_COLOR = "#e34948"   # tahmini artıran atıf (ıraksak çiftin kırmızı ucu)
+NEG_COLOR = FEATURE_COLOR   # tahmini azaltan atıf (mavi uç)
+
+
+def plot_local_attribution(
+    contrib: dict[str, float],
+    base: float,
+    pred: float,
+    title: str,
+    n_top: int = 10,
+    save: bool = True,
+    filename: str = "shap_local.png",
+) -> plt.Figure:
+    """Tek pencerenin öznitelik atıfları (kW): en büyük |katkı| `n_top` + "diğer N" satırı.
+
+    Çubuk işareti tahmine yönü verir; renk yönü, etiket işareti ikinci kodlamadır.
+    Toplam: base + Σ katkı ≈ pred (beklenen gradyanların yaklaşık tamlığı).
+    """
+    items = sorted(contrib.items(), key=lambda kv: abs(kv[1]), reverse=True)
+    top, rest = items[:n_top], items[n_top:]
+    labels = [k for k, _ in top] + ([f"diğer {len(rest)} öznitelik"] if rest else [])
+    vals = np.array([v for _, v in top] + ([sum(v for _, v in rest)] if rest else []))
+    y = np.arange(len(vals))[::-1]
+
+    fig, ax = plt.subplots(figsize=(7, 0.32 * len(vals) + 1.4))
+    ax.barh(y, vals, height=0.6, color=[POS_COLOR if v > 0 else NEG_COLOR for v in vals], zorder=2)
+    span = np.abs(vals).max()
+    for yi, v in zip(y, vals):
+        ax.text(v + (0.02 if v >= 0 else -0.02) * span, yi, ("+" if v >= 0 else "−") + _comma(abs(v), 3),
+                va="center", ha="left" if v >= 0 else "right", fontsize=7, color=INK_PRIMARY)
+    ax.axvline(0, color=AXIS_COLOR, linewidth=1, zorder=1)
+    ax.set_yticks(y, labels)
+    ax.set_xlim(-span * 1.3, span * 1.3)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: _comma(v, 2)))
+    ax.tick_params(axis="y", length=0, labelsize=7, labelcolor=INK_PRIMARY)
+    ax.tick_params(axis="x", length=0, labelsize=7, labelcolor=INK_SECONDARY)
+    ax.grid(axis="x", color=GRID_COLOR, linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(AXIS_COLOR)
+    ax.set_xlabel("SHAP katkısı (kW; 96 adımın toplamı)", fontsize=8, color=INK_SECONDARY)
+    # Tek pencerede beklenen gradyan toplamı tahminden örnekleme gürültüsü kadar sapar: ikisi ayrı yazılır
+    ax.set_title(f"{title}\nbeklenen değer {_comma(base, 3)} + Σ katkı {_comma(vals.sum(), 3)} = "
+                 f"{_comma(base + vals.sum(), 3)} kW; model tahmini {_comma(pred, 3)} kW",
+                 loc="left", fontsize=8, color=INK_PRIMARY)
+    ax.legend(handles=[Patch(color=POS_COLOR, label="tahmini artırır"),
+                       Patch(color=NEG_COLOR, label="tahmini azaltır")],
+              loc="lower right", frameon=False, fontsize=7)
+    fig.tight_layout()
+    if save:
+        fig.savefig(FIGURES_DIR / filename, dpi=200)
+    return fig
+
+
 def plot_fidelity(
     table,
     source_label: str,

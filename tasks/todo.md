@@ -80,7 +80,7 @@
 
 - [x] shap kurulumu (onayla) — shap 0.48.0, kullanıcı onayı 22 Kas; `requirements_local.txt`
 - [x] XAI-004 SHAP (test 2.000 pencere, arka plan train 200): lag_1 baskın; §7b Spearman ρ 0,666 (h1 0,745); top-5'te VSN ile 4/5 ortak. XAI-005: SHAP top-5 sadakati **geçti** (Δ 0,693 / rastgele 0,125)
-- [ ] ADR-005 adım 4: lokal SHAP figürleri (waterfall; `shap_values_test.npz` hazır, yeniden hesaplama gerekmez)
+- [x] ADR-005 adım 4: lokal SHAP figürleri → XAI-006 (23 Kas gecesi): öğle solarlı + akşam, tipik pencere; tek pencerede tamlık açığı ≈ 0,12 kW (nitel okunur)
 - [x] `explainability.py::vsn_variable_importance` yeni VSN şekline uyarla: ağırlıklar [batch, seq, n_vars] (`mean(dim=0)` yetmez), son sütun CNN → `feature_names + ["cnn_local"]` (22 Kas, XAI öncesi maddesiyle aynı düzeltme)
 - [ ] Dört açıklama katmanı, ADR-005 sırasıyla (XAI-001+)
   - [x] XAI-001 VSN önemi: val 107.533 pencere, yerel CPU, 197 sn (kullanıcı kararı). `scripts/explain_vsn.py` → `vsn_importance.csv` + figür; 175/175. Top-5 öznitelik: lag_1, grid_1m_range_lag_1, solar_normalized_lag_1, hour_cos, hour_sin; `cnn_local` 0,053 (3/46) (22 Kas)
