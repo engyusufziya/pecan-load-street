@@ -53,3 +53,10 @@
 - Bulgu: torch + LightGBM aynı süreçte segfault (3 libomp); testlerde sahte booster, kural `lessons.md`'de.
 - Karar (kullanıcı): tek seferlik kod repoda `scratch/` (.gitignore) altında script olarak yazılır, VS Code'da görünür.
 - Sonraki ilk iş: `best.pt` SHA256 doğrula → `evaluate_hybrid --split test --confirm-test` → `evaluate_baselines --split test --confirm-test`.
+
+## Oturum 10 — test bir kez + DM + vsn
+- Test bir kez (yerel CPU, kullanıcı kararı): iki SHA256 OK; EVAL-003 CNN-TFT 184.336 pencere 337 sn; EVAL-004 h=1 kontrolü BASE-018'i birebir üretti (n 184.509, 0,505132); ortak küme 184.335 (34ce83f).
+- EVAL-005 DM (1c9c4c7 + 861f417): kare kayıpta CNN-TFT h1–h4 anlamlı daha kötü, günlük h=1 aynı → çıta aşılmadı (ADR-013 §8); mutlak kayıpta h1–h2 anlamlı daha iyi. `ana_not_defteri` güncellendi.
+- ab1e8bd: `vsn_variable_importance` batch + zaman ortalaması, `cnn_local` payı; 174/174.
+- Kararlar (kullanıcı): arıza kuralı (çıktı yazılmadıysa aynı komut bir kez; gerekmedi); DM kapsamı birincil + günlük + iki ikincil, boosting üçlüsü ayrı görev; kullanıcı dinlenirken DM + vsn bu oturumda. Push yok.
+- Sonraki ilk iş: push onayı → XAI-001 (VSN önemi, ADR-005 sırası) ya da boosting üçlüsü DM'i; Holm (1979) künyesi doğrulanıp `references.bib`'e.
