@@ -20,3 +20,8 @@
 - **Bulgu:** Hedef = `grid` + kısa boşluk doldurma (lineer ≤3, ffill ≤16 bucket; 1.140 satır; eksiklik %0,84 / %0,97) → yöntemde 1 cümle. R4 "%92 kare hata 06–18" doğrulanmadı (≈ %90), kullanılmıyor.
 - **Tez metnine kalan:** yerel SHAP şekil altı (işaretli hata), R7-R2/R3/R4/R6, R4-R9 shasum, R3-R2 arka plan/nsamples duyarlılığı.
 - **Sonraki ilk iş:** Tez yazımı (bölüm planı + ilk bölüm). Yan iş: h=96 artifact düzeltmesi "Gelecek çalışma" yazılırken.
+
+**Oturum 5**
+- **Yapılan:** B1 .tex kaynağı bulundu (`~/Claude/Projects/Bitirme Tezi`, teslim PDF'inden biraz yeni: önsöz + logo yer tutucusu) → `thesis/` iskeleti `d3b50df` (54 s., şekiller `../reports/figures/`); `Bitirme_Kaynakca/` (38 PDF) `.gitignore`'da.
+- **Kararlar:** bilimsel yapı + kılavuz adları (1.1 Tezin Amacı, 1.2 Literatür Özeti, son bölüm Sonuç ve Öneriler); kapak "(BİTİRME 2 RAPORU)", Aralık 2026; önsöz iki dönemi kapsar; yazım sırası yeni bölümler önce (B7→B8→B9→B10 → B1 düzeltmeleri → kapanış). Plan `tasks/todo.md` (≈ 20 sa).
+- **Sonraki ilk iş:** B7 CNN-TFT mimarisi + eğitim (`thesis/bolumler/bolum7_cnntft.tex`).
