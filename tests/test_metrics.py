@@ -23,6 +23,7 @@ from pecan_forecasting.metrics import (
     persistence_forecast,
     pinball_loss,
     point_horizon_report,
+    quantile_tail_table,
     r2_score_manual,
     rmse,
     seasonal_naive_forecast,
@@ -311,3 +312,44 @@ class TestNaiveBaselines:
         pred = seasonal_naive_forecast(s)
         assert pred.iloc[:672].isna().all()
         assert pred.iloc[672] == 0.0
+
+
+class TestQuantileTailTable:
+    """R7 (Tur 4): alt/üst kuyruk ihlalleri ufuk başına ve havuzlanmış."""
+
+    @staticmethod
+    def _frame() -> pd.DataFrame:
+        # h=1: alt ihlal, sınıra eşit (içeride), içeride; h=2: üst ihlal, üst sınıra eşit (içeride)
+        return pd.DataFrame({
+            "h": [1, 1, 1, 2, 2],
+            "y": [-1.0, 0.0, 0.5, 2.0, 1.0],
+            "cnn_q10": [0.0, 0.0, 0.0, 0.0, 0.0],
+            "cnn_q90": [1.0, 1.0, 1.0, 1.0, 1.0],
+        })
+
+    def test_counts_per_horizon_and_pooled(self):
+        out = quantile_tail_table(self._frame()).set_index("horizon")
+        assert out.index.tolist() == ["1", "2", "pooled"]
+        assert out["n"].tolist() == [3, 2, 5]
+        assert out["n_below_q10"].tolist() == [1, 0, 1]
+        assert out["n_above_q90"].tolist() == [0, 1, 1]
+        assert out.loc["1", "below_q10_rate"] == pytest.approx(1 / 3)
+        assert out.loc["pooled", "above_q90_rate"] == pytest.approx(1 / 5)
+
+    def test_boundary_values_match_interval_coverage(self):
+        df = self._frame()
+        pooled = quantile_tail_table(df).set_index("horizon").loc["pooled"]
+        cov = interval_coverage(df["y"].to_numpy(), df["cnn_q10"].to_numpy(), df["cnn_q90"].to_numpy())
+        assert pooled["below_q10_rate"] + pooled["above_q90_rate"] == pytest.approx(1 - cov)
+
+    def test_crossed_interval_raises(self):
+        df = self._frame()
+        df.loc[0, "cnn_q10"] = 2.0
+        with pytest.raises(ValueError, match="cnn_q10 > cnn_q90"):
+            quantile_tail_table(df)
+
+    def test_non_finite_raises(self):
+        df = self._frame()
+        df.loc[0, "y"] = np.nan
+        with pytest.raises(ValueError, match="sonlu olmayan"):
+            quantile_tail_table(df)

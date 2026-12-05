@@ -2,6 +2,7 @@
 
 Metrikler:
     mae, rmse, mape, smape, wape, pinball_loss, interval_coverage, interval_width
+    quantile_tail_table       — alt/üst kuyruk ihlalleri (ufuk başına + havuzlanmış)
     horizon_report            — ADR-013 §4 tablosu (ufuk başına + havuzlanmış)
 
 Karşılaştırma testi (ADR-013 §5):
@@ -94,6 +95,39 @@ def interval_coverage(y_true: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> flo
 def interval_width(lo: np.ndarray, hi: np.ndarray) -> float:
     """Ortalama aralık genişliği (hedef biriminde)."""
     return float(np.mean(hi - lo))
+
+
+def quantile_tail_table(
+    df: pd.DataFrame, lo_col: str = "cnn_q10", hi_col: str = "cnn_q90"
+) -> pd.DataFrame:
+    """Aralığın alt/üst kuyruk ihlalleri: ufuk başına (`h`) ve havuzlanmış (`pooled`).
+
+    Kapsama tek başına kuyruk dengesini göstermez (R7 denetimi, Tur 4): nominal
+    P(y < q10) = P(y > q90) = %10. Katı eşitsizlik; sınıra eşit değer aralıkta sayılır
+    (`interval_coverage` ile tutarlı). Kesişen (lo > hi) satırda hata verir.
+
+    Args:
+        df: `h`, `y`, `lo_col`, `hi_col` kolonları.
+    """
+    vals = df[["y", lo_col, hi_col]].to_numpy(dtype=np.float64)
+    if not np.isfinite(vals).all():
+        raise ValueError("quantile_tail_table: sonlu olmayan değer")
+    if (vals[:, 1] > vals[:, 2]).any():
+        raise ValueError(f"quantile_tail_table: {lo_col} > {hi_col} olan satır var")
+    below = df["y"] < df[lo_col]
+    above = df["y"] > df[hi_col]
+    groups = [(str(h), df["h"] == h) for h in sorted(df["h"].unique())]
+    groups.append(("pooled", pd.Series(True, index=df.index)))
+    rows = []
+    for label, mask in groups:
+        n = int(mask.sum())
+        n_below, n_above = int(below[mask].sum()), int(above[mask].sum())
+        rows.append({
+            "horizon": label, "n": n,
+            "n_below_q10": n_below, "n_above_q90": n_above,
+            "below_q10_rate": n_below / n, "above_q90_rate": n_above / n,
+        })
+    return pd.DataFrame(rows)
 
 
 def wape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
