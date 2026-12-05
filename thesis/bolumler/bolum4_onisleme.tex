@@ -10,12 +10,40 @@
 
 Ham ölçüm verisinin doğrudan bir öğrenme algoritmasına verilmesi, konut yükü tahmini gibi yüksek değişkenlikli problemlerde nadiren tatmin edici sonuç üretir. Akıllı sayaç verileriyle yürütülen karşılaştırmalı çalışmalar, model başarımındaki farkın önemli bir bölümünün algoritma seçiminden değil, veri temizleme ve öznitelik türetme aşamasının titizliğinden kaynaklandığını göstermektedir \cite{Sousa2022, Cordon2026}. Bu bölüm, Pecan Street Dataport Austin alt kümesi üzerinde uygulanan ön işleme hattını üç başlık altında sunar: eksik veri ve aykırı değer yönetimi (\ref{sec:eksik}), zaman serisi öznitelik çıkarımı (\ref{sec:oznitelik}) ve normalizasyon ile ölçeklendirme (\ref{sec:olcek}). Hattın tamamı, kronolojik bütünlüğü koruyarak ve gelecek bilgisinin eğitime sızmasını engelleyerek tasarlanmıştır.
 
-İncelenen veri kümesi, Austin (Texas) bölgesinde 25 haneye ait, 2018 yılının tamamını kapsayan, 15 dakikalık çözünürlükte toplam 876.000 satırlık bir paneldir. Tüm zaman damgaları, Austin'in iki yıllık yaz saati (Daylight Saving Time) geçişinde ortaya çıkan satır kaybı ve çift kayıt sorunlarını ortadan kaldırmak için Eşgüdümlü Evrensel Zaman'a (UTC) dönüştürülmüştür. Modellemenin hedef değişkeni, hanenin şebekeden çektiği anlık güçten güneş üretiminin çıkarılmasıyla elde edilen net yüktür:
+İncelenen veri kümesi, Austin (Texas) bölgesinde 25 haneye ait, 2018 yılının tamamını kapsayan, 15 dakikalık çözünürlükte toplam 876.000 satırlık bir paneldir. Tüm zaman damgaları, Austin'in iki yıllık yaz saati (Daylight Saving Time) geçişinde ortaya çıkan satır kaybı ve çift kayıt sorunlarını ortadan kaldırmak için Eşgüdümlü Evrensel Zaman'a (UTC) dönüştürülmüştür. Modellemenin hedef değişkeni net yüktür. Pecan Street'in \texttt{grid} kolonu, sayacın ölçtüğü işaretli net güçtür; yani hane tüketiminden güneş üretimi zaten çıkarılmış durumdadır. Bu nedenle hedef doğrudan bu kolondur:
 \begin{equation}
-  \text{net\_load} = \text{grid} - \text{solar}.
+  \text{net\_load} = \text{grid} \;(= \text{tüketim} - \text{solar}).
   \label{eq:netload}
 \end{equation}
-Bu tanım, güneş paneli sahibi 19 hanede gündüz saatlerinde negatif değerler (şebekeye enjeksiyon) üretebildiğinden, hedef değişkenin işaretli (signed) ve yaklaşık \%24 oranında negatif olduğunun altını çizmek gerekir; bu özellik, ileride metrik seçimini (Bölüm~\ref{ch:metodoloji}) doğrudan etkilemektedir.
+Güneş paneli sahibi 19 hanede gündüz saatlerinde üretim tüketimi aştığında net yük negatif olur (şebekeye enjeksiyon). Hedef değişken bu nedenle işaretlidir (signed); bu özellik, metrik seçimini (Bölüm~\ref{ch:metodoloji}) doğrudan etkiler.
+% TODO(review): Negatif hedef oranı yeni hedefle yalnız ADR'lerde var (train %17,5 ADR-011; test %17,3 ADR-013); experiment_log/CSV'de yok, bu yüzden metne sayı yazılmadı.
+
+\begin{center}
+\fbox{\parbox{0.93\textwidth}{\small
+\textbf{Düzeltme (erratum).} Bitirme 1 raporunda hedef $\text{net\_load} = \text{grid} - \text{solar}$ olarak tanımlanmıştı. Ancak \texttt{grid} güneş üretimini zaten içerdiği için bu tanım üretimi iki kez çıkarıyordu (``tüketim $- 2\times$solar''); hata gece görünmez, güneşli saatlerde büyür. İkinci dönemde hedef \texttt{grid} olarak düzeltilmiş (ADR-011), aynı yeniden koşuda öznitelik setindeki sızıntılar da giderilmiştir (Tablo~\ref{tab:btight-duzeltme}). Bitirme 1'deki tüm sayısal sonuçlar (en iyi RMSE 0{,}361 dahil) eski hedefe aittir ve bu rapordaki sonuçlarla doğrudan kıyaslanamaz; güncel sonuçlar Bölüm~\ref{ch:bulgular} ve sonrasındadır.}}
+\end{center}
+
+\begin{table}[htbp]
+  \centering
+  \caption{İkinci dönemde B\_tight öznitelik setinde yapılan sızıntı düzeltmeleri (ADR-011).}
+  \label{tab:btight-duzeltme}
+  \small
+  \begin{tabular}{p{4.0cm}p{5.0cm}p{4.0cm}}
+    \toprule
+    \textbf{Öznitelik} & \textbf{Sorun} & \textbf{Karar} \\
+    \midrule
+    \texttt{solar\_normalized} & Hedefle aynı aralığın güneş değeri & 1 ve 96 adım gecikmeli, hane bazlı \\
+    \texttt{solar\_capacity\_proxy} & Tüm yılın yüzdeliği (test dahil) & Yalnız eğitim döneminden \\
+    \texttt{solar\_owner}, \texttt{has\_*} & Tüm yıldan türetiliyor & Yalnız eğitim döneminden \\
+    \texttt{appliance\_share} & Anlık cihaz toplamı / anlık hedef & Çıkarıldı \\
+    \texttt{*\_daily\_kwh} & Aynı günün tamamı (gelecek saatler dahil) & Önceki günün toplamı \\
+    \texttt{grid\_1m\_std}, \texttt{grid\_1m\_range} & Hedefle aynı 15 dakika & 1 adım gecikmeli, hane bazlı \\
+    \texttt{n\_minutes\_observed} & Hedefle aynı 15 dakika & Çıkarıldı \\
+    \texttt{temp\_lag\_4h}, \texttt{temp\_lag\_24h}, \texttt{*\_roll\_24h} & Panel satır kaydırması nedeniyle adının söylediği gecikmeyi taşımıyordu & Saatlik hava tablosunda hesaplanıp birleştirildi \\
+    \texttt{temperature\_2m}, \texttt{CDD}, \texttt{HDD} & Anlık gerçekleşmiş hava & Kaldı; ``mükemmel hava tahmini'' varsayımı \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \section{Eksik Veri ve Aykırı Değer Yönetimi}
 \label{sec:eksik}
@@ -29,9 +57,11 @@ Pecan Street veri kümesinde eksiklik iki farklı kaynaktan doğar: bir cihazın
   \label{fig:missing}
 \end{figure}
 
-Korunan zaman serisindeki kısa boşluklar, üç düzeyli bir veri kalitesi bayrağı (\texttt{data\_\allowbreak quality\_\allowbreak flag}) ile etiketlenmiştir. Bu bayrağın aldığı değerler ölçümün güvenilirlik düzeyini kodlamaktadır: \texttt{0} değeri orijinal temiz ölçümleri, \texttt{1} değeri kısa boşluklarda doğrusal interpolasyon (interpolation) uygulanmış satırları ve \texttt{2} değeri uzun boşluklarda ileri doldurma (forward-fill) uygulanmış düşük güvenilirlikli satırları temsil eder. Veri kalitesinin yüksekliği, temiz satır oranının \%99{,}1 ve yalnızca \%0{,}9'luk bir kesimin uzun boşluk imputasyonu gerektirmesiyle doğrulanmıştır. Modelleme aşamasında bayrak değeri 2 olan satırlar pencerelerden dışlanarak, düşük güvenilirlikli verinin öğrenme sürecini bozması engellenmiştir. Bu yaklaşım, akıllı sayaç verilerinde anomali ve güvenilirlik etiketlemesinin tahmin doğruluğunu koruduğunu vurgulayan çalışmalarla uyumludur \cite{Shyam2025}.
+Korunan zaman serisindeki kısa boşluklar, üç düzeyli bir veri kalitesi bayrağı (\texttt{data\_\allowbreak quality\_\allowbreak flag}) ile etiketlenmiştir. Bu bayrağın aldığı değerler ölçümün güvenilirlik düzeyini kodlamaktadır: \texttt{0} değeri orijinal temiz ölçümleri, \texttt{1} değeri kısa boşluklarda doğrusal interpolasyon (interpolation) uygulanmış satırları ve \texttt{2} değeri uzun boşluklarda ileri doldurma (forward-fill) uygulanmış düşük güvenilirlikli satırları temsil eder. Veri kalitesinin yüksekliği, temiz satır oranının \%99{,}1 ve yalnızca \%0{,}9'luk bir kesimin uzun boşluk imputasyonu gerektirmesiyle doğrulanmıştır. Modelleme aşamasında bayrak değeri 2 olan satırlar pencerelerden dışlanarak, düşük güvenilirlikli verinin öğrenme sürecini bozması engellenmiştir. Hedefteki kısa boşluklar da hane içinde doldurulmuştur: en çok 3 adımlık boşluklar doğrusal interpolasyonla, en çok 16 adımlık boşluklar ileri doldurmayla. Bu işlem, \texttt{grid} değerinin eksik olduğu 1.140 satırda hedefi doldurmuştur; bu yüzden hedefin eksiklik oranı (\%0{,}84) ham \texttt{grid} kolonununkinden (\%0{,}97) düşüktür. Bu yaklaşım, akıllı sayaç verilerinde anomali ve güvenilirlik etiketlemesinin tahmin doğruluğunu koruduğunu vurgulayan çalışmalarla uyumludur \cite{Shyam2025}.
 
-Aykırı değer yönetiminde, net yükün doğası gereği geniş ve çarpık bir dağılıma sahip olması belirleyici olmuştur. Tanımlayıcı istatistikler, ortalamanın \SI{0.29}{\kilo\watt}, standart sapmanın \SI{2.41}{\kilo\watt}, en düşük değerin \SI{-16.34}{\kilo\watt} (güçlü güneş enjeksiyonu) ve en yüksek değerin \SI{15.59}{\kilo\watt} (yaz pik soğutması) olduğunu göstermektedir. Dağılımın sağa çarpıklığı ve sıfır civarındaki yoğunluk, mekanik bir aykırı değer kırpma (clipping) işleminin gerçek fiziksel uç olayları (klima kompresörü pikleri, yoğun güneş üretimi) yok edeceği anlamına gelir. Bu nedenle uç değerler silinmek yerine, aşırı sıcaklık koşullarını işaretleyen ikili bir öznitelik (\texttt{is\_extreme\_hot}, \SI{32}{\celsius} eşiği) aracılığıyla modele bağlam olarak sunulmuştur; bu eşik, veri kümesinin yaklaşık \%9{,}1'inde etkindir. Net yük dağılımının ve segment bazlı farklılıkların görselleştirmesi Şekil~\ref{fig:netload_dist}'te verilmiştir.
+Aykırı değer yönetiminde, net yükün doğası gereği geniş ve çarpık bir dağılıma sahip olması belirleyici olmuştur. Düzeltilmiş hedefin ortalaması 0{,}86~\si{\kilo\watt}, standart sapması 1{,}66~\si{\kilo\watt}'tır; en düşük değerler güçlü güneş enjeksiyonundan, en yüksek değerler yaz pik soğutmasından gelir.
+% TODO(review): B1'deki ortalama 0,29 / std 2,41 / min -16,34 / maks 15,59 kW ESKİ hedefe aitti; yeni ortalama/std dataset_summary.csv'den. Yeni min/maks CSV'de yok, yazılmadı.
+Dağılımın sağa çarpıklığı ve sıfır civarındaki yoğunluk, mekanik bir aykırı değer kırpma (clipping) işleminin gerçek fiziksel uç olayları (klima kompresörü pikleri, yoğun güneş üretimi) yok edeceği anlamına gelir. Bu nedenle uç değerler silinmek yerine, aşırı sıcaklık koşullarını işaretleyen ikili bir öznitelik (\texttt{is\_extreme\_hot}, \SI{32}{\celsius} eşiği) aracılığıyla modele bağlam olarak sunulmuştur; bu eşik, veri kümesinin yaklaşık \%9{,}1'inde etkindir. Net yük dağılımının ve segment bazlı farklılıkların görselleştirmesi Şekil~\ref{fig:netload_dist}'te verilmiştir.
 
 \begin{figure}[htbp]
   \centering
@@ -53,7 +83,8 @@ Takvim değişkenleri arasında saat, haftanın günü, ay, hafta sonu ve Texas 
 \end{equation}
 burada $t$ değişkenin anlık değeri, $T$ ise döngü uzunluğudur (saat için 24, haftanın günü için 7, ay için 12). Bu kodlama saat~0 ile saat~23'ün uzayda komşu noktalara düşmesini sağlayarak günlük süreklilik bilgisini doğru biçimde temsil eder.
 
-Otoregresif yapı, gecikme ve hareketli istatistik öznitelikleriyle yakalanmıştır. Hangi gecikmelerin seçileceği keyfi değil, otokorelasyon (ACF) ve kısmi otokorelasyon (PACF) analizleriyle belirlenmiştir. Şekil~\ref{fig:acf}'te görüldüğü gibi, ACF grafiği 96 adımda (24 saat) en güçlü piki, 192 adımda (48 saat) ikinci piki ve 672 adımda (7 gün) haftalık mevsimsellik pikini göstermektedir. Bu bulgu, \texttt{lag\_1}, \texttt{lag\_4}, \texttt{lag\_96}, \texttt{lag\_192} ve \texttt{lag\_672} gecikme özniteliklerinin seçimini bilimsel olarak temellendirir. Buna ek olarak, 1, 24 ve 168 saatlik pencerelerde hareketli ortalama ve hareketli standart sapma öznitelikleri türetilmiştir. Kritik bir tasarım kararı olarak, tüm gecikme ve hareketli istatistik hesaplamaları hane bazlı (\texttt{dataid}'ye göre gruplanmış) yürütülmüş ve hareketli pencerelerde bir adımlık öteleme (\texttt{shift(1)}) uygulanarak gelecek bilgisinin sızması (data leakage) engellenmiştir. En güçlü tekil günlük gecikme olan \texttt{lag\_96}, net yük ile 0{,}71 korelasyon göstermekte ve \%98{,}9 doluluk oranıyla model için güvenilir bir sinyal sağlamaktadır.
+Otoregresif yapı, gecikme ve hareketli istatistik öznitelikleriyle yakalanmıştır. Hangi gecikmelerin seçileceği keyfi değil, otokorelasyon (ACF) ve kısmi otokorelasyon (PACF) analizleriyle belirlenmiştir. Şekil~\ref{fig:acf}'te görüldüğü gibi, ACF grafiği 96 adımda (24 saat) en güçlü piki, 192 adımda (48 saat) ikinci piki ve 672 adımda (7 gün) haftalık mevsimsellik pikini göstermektedir. Bu bulgu, \texttt{lag\_1}, \texttt{lag\_4}, \texttt{lag\_96}, \texttt{lag\_192} ve \texttt{lag\_672} gecikme özniteliklerinin seçimini bilimsel olarak temellendirir. Buna ek olarak, 1, 24 ve 168 saatlik pencerelerde hareketli ortalama ve hareketli standart sapma öznitelikleri türetilmiştir. Kritik bir tasarım kararı olarak, tüm gecikme ve hareketli istatistik hesaplamaları hane bazlı (\texttt{dataid}'ye göre gruplanmış) yürütülmüş ve hareketli pencerelerde bir adımlık öteleme (\texttt{shift(1)}) uygulanarak gelecek bilgisinin sızması (data leakage) engellenmiştir. En güçlü tekil günlük gecikme olan \texttt{lag\_96}, \%98{,}9 doluluk oranıyla model için güvenilir bir sinyal sağlamaktadır.
+% TODO(review): B1 metnindeki "lag_96 ile 0,71 korelasyon" eski hedefe aitti ve yeni hedefle log/CSV kaynağı yok; cümleden çıkarıldı.
 
 \begin{figure}[htbp]
   \centering
