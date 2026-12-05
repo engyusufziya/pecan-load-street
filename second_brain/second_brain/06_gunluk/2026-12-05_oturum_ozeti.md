@@ -3,3 +3,9 @@
 - **Kararlar:** Codex effort `high` (xhigh değil), koşular sırayla (paralel yok); birincil metrik RMSE, MAE ikincil; yeniden eğitim yok (sızıntı yok, test görüldü).
 - **Tur 4 kod listesi (10):** DM var_d<0, grouped_dm maske, holm NaN, check_preprocess imputer, chronological_split sil, compare NaN/n_test, anchor_arrays anahtar, test+--max-batches reddi, segment Ekim etiketi, skill/WAPE sıfır payda.
 - **Sonraki ilk iş:** R4 (kayıt tutarlılığı) Codex koşusu, `high`, tek başına; sonra R3 (XAI, R6a R1 attention notuyla).
+
+**Oturum 2 (akşam)**
+- **Yapılan:** R4 (kayıt tutarlılığı) ve R3 (XAI) Codex denetimleri + triyaj (`R4_triage.md`, `R3_triage.md`); denetim turu R1–R7 tamam. Pytest 191 passed. Raporlanan hiçbir sayı/sıralama/"geçti" hükmü değişmiyor.
+- **Bulgular:** Veri sözlüğü eski hedef formülü; yuvarlamalar (ρ 0,6655, Δ 0,025, val farkı 0,0015); en düşük sMAPE RF; sadakat tek permütasyon → üstünlük iddiası yok; attention tepesi her saatte k=92–93; yerel SHAP toplama hatası ±0,12 kW; h=1 SHAP top-5 = VSN top-5 (5/5).
+- **Tur 4 (kod, 14):** önceki 10 + EVAL-008 kuyruk CSV'si/betik scripts'e, REPRO-002 başlığı, explain_shap vsn_rank sıralaması, (ops.) permütasyon bağımsızlık testi. **Tur 4b (belge):** sözlük, experiment_log, reproducibility.md, README, XAI cümleleri.
+- **Sonraki ilk iş:** Tur 4 kod düzeltmeleri, sırayla (her biri test + commit).
