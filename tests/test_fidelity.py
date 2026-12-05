@@ -64,3 +64,16 @@ def test_fidelity_verdict():
     assert v["passed"] and v["n_random_ge_top5"] == 1
     assert np.isclose(v["delta_random_mean"], 0.65 / 3)
     assert not fidelity_verdict(0.1, np.array([0.2, 0.3]))["passed"]
+
+
+def test_permute_columns_uses_independent_permutation_per_column():
+    """R3/R5 (Tur 4): kolonlar ortak satır permütasyonu paylaşmaz (ör. hour_sin/hour_cos ayrışır)."""
+    n = 200
+    x = np.tile(np.arange(n, dtype=np.float64)[:, None], (1, 3))  # üç özdeş kolon
+    rows = np.arange(n)
+    out = permute_columns(x, rows, [0, 1, 2], np.random.default_rng(7))
+    for c in range(3):
+        np.testing.assert_array_equal(np.sort(out[:, c]), x[:, c])
+    # Ortak permütasyonda kolonlar satır satır aynı kalırdı; bağımsızda neredeyse hiç örtüşmez
+    for a, b in [(0, 1), (0, 2), (1, 2)]:
+        assert np.mean(out[:, a] == out[:, b]) < 0.05
