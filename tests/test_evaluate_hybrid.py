@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
+from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 
 from pecan_forecasting.models.hybrid import CNNTFTHybrid
@@ -121,10 +122,21 @@ class TestPreprocessCheck:
     def test_rejects_different_scaler(self):
         X = np.arange(20, dtype=float).reshape(10, 2)
         fs, ts = StandardScaler().fit(X), StandardScaler().fit(X[:, :1])
-        panel = SimpleNamespace(feature_names=["a", "b"], feature_scaler=fs, target_scaler=ts)
-        saved = {"feature_names": ["a", "b"], "feature_scaler": fs, "target_scaler": ts}
+        imp = SimpleImputer(strategy="median").fit(X)
+        panel = SimpleNamespace(feature_names=["a", "b"], feature_scaler=fs, target_scaler=ts, imputer=imp)
+        saved = {"feature_names": ["a", "b"], "feature_scaler": fs, "target_scaler": ts, "imputer": imp}
         ev.check_preprocess(panel, saved)
         with pytest.raises(ValueError, match="target_scaler"):
             ev.check_preprocess(panel, {**saved, "target_scaler": StandardScaler().fit(X[:, :1] * 2)})
         with pytest.raises(ValueError, match="Öznitelik"):
             ev.check_preprocess(panel, {**saved, "feature_names": ["b", "a"]})
+
+    def test_rejects_different_imputer_medians(self):
+        X = np.arange(20, dtype=float).reshape(10, 2)
+        fs, ts = StandardScaler().fit(X), StandardScaler().fit(X[:, :1])
+        panel = SimpleNamespace(feature_names=["a", "b"], feature_scaler=fs, target_scaler=ts,
+                                imputer=SimpleImputer(strategy="median").fit(X))
+        saved = {"feature_names": ["a", "b"], "feature_scaler": fs, "target_scaler": ts,
+                 "imputer": SimpleImputer(strategy="median").fit(X + 1.0)}
+        with pytest.raises(ValueError, match="imputer"):
+            ev.check_preprocess(panel, saved)

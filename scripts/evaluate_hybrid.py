@@ -85,6 +85,9 @@ def check_preprocess(panel, saved: dict) -> None:
         new, old = getattr(panel, name), saved[name]
         if not (np.allclose(new.mean_, old.mean_) and np.allclose(new.scale_, old.scale_)):
             raise ValueError(f"{name} eğitimdekinden farklı: veri ya da split değişmiş.")
+    # Train medyanları da aynı olmalı (R1/R6a denetimi, Tur 4)
+    if not np.allclose(panel.imputer.statistics_, saved["imputer"].statistics_, equal_nan=True):
+        raise ValueError("imputer medyanları eğitimdekinden farklı: veri ya da split değişmiş.")
 
 
 @torch.no_grad()
