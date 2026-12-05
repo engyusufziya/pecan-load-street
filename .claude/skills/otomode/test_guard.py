@@ -142,3 +142,18 @@ def test_usage_stale_and_fresh(env):
     usage.write_text(json.dumps({"five_hour_pct": 96.0, "ts": time.time()}))
     u = run(env, "status")["usage_5h"]
     assert u["pct"] == 96.0 and u["stale"] is False
+
+
+def test_allow_lifts_only_thesis_text(env):
+    run(env, "on", "1h")
+    tex = "/repo/thesis/bolumler/bolum7_cnntft.tex"
+    assert denied(pretool(env, "Write", file_path=tex, content="x"))
+    (env[1] / "ALLOW").write_text("# tez taslağı\n(^|[/\\s])thesis/\n", encoding="utf-8")
+    assert pretool(env, "Write", file_path=tex, content="x") == ""
+    assert pretool(env, "Edit", file_path="/repo/thesis/Ref/references.bib", old_string="a", new_string="b") == ""
+    assert pretool(env, "Bash", command="latexmk -pdf -cd thesis/main.tex > scratch/b.log 2>&1") == ""
+    for path in ("/repo/second_brain/second_brain/05_tez/x.md", "/repo/references.bib",
+                 "/repo/second_brain/second_brain/02_planlama/architecture_decisions.md",
+                 "/repo/thesis/data/x.tex", "/repo/.claude/otomode/ALLOW"):
+        assert denied(pretool(env, "Write", file_path=path, content="x")), path
+    assert denied(pretool(env, "Bash", command="git push origin main"))

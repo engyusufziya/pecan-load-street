@@ -64,7 +64,9 @@ BASH_DENY = [
     (r"(^|[\s;&|(])sudo\s", "sudo"),
     (r"(?<!\w)\.env\b", ".env"),
 ]
+ALLOW = STATE / "ALLOW"  # satır başına regex; yalnız "tez metni" yasağını kaldırır (kullanıcı yazar)
 PROTECTED_PATHS = [
+    (r"\.claude/otomode/ALLOW", "otomode izin listesi"),
     (r"architecture_decisions\.md", "ADR kararı"),
     (r"05_tez/", "tez metni"),
     (r"\.tex\b", "tez metni"),
@@ -109,9 +111,19 @@ def skip_msg(what: str) -> str:
             "ve görevi başka yoldan bitir ya da sıradaki göreve geç.")
 
 
+def allowed_patterns() -> list[str]:
+    if not ALLOW.exists():
+        return []
+    lines = ALLOW.read_text(encoding="utf-8").splitlines()
+    return [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")]
+
+
 def path_violation(path: str) -> str | None:
+    allow = allowed_patterns()
     for pat, why in PROTECTED_PATHS:
         if re.search(pat, path):
+            if why == "tez metni" and any(re.search(a, path) for a in allow):
+                continue
             return why
     return None
 
