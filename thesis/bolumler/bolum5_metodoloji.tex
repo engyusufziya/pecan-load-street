@@ -13,7 +13,7 @@ Bu bölüm, Bölüm~\ref{ch:onisleme}'te hazırlanan öznitelik kümesi üzerind
 
 \subsection{Veri Bölme ve Yeniden Üretilebilirlik}
 
-Zaman serisi tahmininde modelin gelecekteki verilerle değerlendirilmesi zorunludur; rastgele bölme, geçmiş ve gelecek gözlemlerin karışmasına ve aşırı iyimser sonuçlara yol açar. Bu nedenle 2018 yılı paneli kronolojik olarak üçe ayrılmıştır: eğitim kümesi yılın ilk sekiz ayını, doğrulama kümesi sonbaharın başını ve test kümesi yılın son iki buçuk ayını kapsar (Tablo~\ref{tab:split}). Yirmi beş hanenin tamamı aynı tarihlerde kesilerek küresel bir zaman çizelgesi uygulanmış, böylece haneler arası bilgi karışımı önlenmiştir. Tüm rastgelelik kaynakları (Python, NumPy ve model çekirdekleri) 42 tohum değeriyle sabitlenerek deneylerin yeniden üretilebilirliği güvence altına alınmıştır.
+Zaman serisi tahmininde modelin gelecekteki verilerle değerlendirilmesi zorunludur; rastgele bölme, geçmiş ve gelecek gözlemlerin karışmasına ve aşırı iyimser sonuçlara yol açar. Bu nedenle 2018 yılı paneli kronolojik olarak üçe ayrılmıştır: eğitim kümesi yılın ilk sekiz ayını, doğrulama kümesi sonbaharın başını ve test kümesi yılın son iki buçuk ayını kapsar (Tablo~\ref{tab:split}). Yirmi beş hanenin tamamı aynı tarihlerde kesilerek küresel bir zaman çizelgesi uygulanmış, böylece haneler arası bilgi karışımı önlenmiştir. Sınırlar UTC olarak sabittir (eğitim 31 Ağustos 2018 23:59:59, doğrulama 15 Ekim 2018 23:59:59 dahil; ADR-009) ve bütün modeller (başlangıç modelleri ve ikinci dönemdeki hibrit model) aynı sınırları kullanır. Hibrit modelin pencereleri, hedeflerinin tamamı aynı döneme düşecek biçimde hedef zamanına göre bölünür (Bölüm~\ref{sec:cnntft-hiza}). Tüm rastgelelik kaynakları (Python, NumPy ve model çekirdekleri) 42 tohum değeriyle sabitlenerek deneylerin yeniden üretilebilirliği güvence altına alınmıştır.
 
 \begin{table}[htbp]
   \centering
@@ -50,6 +50,7 @@ Karşılaştırma, artan karmaşıklık sırasıyla beş model ailesini kapsar. 
     \midrule
     Persistence        & Naif baseline   & $\hat{y}(t)=y(t-1)$ \\
     Seasonal Naive     & Naif baseline   & $\hat{y}(t)=y(t-672)$ (7 gün) \\
+    Seasonal Naive     & Naif baseline   & $\hat{y}(t)=y(t-96)$ (1 gün) \\
     Ridge              & Doğrusal        & $\alpha$ TimeSeriesSplit ile seçildi \\
     Elastic Net        & Doğrusal        & $\alpha$, $\ell_1$ oranı CV ile seçildi \\
     Random Forest      & Ağaç topluluğu  & 200 ağaç, derinlik 20, yaprak $\geq$50 \\
@@ -83,3 +84,5 @@ Yüzde tabanlı metriklerin bu problemdeki kullanımı özel dikkat gerektirir. 
 sMAPE, hem aşırı değerlere karşı daha kararlıdır hem de tahmin ile gerçek arasında simetrik davranarak yön yanlılığını azaltır.
 
 Belirleyicilik katsayısı ($R^2$) tamamlayıcı bir ölçüt olarak raporlanmış, ancak yorumunda ihtiyatlı davranılmıştır. Net yük güçlü bir otoregresif yapıya sahip olduğundan ve \texttt{lag\_1} gibi öznitelikler hedefle yüksek korelasyon taşıdığından, $R^2$ değeri yapısal olarak yüksek görünme eğilimindedir; bu nedenle modeller arası gerçek ayrımı RMSE ve MAE üzerinden yapılmıştır. Ayrıca, tüm öğrenilmiş modellerin başarısı mutlak değerlerle değil, naif kalıcılık baseline'ına göre sağladıkları göreli iyileşme (beceri puanı) üzerinden değerlendirilmiştir; bu yaklaşım, bir modelin yalnızca "önceki değeri tekrarlama" sezgisini ne ölçüde aştığını gösterir ve farklı veri kümeleri arasında daha anlamlı bir karşılaştırma sağlar \cite{Sousa2022, Hachache2024}. Bir sonraki bölüm, bu protokol altında elde edilen deneysel bulguları sunmakta ve öznitelik önem derecelerini tartışmaktadır.
+
+\paragraph{İkinci dönem güncellemesi (ADR-013).} Hibrit model eğitilmeden önce karşılaştırma protokolü yeniden tanımlanmıştır. Hedefin bir bölümü negatif ve sıfıra yakın olduğundan MAPE ve sMAPE yorumlanmaz ve ana tablolardan çıkarılmıştır (MAPE'nin örneklemi ayrıca $|y_i|>0{,}1$~\si{\kilo\watt} filtresi nedeniyle diğer metriklerden farklıdır). Yerlerine sıfır geçişlerinden etkilenmeyen WAPE ($\sum|e_i| / \sum|y_i|$) eklenmiştir. Birincil metrik RMSE, ikincil metrikler MAE, kalıcılığa göre beceri ve WAPE'dir. Bitirme 1'de istatistiksel test yapılmadan ``ayırt edilemez'' denilen model farkları, ikinci dönemde Diebold--Mariano testi, Harvey--Leybourne--Newbold düzeltmesi ve Holm çoklu test düzeltmesiyle ($\alpha = 0{,}05$) sınanmıştır~\cite{Diebold1995, Harvey1997, Holm1979}. Protokolün ayrıntıları Bölüm~\ref{sec:deg-protokol}'de verilmektedir.
