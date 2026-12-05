@@ -21,8 +21,16 @@ def _frame() -> pd.DataFrame:
 def test_add_segments_uses_austin_local_time():
     out = add_segments(_frame(), pd.Series({1: 1, 2: 0}))
     assert out["hour_band"].tolist() == ["00–06", "18–24", "18–24", "12–18"]
-    assert out["month"].tolist() == ["Kas", "Eki 16–31", "Kas", "Eki 16–31"]
+    # 2018-11-01 04:45 UTC = 31 Eki 23:45 CDT; 2018-12-01 00:00 UTC = 30 Kas 18:00 CST
+    assert out["month"].tolist() == ["2018-11", "2018-10", "2018-11", "2018-10"]
     assert out["solar"].tolist() == ["solarlı", "solarlı", "solarsız", "solarsız"]
+
+
+def test_month_label_follows_local_date_at_split_boundaries():
+    # Test başı 16 Eki 00:00 UTC = 15 Eki 19:00 CDT; val başı 1 Eyl 00:00 UTC = 31 Ağu 19:00 CDT
+    ts = pd.to_datetime(["2018-10-16 00:00", "2018-09-01 00:00", "2018-09-15 12:00"], utc=True)
+    df = pd.DataFrame({"dataid": [1, 1, 1], "target_utc": ts})
+    assert add_segments(df, pd.Series({1: 1}))["month"].tolist() == ["2018-10", "2018-08", "2018-09"]
 
 
 def test_add_segments_missing_owner_raises():

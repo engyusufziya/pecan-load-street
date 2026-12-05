@@ -12,7 +12,6 @@ import pandas as pd
 
 LOCAL_TZ = "America/Chicago"
 HOUR_BANDS = ["00–06", "06–12", "12–18", "18–24"]
-MONTH_NAMES = {10: "Eki 16–31", 11: "Kas", 12: "Ara"}
 
 
 def add_segments(df: pd.DataFrame, solar_owner: pd.Series) -> pd.DataFrame:
@@ -20,7 +19,9 @@ def add_segments(df: pd.DataFrame, solar_owner: pd.Series) -> pd.DataFrame:
     local = pd.DatetimeIndex(df["target_utc"]).tz_convert(LOCAL_TZ)
     out = df.copy()
     out["hour_band"] = np.array(HOUR_BANDS)[local.hour // 6]
-    out["month"] = pd.Series(local.month, index=df.index).map(MONTH_NAMES).to_numpy()
+    # Yerel yıl-ay ("2018-10"): sabit "Eki 16–31" etiketi test başındaki yerel 15 Ekim akşamını
+    # yanlış adlandırıyor, val'de Eylül'ü NaN yapıyordu (R7/R4/R3 denetimi, Tur 4)
+    out["month"] = local.strftime("%Y-%m").to_numpy()
     owner = df["dataid"].map(solar_owner)
     if owner.isna().any():
         raise ValueError("Bazı hanelerin solar_owner değeri yok.")

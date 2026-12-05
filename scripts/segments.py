@@ -2,8 +2,8 @@
 """Segment analizi (ADR-013 §6): CNN-TFT, LightGBM direct ve naive'ler, ortak (hane, t0) kümesinde.
 
 Girdi `data/processed/preds_<split>_common.parquet` (EVAL-004); modele dokunulmaz, yeni çıkarım
-yoktur. Segmentler: Austin yerel saat dilimi (00–06, 06–12, 12–18, 18–24), ay (Eki 16–31, Kas,
-Ara), solarlı/solarsız (`solar_owner` train satırlarından). Ek olarak hane başına RMSE ve
+yoktur. Segmentler: Austin yerel saat dilimi (00–06, 06–12, 12–18, 18–24), ay (yerel yıl-ay; test
+başı yerel 15 Ekim akşamı olduğundan "2018-10" kısmi aydır), solarlı/solarsız (`solar_owner` train satırlarından). Ek olarak hane başına RMSE ve
 CNN-TFT'nin LightGBM'i geçtiği hane sayısı. Betimseldir; segmentlerde DM yoktur.
 
 Çıktılar:
