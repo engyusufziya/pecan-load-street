@@ -31,7 +31,7 @@ Bu çalışma, Pecan Street veri kümesindeki 25 Austin hanesinin 2018 yılına 
   \item \textbf{Metrik tanımları.} Yüzde tabanlı metrikler (sMAPE, MAPE) sıfıra yakın ve negatif net yük nedeniyle ana tablodan çıkarılmıştır; MAPE'nin örneklemi diğer metriklerden farklıdır. Hane bazlı RMSE'lerin ortalaması, tüm hane--tahmin satırları üzerinden hesaplanan havuzlanmış RMSE'ye eşit değildir; tezde ``havuz'' her zaman ikincisini ifade eder.
   \item \textbf{Açıklamaların güvenilirliği.} Sadakat sınaması grup başına tek permütasyonla yapılmıştır; yöntemler arasında sadakat üstünlüğü iddia edilmez. Yerel SHAP açıklamalarında $\pm$0{,}12~kW düzeyinde işaretli toplama hatası vardır (+0{,}121 ve $-$0{,}116); arka plan (200) ve örnekleme sayısı (200) duyarlılığı ölçülmemiştir. Dikkat ağırlıkları önem olarak yorumlanmamalıdır.
   \item \textbf{Mimari kısıtlar.} Model özgün TFT'nin statik kodlayıcı, bilinen gelecek girdileri ve yorumlanabilir dikkat bileşenlerini içermez; CNN kolu pencere içinde nedensel değildir.
-  \item \textbf{Tekrarlanabilirlik denetimi.} Final model dosyalarının SHA256 doğrulaması test değerlendirmesinden önce elle (\texttt{shasum -c}) yapılmıştır; bazı betiklerde bu denetim otomatik değildir. Ağaç tabanlı öznitelik önemi yeni hedefle yeniden hesaplanmamış, AS-2 kıyası nitel kalmıştır.
+  \item \textbf{Tekrarlanabilirlik denetimi.} Final model dosyalarının SHA256 doğrulaması test değerlendirmesinden önce elle (\texttt{shasum -c}) yapılmıştır; bazı betiklerde bu denetim otomatik değildir. Ağaç tabanlı öznitelik önemi yalnız figür olarak kaydedilmiştir; AS-2 kıyası sıra düzeyinde kalmıştır.
 \end{itemize}
 
 \section{Gelecek Çalışmalar}
@@ -43,4 +43,4 @@ Bu çalışma, Pecan Street veri kümesindeki 25 Austin hanesinin 2018 yılına 
 
 \paragraph{Olasılıksal tahmin.} Kuyruk asimetrisini gidermek için kuantillerin doğrulama kümesinde yeniden kalibre edilmesi ve monoton kuantil çıkışlı bir başlık denenebilir.
 
-\paragraph{Açıklanabilirlik.} Sadakat sınamasının çok sayıda permütasyonla ve \texttt{lag\_1} hariç ilk beş grubuyla yinelenmesi; SHAP arka plan ve örnekleme duyarlılığının ölçülmesi; ilişkili öznitelikler için gruplanmış açıklamalar ve ağaç tabanlı önemin yeni hedefle yeniden hesaplanarak hibrit modelin sıralamalarıyla nicel olarak karşılaştırılması önerilir.
+\paragraph{Açıklanabilirlik.} Sadakat sınamasının çok sayıda permütasyonla ve \texttt{lag\_1} hariç ilk beş grubuyla yinelenmesi; SHAP arka plan ve örnekleme duyarlılığının ölçülmesi; ilişkili öznitelikler için gruplanmış açıklamalar ve ağaç tabanlı önemin tablo olarak kaydedilip hibrit modelin sıralamalarıyla nicel olarak (ör. sıra korelasyonuyla) karşılaştırılması önerilir.
