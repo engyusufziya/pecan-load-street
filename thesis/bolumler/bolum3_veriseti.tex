@@ -1,0 +1,91 @@
+% =====================================================================
+%  BÖLÜM 3 — Veri Seti ve Keşifçi Veri Analizi
+%  Ana dosyaya \input{bolumler/bolum3_veriseti} ile (bolum4'ten ÖNCE) eklenir.
+%  Gerekli paketler: graphicx, booktabs, amsmath, siunitx, babel[turkish].
+%  \graphicspath{{figures/}}
+% =====================================================================
+
+\chapter{Veri Seti ve Keşifçi Veri Analizi}
+\label{ch:veriseti}
+
+Bir tahmin modelinin başarımı, üzerine kurulduğu verinin yapısını ne ölçüde yansıttığıyla doğrudan ilişkilidir. Keşifçi veri analizi (Exploratory Data Analysis, EDA), modelleme kararlarından önce verinin istatistiksel karakterini, barındırdığı örüntüleri ve kalite sorunlarını ortaya çıkararak hem öznitelik mühendisliğini hem de model seçimini yönlendiren temel aşamadır. Bu bölüm, çalışmada kullanılan Pecan Street veri kümesini tanıtmakta, hanelerin segment yapısını incelemekte ve net yükün dağılımsal, mevsimsel ve bağımlılık özelliklerini keşifçi bir bakışla çözümlemektedir. Burada elde edilen bulgular, Bölüm~\ref{ch:onisleme}'te sunulan ön işleme ve öznitelik çıkarımı kararlarının ampirik gerekçesini oluşturur; bu nedenle bölüm, betimleyici bir envanterden çok, sonraki modelleme adımlarını besleyen tanısal bir çözümleme olarak kurgulanmıştır \cite{Cordon2026, Sousa2022}.
+
+\section{Pecan Street Veri Seti: Kaynak, Yapı ve Hane Segmentasyonu}
+\label{sec:dataset}
+
+Çalışmanın veri kaynağı, Austin (Texas) bölgesindeki konutlardan toplanan Pecan Street Dataport ölçümleridir. Kullanılan alt küme, 25 farklı haneye ait, 2018 yılının tamamını ($1$~Ocak--$31$~Aralık) kapsayan ve 15 dakikalık çözünürlükte kaydedilmiş 876.000 satırlık bir zaman serisi panelidir. Veri kümesi ham hâlinde 94 sütun içermekte olup, hane kimliği ve zaman damgası gibi üst veri alanlarının yanı sıra şebeke çekişi, güneş üretimi, gerilim ölçümleri ve çok sayıda cihaz düzeyinde alt-ölçüm sütunu barındırmaktadır. Konut düzeyindeki bu ayrıntı seviyesi, toplulaştırılmış şebeke verisine kıyasla daha yüksek değişkenlik taşıdığından, hane bazlı tahmini hem daha zorlu hem de daha bilgi verici kılar \cite{Penaloza2022, Gajowniczek2017}.
+
+Zaman ekseninin tutarlılığı, çok haneli bir panelde özel önem taşır. Tüm zaman damgaları, Austin'in 2018 yılında yaşadığı iki yaz saati (Daylight Saving Time) geçişinin yol açtığı satır kaybı ve çift kayıt sorunlarını ortadan kaldırmak için Eşgüdümlü Evrensel Zaman'a (UTC) dönüştürülmüştür. Modellemenin hedef değişkeni, hanenin şebekeden çektiği anlık güçten güneş üretiminin çıkarılmasıyla tanımlanan net yüktür (\texttt{net\_load}); bu büyüklüğün biçimsel tanımı ve işaretli doğası Bölüm~\ref{ch:onisleme}'te Eşitlik~\eqref{eq:netload} ile verilmektedir. Veri kümesinin temel künyesi Tablo~\ref{tab:dataset}'te özetlenmiştir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pecan Street veri kümesi künyesi (Austin, 2018; 15 dakikalık panel).}
+  \label{tab:dataset}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Özellik} & \textbf{Değer} \\
+    \midrule
+    Kaynak                       & Pecan Street Dataport (Austin, TX) \\
+    Dönem                        & 01 Ocak -- 31 Aralık 2018 \\
+    Örnekleme çözünürlüğü        & 15 dakika \\
+    Hane sayısı                  & 25 \\
+    Satır sayısı                 & 876.000 \\
+    Ham / nihai sütun sayısı     & 94 / 72 \\
+    Temiz veri oranı (bayrak\,=\,0) & \%99{,}1 \\
+    Güneş paneli sahibi / sahibi olmayan hane & 19 / 6 \\
+    Hedef değişken               & \texttt{net\_load} (\si{\kilo\watt}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Hanelerin tümü aynı tüketim davranışını sergilemez; en belirleyici ayrım, güneş paneli sahipliğidir. Güneş paneli olan bir hane gündüz saatlerinde ürettiği enerjiyi şebekeye enjekte ederek negatif net yük değerleri üretebilirken, paneli olmayan bir hane yalnızca şebekeden çektiğinden net yükü genellikle pozitif kalır. Bu iki davranışın aynı modelde ayrıştırılmadan ele alınması yanıltıcı bir öğrenme sürecine yol açabileceğinden, haneler bir güneş sahipliği göstergesiyle (\texttt{solar\_owner}) segmentlere ayrılmıştır; yıllık ortalama güneş üretimi \SI{0.05}{\kilo\watt} eşiğinin üzerinde olan 19 hane güneş sahibi, kalan 6 hane ise güneşsiz olarak sınıflandırılmıştır. İki segmentin net yük istatistikleri Tablo~\ref{tab:segment}'te karşılaştırılmıştır: güneşsiz hanelerin ortalaması belirgin biçimde pozitifken (\SI{1.295}{\kilo\watt}), güneş sahibi hanelerin ortalaması gündüz enjeksiyonu nedeniyle sıfıra yakın (\SI{-0.021}{\kilo\watt}) düşmekte, ancak medyanları her iki segmentte de pozitif kalmaktadır. İki grup arasındaki dağılımsal fark ve haftalık eğilim Şekil~\ref{fig:solarseg}'te görselleştirilmiştir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hane segmentlerine göre net yük istatistikleri (\si{\kilo\watt}).}
+  \label{tab:segment}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Segment} & \textbf{Ortalama} & \textbf{Std} & \textbf{Medyan} & \textbf{p5} & \textbf{p95} \\
+    \midrule
+    Güneşsiz (6 hane)     & 1,295 & 1,209 & 0,789 & 0,290 & 3,627 \\
+    Güneş sahibi (19 hane) & $-0$,021 & 2,601 & 0,436 & $-5$,575 & 3,863 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{solar_segment_compare.png}
+  \caption{Güneş paneli sahibi ve sahibi olmayan haneler arasında net yük karşılaştırması: dağılım kutu grafiği (solda) ve haftalık ortalama eğilim (sağda). Güneş sahibi hanelerde gündüz enjeksiyonu net yükü aşağı çeker; iki segment arasındaki fark Haziran--Ağustos aylarında en belirgindir.}
+  \label{fig:solarseg}
+\end{figure}
+
+Segment ortalamalarının ardındaki haneler arası değişkenlik de dikkate değerdir. Hane bazlı profiller incelendiğinde, yıllık ortalama net yükü en yüksek hane \SI{2.047}{\kilo\watt} düzeyindeyken, en derin güneş enjeksiyonu \SI{-16.337}{\kilo\watt} ile tek bir hanede gözlenmektedir; bu uç değer, tüm veri kümesinin en düşük net yük değeriyle örtüşmektedir. Bu heterojenlik, hane kimliğinin (\texttt{dataid}) ve güneş sahipliği bayrağının modelde ayırt edici birer değişken olarak tutulması gerektiğini göstermektedir.
+
+\section{Dağılımsal Özellikler, Mevsimsellik ve Bağımlılık Yapısı}
+\label{sec:dagilim}
+
+Net yükün dağılımı, modelleme stratejisini biçimlendiren ilk önemli bulgudur. Temiz ölçümler üzerinde hesaplanan tanımlayıcı istatistikler, ortalamanın \SI{0.29}{\kilo\watt}, standart sapmanın \SI{2.41}{\kilo\watt}, medyanın \SI{0.53}{\kilo\watt} ve değer aralığının \SI{-16.34}{\kilo\watt} ile \SI{15.59}{\kilo\watt} arasında uzandığını göstermektedir. Dağılım sağa çarpıktır: değerlerin büyük bölümü sıfır civarında yoğunlaşırken, ani yüksek tüketim olayları uzun bir sağ kuyruk oluşturur. Ayrıca gözlemlerin yaklaşık \%24'ü negatiftir; bu, güneş enjeksiyonunun veri kümesindeki sıklığını ve hedef değişkenin işaretli doğasını doğrular. Bu çarpık ve işaretli yapı, ileride metrik seçimini doğrudan etkilemekte ve standart yüzde tabanlı hata ölçütlerinin neden tek başına yetersiz kaldığını açıklamaktadır (Bölüm~\ref{ch:metodoloji}); net yükün ayrıntılı dağılımı ve normalden sapması Şekil~\ref{fig:netload_dist}'te sunulmuştur.
+
+Tüketimin zamansal yapısı güçlü ve çok ölçekli bir mevsimsellik sergiler. Aylık ölçekte en yüksek tüketim, Austin'in aşırı sıcak geçen Temmuz--Ağustos aylarında gözlenir; bu dönemde yoğun klima kullanımı yılın enerji zirvesini oluşturur. Ocak ayında ısıtma kaynaklı ikincil bir tepe belirirken, ılıman geçen Nisan--Mayıs aylarında tüketim en düşük düzeydedir. Gün-içi ve mevsimsel örüntülerin birleşik görünümü, saat ve ay eksenlerinde tüketim yoğunluğunu kodlayan ısı haritasında açıkça izlenebilir (Şekil~\ref{fig:heatmap}): yaz aylarının öğleden sonra saatleri en yüksek tüketim bölgesini oluşturur. Bu çok ölçekli döngüsel yapı, zaman serisinin trend, mevsimsellik ve artık bileşenlerine ayrıştırılabilir nitelikte olduğunu ve döngüsel/gecikmeli özniteliklerle modellenmesi gerektiğini ortaya koyar \cite{Muniz2026}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{heatmap_hour_month.png}
+  \caption{Saat (yatay eksen) ve ay (dikey eksen) boyutlarında ortalama net yük yoğunluğu ısı haritası. En yüksek tüketim, yaz aylarının öğleden sonra saatlerinde yoğunlaşmaktadır.}
+  \label{fig:heatmap}
+\end{figure}
+
+Sıcaklığın yük üzerindeki etkisi, soğutma ve ısıtma derece günleri (CDD/HDD) aracılığıyla incelendiğinde ölçek bağımlı bir davranış ortaya çıkar. Aylık ölçekte CDD ile ortalama net yük arasında beklenen pozitif ilişki gözlenir; ne var ki tüm haneler birleştirildiğinde 15 dakikalık örnek düzeyinde bu ilişki zayıflar. Bunun nedeni, güneş sahibi hanelerde sıcaklık yükselirken net yükün gündüz negatife dönmesi ve böylece küresel sinyalin sönümlenmesidir. Dolayısıyla sıcaklık etkisi hane bazında güçlü olmakla birlikte panel genelinde örtülü kalır; bu gözlem, Bölüm~\ref{ch:bulgular}'te hava özniteliklerinin küresel önem sıralamasındaki görece düşük konumunu da açıklamaktadır.
+
+Zamansal bağımlılık yapısı, gecikmeli değerler arasındaki korelasyonla nicelenmiştir. Net yük güçlü bir otoregresif yapı taşır: bir önceki 15 dakikalık değer ile hedef arasındaki korelasyon yaklaşık $0{,}90$ düzeyindeyken, bir gün önceki aynı zaman dilimiyle ($\text{lag}\,96$) korelasyon yaklaşık $0{,}71$'dir. Bu örüntü, günlük döngünün tutarlılığını doğrular ve gecikme özniteliklerinin seçimini destekler; otokorelasyon ve kısmi otokorelasyon çözümlemesinin ayrıntıları, ön işleme kararlarını doğrudan gerekçelendirdikleri için Bölüm~\ref{ch:onisleme}'te Şekil~\ref{fig:acf} ile sunulmaktadır. Çekirdek özniteliklerin birbirleriyle ve hedefle ilişkilerini gösteren korelasyon matrisi Şekil~\ref{fig:corr}'da verilmiştir. Bu matris, keşifçi açıdan iki noktayı belirgin kılar: birincisi, kısa vadeli gecikme ve hareketli ortalama öznitelikleri hem hedefle hem de birbirleriyle yüksek korelasyon gösterir; bu çoklu doğrusallık, ağaç tabanlı modellerin neden doğrusal modellerden daha uygun olduğunu işaret eder. İkincisi, hava ve takvim öznitelikleri hedefle daha düşük, fakat tamamlayıcı bilgi taşıyan korelasyonlara sahiptir. Öznitelikleri modelleme açısından tek tek önem derecesine göre sıralayan analiz ise, korelasyondan farklı bir bakış olarak Bölüm~\ref{ch:bulgular}'te ele alınmaktadır.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{correlation_core.png}
+  \caption{Çekirdek öznitelikler arasındaki Pearson korelasyon matrisi. Kısa vadeli otoregresif öznitelikler (\texttt{lag\_1}, \texttt{roll\_mean\_4}) hem hedefle hem de birbirleriyle yüksek korelasyon göstermektedir.}
+  \label{fig:corr}
+\end{figure}
+
+Bu bölümde sunulan keşifçi çözümleme, sonraki bölümlerin yöntemsel kararlarını bütünüyle temellendirmektedir. Net yükün sağa çarpık ve işaretli dağılımı, klasik yüzde hatası yerine simetrik ve filtrelenmiş ölçütlerin kullanılmasını; güçlü otoregresif yapı, gecikme ve hareketli istatistik özniteliklerinin türetilmesini; çok ölçekli mevsimsellik, döngüsel takvim kodlamasını; hane heterojenliği ve güneş segmentasyonu ise hane kimliği ile güneş bayrağının korunmasını gerektirir. Yüksek korelasyonlu öznitelikler ve doğrusal olmayan eşik davranışları ise ağaç tabanlı modellerin tercih edilmesini önceden haber verir. Bir sonraki bölüm, bu bulgulardan hareketle uygulanan eksik veri yönetimi, öznitelik mühendisliği ve ölçeklendirme adımlarını ayrıntılı biçimde sunmaktadır.

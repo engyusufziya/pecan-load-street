@@ -1,0 +1,76 @@
+% =====================================================================
+%  BÖLÜM 6 — Deneysel Bulgular ve Tartışma
+%  \input{bolumler/bolum6_bulgular}
+% =====================================================================
+
+\chapter{Deneysel Bulgular ve Tartışma}
+\label{ch:bulgular}
+
+Bu bölüm, Bölüm~\ref{ch:metodoloji}'te tanımlanan protokol altında elde edilen deneysel sonuçları sunar ve yorumlar. İlk alt bölüm, başlangıç modellerinin nicel başarım karşılaştırmasını ve iki öznitelik senaryosu arasındaki farkın ortaya koyduğu sızıntı analizini ele alır. İkinci alt bölüm, öne çıkan modellerin öznitelik önem derecelerini inceleyerek hangi değişkenlerin tahmini sürüklediğini tartışır ve bu bulguyu, bir sonraki dönemde geliştirilecek yorumlanabilir hibrit mimariye bağlar.
+
+\section{Başlangıç Modellerinin Başarım Karşılaştırması}
+\label{sec:karsilastirma}
+
+Birincil senaryo olan Senaryo~B altında elde edilen test başarımları Tablo~\ref{tab:benchmark}'te sunulmuştur. Sonuçlar, model aileleri arasında tutarlı bir başarım sıralaması ortaya koymaktadır: üç gradyan artırma yöntemi (XGBoost, CatBoost ve LightGBM) en düşük hata değerlerini üretmiş, Rastgele Orman bunları yakından izlemiş, düzenlileştirilmiş doğrusal modeller (Ridge ve Elastic Net) ise belirgin biçimde geride kalmıştır. Gradyan artırma yöntemleri arasındaki farklar ise oldukça küçüktür: RMSE ölçütünde CatBoost (0{,}3608) ile XGBoost (0{,}3611) arasındaki fark yalnızca 0{,}0003~\si{\kilo\watt} (yaklaşık \%0{,}1) düzeyinde olup, LightGBM CatBoost'a göre yaklaşık \%2{,}4 daha yüksek bir RMSE değerine sahiptir. MAE, filtrelenmiş MAPE ve sMAPE ölçütlerinde XGBoost (MAE 0{,}1855) marjinal biçimde önde yer alırken; RMSE ve $R^2$ ölçütlerinde CatBoost (MAE 0{,}1866) öne çıkmaktadır. Bu farklar üçüncü--dördüncü ondalık basamakta kaldığından ve bu çalışmada modeller arası farkın anlamlılığını sınayan bir istatistiksel test (örneğin güven aralıkları veya tekrarlı bölme deneyleri) uygulanmadığından, söz konusu üç model başarım açısından pratik olarak ayırt edilemez kabul edilmektedir. Bu nedenle tek bir ``en iyi model'' ilan etmek yerine, bu üç yöntem rekabetçi performans gösteren öne çıkan modeller olarak değerlendirilmektedir. Gradyan artırma yöntemlerinin tablolaştırılmış enerji verisindeki bu öne çıkan başarımı, literatürdeki bulgularla da uyumludur \cite{Cordon2026, Zoraida2024}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Senaryo~B (birincil, sızıntısız) test başarımları, RMSE'ye göre sıralı. En iyi değerler koyu gösterilmiştir.}
+  \label{tab:benchmark}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$} & \textbf{MAPE$_{|y|>0{,}1}$} & \textbf{sMAPE} \\
+    \midrule
+    CatBoost            & \textbf{0,3608} & 0,1866 & \textbf{0,9696} & 21,55 & 22,51 \\
+    XGBoost             & 0,3611 & \textbf{0,1855} & 0,9695 & \textbf{21,12} & \textbf{22,07} \\
+    LightGBM            & 0,3696 & 0,1874 & 0,9681 & 21,13 & 22,31 \\
+    Random Forest       & 0,4128 & 0,2074 & 0,9602 & 22,58 & 23,44 \\
+    Ridge               & 0,6319 & 0,3993 & 0,9067 & 53,81 & 52,34 \\
+    Elastic Net         & 0,6535 & 0,4067 & 0,9002 & 53,43 & 50,58 \\
+    \midrule
+    Persistence (naif)  & 0,6792 & 0,3308 & 0,8922 & 36,98 & 32,88 \\
+    Seasonal Naive (naif) & 1,8367 & 1,0103 & 0,2120 & 118,39 & 67,07 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Modellerin başarımı, mutlak hata değerlerinden çok naif baseline'lara kıyasla sağladıkları göreli iyileşmeyle anlam kazanır. RMSE ölçütünde öne çıkan CatBoost modeli, kalıcılık (persistence) baseline'ının 0{,}6792'lik değerini 0{,}3608'e indirerek yaklaşık \%47'lik bir hata azalması (beceri puanı) sağlamış; MAE ölçütünde en düşük değeri veren XGBoost (0{,}1855) ise kalıcılığın 0{,}3308'lik MAE değerine kıyasla yaklaşık \%44'lük bir iyileşmeye karşılık gelmektedir. Düzenlileştirilmiş doğrusal modeller ile gradyan artırma modelleri arasındaki belirgin RMSE farkı (Ridge için 0{,}6319'a karşı XGBoost için 0{,}3611; yaklaşık \%43 daha düşük), net yük ile öznitelikler arasında doğrusal modellerin yakalayamadığı, ağaç tabanlı yöntemlerin ise modelleyebildiği önemli doğrusal-olmayan ilişki ve etkileşimlerin varlığına işaret etmektedir; bu çıkarım, doğrusal modellerin MAE değerlerinin (Ridge: 0{,}3993) kalıcılık baseline'ının MAE değerinin (0{,}3308) dahi gerisinde kalmasıyla desteklenmektedir. Belirleyicilik katsayısı ($R^2$) tüm öğrenilmiş modellerde yüksek görünmekle birlikte (0{,}96--0{,}97), bu ölçüt tek başına yanıltıcıdır: naif kalıcılık baseline'ı dahi $R^2 = 0{,}892$ değerine ulaşmaktadır. Bu durum, net yükün güçlü otoregresif yapısı nedeniyle varyansın büyük bölümünün bir önceki gözlemle açıklanabildiğini ve $R^2$'nin modeller arasında zayıf bir ayırt edici olduğunu göstermektedir; bu nedenle değerlendirmede öncelikli olarak RMSE, MAE ve kalıcılığa göre beceri puanı esas alınmıştır. Buna karşılık, mevsimsel naif modelin (bir hafta önceki aynı zaman dilimi) başarımı belirgin biçimde düşük olup (RMSE 1{,}8367; $R^2 = 0{,}212$) kalıcılık baseline'ının dahi gerisinde kalmaktadır. Bu karşılaştırma, 15 dakikalık çözünürlükte haftalık mevsimselliğin tek başına zayıf bir tahmin edici olduğunu, kısa vadeli otoregresif bilginin (özellikle bir önceki 15 dakikalık değer) ise baskın sinyal olduğunu desteklemektedir. Model başarımlarının görsel karşılaştırması Şekil~\ref{fig:benchmark}'te, RMSE ölçütünde öne çıkan modelin test dönemindeki tahmin--gerçek izlemesi ise Şekil~\ref{fig:predvstrue}'te sunulmaktadır; ikinci görsel, modelin günlük döngüyü ve pik zamanlamasını büyük ölçüde yakaladığını, ancak en keskin tüketim piklerinde bir miktar sönümleme (under-prediction) eğiliminde olduğunu göstermektedir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{model_benchmark_B.png}
+  \caption{Senaryo~B modellerinin RMSE, MAE ve $R^2$ üzerinden karşılaştırması. Gradyan artırma modelleri en düşük hatayı üretmektedir.}
+  \label{fig:benchmark}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{best_model_pred_vs_true.png}
+  \caption{RMSE ölçütünde öne çıkan modelin (CatBoost) test setindeki ilk 2000 gözlem için tahmin ve gerçek net yük değerleri. Günlük döngü büyük ölçüde yakalanmakta, en yüksek piklerde hafif sönümleme görülmektedir.}
+  \label{fig:predvstrue}
+\end{figure}
+
+İki öznitelik senaryosu arasındaki karşılaştırma, bu çalışmanın metodolojik açıdan en öğretici bulgusudur. Anlık \texttt{grid} ve \texttt{solar} ölçümlerinin eklendiği Senaryo~A'da, Ridge modelinin RMSE değeri 0{,}6319'dan 0{,}0503'e düşmekte ve $R^2$ değeri 0{,}9994'e ulaşmaktadır (Şekil~\ref{fig:avsb}). Bu olağanüstü "başarım", gerçek bir tahmin yeteneğinin değil, hedef değişkenin eşitlik~\eqref{eq:netload} aracılığıyla girdilerden neredeyse cebirsel olarak yeniden inşa edilmesinin sonucudur. Dolayısıyla Senaryo~A bir başarı değil, kontrolsüz öznitelik seçiminin yol açabileceği veri sızıntısının nicel bir kanıtı olarak yorumlanmalıdır. Bu ayrımın saydam biçimde raporlanması, Senaryo~B'nin neden birincil ve tek geçerli değerlendirme çerçevesi olarak alındığını gerekçelendirir ve akıllı sayaç tabanlı tahmin çalışmalarında sıkça gözden kaçan bir titizlik standardını örnekler \cite{Sousa2022, Penaloza2022}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{scenario_A_vs_B.png}
+  \caption{Senaryo~A (anlık \texttt{grid}/\texttt{solar} dahil) ile Senaryo~B (sıkı, birincil) arasındaki RMSE farkı. Aradaki büyük uçurum, sızıntının büyüklüğünü görünür kılar.}
+  \label{fig:avsb}
+\end{figure}
+
+\section{Öznitelik Önem Dereceleri Analizi}
+\label{sec:onem}
+
+Modellerin hangi bilgiye dayanarak tahmin ürettiğini anlamak, hem mühendislik güveni hem de bir sonraki aşamada kurulacak yorumlanabilir mimari için gereklidir. Rastgele Orman modelinden elde edilen öznitelik önem dereceleri (Şekil~\ref{fig:rfimp}) ve EDA aşamasındaki korelasyon analizi tutarlı bir tablo çizmektedir: tahmini sürükleyen baskın değişkenler kısa vadeli otoregresif özniteliklerdir. En yüksek öneme sahip \texttt{lag\_1} (15 dakika önceki değer, hedefle 0{,}90 korelasyon) ve \texttt{roll\_mean\_4} (son bir saatin ortalaması, 0{,}90 korelasyon), modelin en güçlü dayanağının yakın geçmişteki yük seviyesi olduğunu göstermektedir. Bunları, günlük döngüyü temsil eden \texttt{lag\_96} (0{,}71) ile \texttt{lag\_192} (0{,}68) ve günün konumunu kodlayan \texttt{hour\_sin} (0{,}48) izlemektedir. Cihaz davranışını özetleyen \texttt{appliance\_share} (0{,}40) ve hane segmentini belirten \texttt{solar\_owner} (0{,}23) öznitelikleri ise ikincil ama anlamlı katkılar sağlamaktadır.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{rf_feature_importance.png}
+  \caption{Rastgele Orman modelinin en önemli 15 özniteliği (Senaryo~B). Kısa vadeli gecikme ve hareketli ortalama öznitelikleri sıralamaya hâkimdir.}
+  \label{fig:rfimp}
+\end{figure}
+
+Bu önem yapısının iki önemli sonucu vardır. Birincisi, sıcaklık ve derece-gün (CDD/HDD) gibi hava özniteliklerinin panel genelinde düşük önem göstermesi ilk bakışta şaşırtıcı olsa da, bunun nedeni güneş paneli sahibi hanelerde sıcaklık arttıkça net yükün gündüz negatife dönmesi ve böylece küresel sinyalin sönümlenmesidir; bu etki hane bazında güçlü kalmakta, ancak tüm haneler birleştirildiğinde zayıflamaktadır. İkincisi ve bu tez açısından daha kritik olanı, ağaç tabanlı önem ölçütlerinin doğasında bulunan sınırlılıktır. Bu ölçütler küresel ve toplulaştırılmış bir görünüm sunar; korelasyonlu öznitelikler arasında önemi keyfi biçimde paylaştırabilir ve tekil bir tahminin neden o şekilde üretildiğini açıklayamaz \cite{Arabzadeh2025}. Enerji tahmininde yorumlanabilirlik üzerine yapılan sistematik incelemeler, bu tür içsel önem ölçütlerinin yerini giderek tutarlı ve teorik temelli atıf yöntemlerinin (özellikle Lundberg ve Lee'nin önerdiği Shapley toplamsal açıklamaları, SHAP~\cite{Lundberg2017}) aldığını vurgulamaktadır \cite{Arabzadeh2025, Hayati2026, Wei2026}.
+
+Bu sınırlılık, çalışmanın bir sonraki dönemde (Bitirme~2) izleyeceği yönü doğrudan gerekçelendirmektedir. Mevcut başlangıç testleri, gradyan artırma modellerinin konut net yükü tahmininde güçlü ve güvenilir bir referans çizgisi oluşturduğunu (kalıcılık baseline'ına göre $\sim$\%47 iyileşme) kanıtlamıştır. Ancak bu modeller hem yalnızca küresel ve post-hoc önem bilgisi sunmakta hem de zaman serisindeki uzun erimli bağımlılıkları açık bir dikkat (attention) mekanizmasıyla modelleyememektedir. Bir sonraki aşamada önerilecek hibrit CNN-TFT mimarisi, evrişimli katmanların yerel örüntü çıkarımını Zamansal Füzyon Dönüştürücüsü'nün (Temporal Fusion Transformer) çok ufuklu ve içsel olarak yorumlanabilir yapısıyla birleştirmeyi hedefler \cite{Lim2021, Li2025}. SHAP analizinin bu mimariye entegrasyonu ise, küresel önem ile yerel (gözlem bazlı) açıklamaları bir araya getirerek hem doğru hem de açıklanabilir bir tahmin çerçevesi sunacaktır \cite{Stefenon2025}. Böylece bu bölümde sunulan baseline bulguları, yalnızca bir karşılaştırma zemini değil, aynı zamanda yorumlanabilir derin öğrenme hedefinin somut gerekçesi olarak iş görmektedir.

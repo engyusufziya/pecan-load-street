@@ -1,0 +1,81 @@
+% =====================================================================
+%  DIŞ KAPAK ve İÇ KAPAK  (FSMVÜ Lisans Bitirme Projesi formatı)
+%  Ana dosyaya \input{onbolumler/kapak} ile (\begin{document} hemen sonrası) eklenir.
+%  Logo: figures/fsmvu_logo.png  (dosya eklendiğinde otomatik görünür; yoksa yer tutucu)
+% =====================================================================
+
+% --------------------------- DIŞ KAPAK -------------------------------
+\begin{titlepage}
+  \centering
+  {\large\bfseries T.C.\\[2pt]
+   FATİH SULTAN MEHMET VAKIF ÜNİVERSİTESİ\par}
+  \vspace{10pt}
+  {\large\bfseries MÜHENDİSLİK FAKÜLTESİ\par}
+
+  \vspace{1.0cm}
+  \IfFileExists{figures/fsmvu_logo.png}
+    {\includegraphics[width=0.42\textwidth]{fsmvu_logo.png}}
+    {\framebox[0.42\textwidth][c]{\rule{0pt}{3.2cm}\textsf{[ FSMVÜ Logosu ]}}}
+
+  \vspace{1.2cm}
+  {\large\bfseries Konut Yükü Tahmini için Yorumlanabilir Hibrit Derin Öğrenme:\\[4pt]
+   Pecan Street Verilerini Kullanan CNN-TFT ve SHAP Tabanlı Bir Yaklaşım\par}
+
+  \vspace{1.4cm}
+  {\large\bfseries LİSANS BİTİRME PROJESİ\\[3pt]
+   (BİTİRME 1 RAPORU)\par}
+
+  \vspace{1.4cm}
+  {\large\bfseries YUSUF ZİYA DEMİREL\par}
+  \vspace{4pt}
+  {Öğrenci No: 2121241028\par}
+  \vspace{6pt}
+  {Bitirme Projesi Danışmanı: Assist.\ Prof.\ Asiye Kaymaz Özcanlı\par}
+
+  \vfill
+  {\large\bfseries ELEKTRİK-ELEKTRONİK MÜHENDİSLİĞİ BÖLÜMÜ\par}
+  \vspace{0.5cm}
+  {İstanbul, Haziran 2026\par}
+\end{titlepage}
+
+% --------------------------- İÇ KAPAK --------------------------------
+\begin{titlepage}
+  \centering
+  {\large\bfseries T.C.\\[2pt]
+   FATİH SULTAN MEHMET VAKIF ÜNİVERSİTESİ\par}
+  \vspace{10pt}
+  {\large\bfseries MÜHENDİSLİK FAKÜLTESİ\par}
+
+  \vspace{0.8cm}
+  \IfFileExists{figures/fsmvu_logo.png}
+    {\includegraphics[width=0.36\textwidth]{fsmvu_logo.png}}
+    {\framebox[0.36\textwidth][c]{\rule{0pt}{2.8cm}\textsf{[ FSMVÜ Logosu ]}}}
+
+  \vspace{0.9cm}
+  {\large\bfseries Konut Yükü Tahmini için Yorumlanabilir Hibrit Derin Öğrenme:\\[4pt]
+   Pecan Street Verilerini Kullanan CNN-TFT ve SHAP Tabanlı Bir Yaklaşım\par}
+
+  \vspace{0.9cm}
+  {\large\bfseries LİSANS BİTİRME PROJESİ\\[3pt](BİTİRME 1 RAPORU)\par}
+
+  \vspace{0.7cm}
+  {\large\bfseries YUSUF ZİYA DEMİREL\par}
+  \vspace{4pt}
+  {Öğrenci No: 2121241028\par}
+  \vspace{6pt}
+  {Bitirme Projesi Danışmanı: Assist.\ Prof.\ Asiye Kaymaz Özcanlı\par}
+
+  \vspace{1.1cm}
+  {\bfseries Jüri Üyeleri:\hfill İmza:\par}
+  \vspace{0.7cm}
+  \noindent\makebox[0.55\textwidth][l]{\dotfill}\hfill\makebox[0.30\textwidth][l]{\dotfill}\par
+  \vspace{0.7cm}
+  \noindent\makebox[0.55\textwidth][l]{\dotfill}\hfill\makebox[0.30\textwidth][l]{\dotfill}\par
+  \vspace{0.7cm}
+  \noindent\makebox[0.55\textwidth][l]{\dotfill}\hfill\makebox[0.30\textwidth][l]{\dotfill}\par
+
+  \vfill
+  {\large\bfseries ELEKTRİK-ELEKTRONİK MÜHENDİSLİĞİ BÖLÜMÜ\par}
+  \vspace{0.5cm}
+  {İstanbul, Haziran 2026\par}
+\end{titlepage}

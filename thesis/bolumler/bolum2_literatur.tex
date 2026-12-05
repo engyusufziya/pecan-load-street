@@ -1,0 +1,127 @@
+% =====================================================================
+%  BÖLÜM 2 — Literatür Taraması
+%  Ana dosyaya \input{bolumler/bolum2_literatur} ile (bolum3'ten ÖNCE) eklenir.
+%  Ek gerekli paket (main.tex preamble): \usepackage{longtable}
+% =====================================================================
+
+\chapter{Literatür Taraması}
+\label{ch:literatur}
+
+Bu bölüm, konut elektrik yükü tahmini ve yorumlanabilir derin öğrenme alanındaki mevcut çalışmaları sistematik ve eleştirel bir bakışla incelemektedir. İnceleme, yalnızca içeriği birincil kaynaklardan (makale tam metinleri) doğrulanabilen çalışmalarla sınırlı tutulmuş; doğrulanamayan hiçbir başarım değeri veya yöntem ayrıntısı aktarılmamıştır. Amaç, çalışmaları tek tek özetlemek değil, aralarındaki yöntemsel ilişkileri, ortak eğilimleri ve çözülmemiş sorunları ortaya koyarak bu tezin doldurmayı hedeflediği araştırma boşluğunu gerekçelendirmektir. Anlatı, alanın genel gelişiminden başlayarak geleneksel istatistiksel yöntemlerden makine öğrenmesine, oradan derin öğrenmeye ve nihayetinde Temporal Fusion Transformer (TFT) ile açıklanabilir yapay zekâ (Explainable AI, XAI) yaklaşımlarına uzanan mantıksal bir sıra izlemektedir.
+
+\section{Elektrik Yük Tahmininin Gelişimi ve Geleneksel İstatistiksel Yöntemler}
+\label{sec:lit-classic}
+
+Kısa dönem yük tahmini (Short-Term Load Forecasting, STLF), akıllı şebeke işletiminin ve talep tarafı yönetiminin temel bileşenidir; literatürdeki derleme çalışmaları yöntemleri genel olarak istatistiksel, makine öğrenmesi ve derin öğrenme aileleri altında sınıflandırır \cite{Biswal2024, Hachache2024}. Alanın erken döneminde, otoregresif bütünleşik hareketli ortalama (ARIMA) ve türevleri, matematiksel sağlamlıkları ve yorumlanabilir parametre yapıları nedeniyle baskın yaklaşımdı. Contreras ve arkadaşları, İspanya ve Kaliforniya elektrik piyasalarında ertesi-gün fiyat tahmini için ARIMA metodolojisini ayrıntılı biçimde uygulamış ve bu tekniğin zaman serisi analizinde geçmişte ağırlıkla yük tahmini amacıyla kullanıldığını vurgulamıştır \cite{Contreras2003}. ARIMA'nın farklı alanlardaki genel gücü, borsa fiyatı tahmininde kısa dönemli öngörü için rekabetçi sonuçlar veren çalışmalarla da desteklenmiştir \cite{Adebiyi2014}. Ancak bu yöntemlerin ortak kısıtı, doğrusallık ve durağanlık varsayımlarına dayanmalarıdır; konut yükü gibi yüksek oranda doğrusal-olmayan ve durağan-olmayan sinyallerde bu varsayımlar tahmin gücünü sınırlar.
+
+Bu kısıtlara yanıt olarak uyarlamalı (adaptive) ve karma istatistiksel yaklaşımlar geliştirilmiştir. Vázquez ve arkadaşları, Madrid bölgesindeki bir akıllı şebeke gösterim projesinde iki farklı güç şebekesi üzerinde kapsamlı bir STLF karşılaştırması yürütmüş ve yöntem başarımının büyük ölçüde uygulandığı sahanın koşullarına bağlı olduğunu göstermiştir \cite{Vazquez2017}. Konut akıllı sayaç verisinin yaygınlaşmasıyla birlikte, yöntemlerin standart bir veri kümesi üzerinde karşılaştırılması da önem kazanmış; Sousa ve Bernardo, Londra hanelerine ait yarım saatlik akıllı sayaç verisi üzerinde çeşitli yük tahmin yöntemlerini sistematik biçimde kıyaslayan bir başarım ölçütleme (benchmarking) çerçevesi sunmuştur \cite{Sousa2022}. Bu çalışmalar topluca, istatistiksel yöntemlerin yorumlanabilir ancak konut düzeyindeki karmaşık örüntüleri yakalamada yetersiz kaldığını ortaya koyarak veri-güdümlü yaklaşımlara geçişin zeminini hazırlamıştır.
+
+\section{Makine Öğrenmesi Yaklaşımları}
+\label{sec:lit-ml}
+
+Makine öğrenmesi (ML) yöntemleri, istatistiksel modellerin doğrusallık kısıtını aşarak öznitelikler ile hedef arasındaki doğrusal-olmayan ilişkileri öğrenebilme yetenekleriyle öne çıkmıştır. Córdon ve arkadaşları, hane elektrik tüketimini tahmin ve sınıflandırmak için kümeleme, sınıflandırma, regresyon ve zaman serisi tahminini tek bir yorumlanabilir hat içinde birleştiren, veriden bağımsız (data-agnostic) bir ML metodolojisi önermiş ve bu yaklaşımı Pecan Street veri kümesi üzerinde değerlendirmiştir \cite{Cordon2026}. Benzer biçimde Zoraida ve Magdalene, Pecan Street (Texas) verisi üzerinde çeşitli ML modellerini MAE, RMSE ve MAPE ölçütleriyle karşılaştırarak akıllı şebeke tüketim tahmininde model seçiminin etkisini incelemiştir \cite{Zoraida2024}. Bu iki çalışma, bu tezde de kullanılan Pecan Street verisi üzerinde ML modellerinin uygulanabilirliğini doğrulaması bakımından doğrudan ilgilidir; ancak her ikisi de açıklanabilirliği ya yüzeysel ele almakta ya da derin mimarilere yer vermemektedir.
+
+Tahmin doğruluğunu artırmak için ML modellerini ön işleme veya topluluk (ensemble) teknikleriyle birleştiren hibrit yaklaşımlar da yaygınlaşmıştır. Alsalem, üç farklı güç şebekesinden derlenen 52.417 kayıt üzerinde bulanık kümelemeyi (fuzzy clustering) Rastgele Orman, Destek Vektör Makinesi, K-En Yakın Komşu, Aşırı Gradyan Artırma (XGBoost) ve Çok Katmanlı Algılayıcı modelleriyle birleştirerek tüketim tahmin doğruluğunu artırmıştır \cite{Alsalem2025}. Bu bulgular, özellikle gradyan artırma temelli ağaç modellerinin tablolaştırılmış enerji verisindeki üstünlüğünü ortaya koyan ve bu tezin Bölüm~\ref{ch:bulgular}'teki deneysel sonuçlarıyla da uyumlu olan bir eğilimi yansıtır. Bununla birlikte, ML modellerinin ortak kısıtı, doğruluk arttıkça yorumlanabilirliğin azalması ve tahminlerin ardındaki gerekçenin operatör için opak kalmasıdır.
+
+\section{Derin Öğrenme: Evrişimli ve Tekrarlayan Ağ Tabanlı Modeller}
+\label{sec:lit-dl}
+
+Derin öğrenme (DL) modelleri, ham zaman serilerinden hiyerarşik öznitelikleri otomatik olarak çıkarabilme kapasiteleriyle enerji tahmininde standart hâline gelmiştir; Tzelepi ve arkadaşları ile Aguiar-Pérez ve Pérez-Juárez, bu yöntemlerin —özellikle Hochreiter ve Schmidhuber'in geliştirdiği Uzun-Kısa Süreli Bellek (LSTM) ağlarının~\cite{Hochreiter1997}— enerji zaman serisi tahminindeki yaygın kullanımını derleyici biçimde ortaya koymuştur \cite{Tzelepi2023, AguiarPerez2023}. Evrişimli sinir ağları (CNN), yerel örüntüleri ve ölçek-değişmez yapıları yakalamadaki güçleriyle dikkat çekerken, tek başına kullanıldıklarında uzun-erimli zamansal bağımlılıkları modellemede sınırlı kalırlar. Bu kısıt, CNN'in tekrarlayan ağlarla birleştirildiği hibrit mimarileri motive etmiştir: Phyo ve Byun, çok katmanlı algılayıcı, CNN, LSTM ve CNN-LSTM bileşenlerini bir araya getiren hibrit bir topluluk modelinin tek başına ML modellerinden daha iyi tahmin başarımı sağladığını göstermiştir \cite{Phyo2021}.
+
+Tekrarlayan ağ tarafında, dikkat (attention) mekanizmasının eklenmesi belirgin bir ilerleme sağlamıştır. Cao ve arkadaşları, konut yükü tahmininde zamansal yerel dikkat (temporal local attention) ile donatılmış bir LSTM mimarisi önererek modelin zaman serisinin kritik bölümlerine odaklanabilmesini sağlamıştır \cite{Cao2024}. CNN'in güçlü yönü yerel örüntü çıkarımı, zayıf yönü ise uzun-erimli bağımlılık modellemesidir; LSTM'in güçlü yönü ardışık bağımlılıkları yakalaması, zayıf yönü ise çok-ufuklu tahminde hata birikimi ve içsel yorumlanabilirlik eksikliğidir. Bu tamamlayıcı güçlü ve zayıf yönler, CNN'in yerel öznitelik çıkarımını dikkat-tabanlı küresel modellemeyle birleştiren melez mimarilere duyulan ihtiyacı doğrudan ortaya koymaktadır.
+
+\section{Transformer ve Temporal Fusion Transformer Tabanlı Modeller}
+\label{sec:lit-tft}
+
+Vaswani ve arkadaşlarının önerdiği Transformer mimarisi, öz-dikkat (self-attention) mekanizması sayesinde uzun-erimli bağımlılıkları tekrarlayan yapılara kıyasla daha etkin modelleyerek zaman serisi tahmininde yeni bir aşama açmıştır~\cite{Vaswani2017}. Bu mimarinin tahmine yönelik en etkili uyarlamalarından biri, Lim ve arkadaşlarının önerdiği Temporal Fusion Transformer'dır (TFT); model, statik öznitelikleri, bilinen gelecek girdilerini ve geçmiş gözlemleri birleştiren değişken seçim ağları (variable selection networks) ve çok-başlı dikkat aracılığıyla hem yüksek doğruluk hem de içsel yorumlanabilirlik sunan, çok-ufuklu bir tahmin çerçevesidir \cite{Lim2021}. TFT'nin bu yorumlanabilir yapısı, sonraki çalışmalarda farklı yük tahmini bağlamlarına uyarlanmıştır. Ji ve arkadaşları, bina güç tüketimi tahmininde sınırlı eğitim verisi sorununu aşmak için çok-görevli öğrenmeyi (multi-task learning) TFT ile birleştiren MTLTFT modelini önermiştir \cite{Ji2023}. Badhe ve arkadaşları ise TFT'yi Aquila optimizasyon algoritmasıyla birleştirerek akıllı şebekede enerji tüketimi tahmin doğruluğunu artırmayı hedeflemiştir \cite{Badhe2025}.
+
+Bu çizgideki diğer çalışmalar, dikkat-tabanlı mimarilerin yorumlanabilirlik ve çok-kaynaklı veri bütünleştirme yönlerini geliştirmiştir. Li ve Chen, meteoroloji ve elektrik fiyatı gibi çok boyutlu uzay-zamansal öznitelikleri CNN ile katmanlı biçimde çıkaran, BiLSTM ve dikkat mekanizmasıyla birleştiren yorumlanabilir bir uzay-zamansal füzyon modeli önermiş ve tek bir derin modelin "kara kutu" niteliğini azaltmayı amaçlamıştır \cite{Li2025}. Shyam, ARIMA veya LSTM gibi geleneksel yöntemlerin dalgalanmaların \emph{neden} oluştuğunu açıklayamadığını vurgulayarak, Transformer tabanlı bir tahmin modelini anomali tespiti ve açıklanabilirlikle birleştiren bir sistem sunmuştur \cite{Shyam2025}. Pang ve arkadaşları ise Mamba mimarisine dayalı, çok-kipli (multimodal) verileri işleyen ve nedensel dikkat modülüyle yorumlanabilirliği artıran Mamba-ECIS modelinin, UCI ve Pecan Street Dataport veri kümelerinde mevcut karşılaştırma modellerini yaklaşık \%3--12 oranında geçtiğini bildirmiştir \cite{Pang2026}. Bu çalışmalar topluca, Transformer/TFT ailesinin iki temel sorunu —uzun-erimli bağımlılık ve içsel yorumlanabilirlik— çözmedeki gücünü ortaya koyarken, çoğunun konut net yükü yerine bina, fiyat veya genel tüketim bağlamlarına odaklandığını da göstermektedir.
+
+\section{Açıklanabilir Yapay Zekâ ve SHAP Tabanlı Çalışmalar}
+\label{sec:lit-xai}
+
+Derin modellerin yüksek doğruluğuna karşın "kara kutu" niteliği, operatör güveni ve düzenleyici kabul açısından açıklanabilir yapay zekâya (XAI) olan ilgiyi artırmıştır. Arabzadeh ve Frank, 2020--2025 arası enerji tahmininde XAI uygulayan 50 hakemli çalışmayı PRISMA-esinli bir protokolle inceleyen sistematik derlemelerinde, açıklanabilirliğin yük tahmininde kullanıcı-merkezli, fiyat tahmininde risk-yönetimi odaklı ve yenilenebilir üretiminde fizik-bilgili paradigmalar biçiminde alana özgü farklılaştığını göstermiştir \cite{Arabzadeh2025}. Bu derleme, içsel önem ölçütlerinin (örneğin ağaç-tabanlı öznitelik önemi) yerini giderek teorik temelli, tutarlı atıf yöntemlerinin —özellikle Lundberg ve Lee'nin önerdiği Shapley toplamsal açıklamalarının (SHapley Additive exPlanations, SHAP)~\cite{Lundberg2017}— aldığını ortaya koymaktadır. Bu eğilim, bu tezin Bölüm~\ref{ch:bulgular}'te ağaç-tabanlı önem ölçütlerinin sınırlılığına ilişkin gözlemiyle de örtüşmektedir.
+
+SHAP'in pratikteki katkısı, çeşitli alanlardaki uygulamalı çalışmalarla somutlaşmıştır. Hayati ve arkadaşları, XGBoost, LSTM ve CNN modellerini birleştiren bir topluluk meta-modeli çerçevesini, boyut indirgemede PCA ve yorumlanabilirlikte SHAP ile donatarak elektrik fiyatı tahmininde hem doğruluk hem de şeffaflık sağlamıştır \cite{Hayati2026}. Wei ve arkadaşları, endüstriyel bir tesisin dört mevsime yayılan 5 dakikalık verisi üzerinde, Serçe Arama Algoritması ile optimize edilmiş Bi-LSTM ağını SHAP ile birleştiren yorumlanabilir bir klima yükü tahmin çerçevesi önermiş; dikkat çekici biçimde, 17 boyutlu fizik-bilgili bir öznitelik vektörü kurarken veri sızıntısını önlemek için katı kronolojik bölme uygulamıştır \cite{Wei2026}. Bu sızıntı-bilinçli tasarım, bu tezin Bölüm~\ref{ch:metodoloji}'te benimsediği kronolojik bölme ve sızıntı kontrolü yaklaşımıyla doğrudan aynı doğrultudadır. Seraj ve arkadaşları ise konut binalarının enerji performansı değerlendirmesinde veri-güdümlü ML modellerinin yüksek doğruluk sunmasına rağmen sınırlı yorumlanabilirliklerinin karar verme ve iyileştirme planlamasını olumsuz etkilediğini vurgulayarak, yorumlanabilirliğin konut bağlamındaki kritik önemini ortaya koymuştur \cite{Seraj2026}.
+
+Bu tezin önerdiği yaklaşımın en doğrudan öncülü, Stefenon ve arkadaşlarının CNN-TFT mimarisidir. Bu çalışma, CNN'in yerel örüntü çıkarımını TFT'nin uzun-erimli bağımlılık modellemesiyle birleştiren hibrit bir mimari önermekte ve modeli hem SHAP hem de çok-başlı dikkat ağırlıkları aracılığıyla açıklamaktadır \cite{Stefenon2025}. Ne var ki bu mimari, bir hidroelektrik doğal akış zaman serisi üzerinde değerlendirilmiştir; konut elektrik yükü veya prosumer (üreten-tüketen) dinamikleri içeren bir veri kümesi üzerinde sınanmamıştır. Benzer biçimde, ayrıştırma-tabanlı hibrit yaklaşımlar da farklı alanlarda incelenmiştir: Muniz ve arkadaşları, mevsimsel-trend ayrıştırmayı (STL) hiyerarşik interpolasyon ağı NHITS ile birleştiren ve çoklu-ajan hiperparametre optimizasyonuyla geliştirilen bir hibrit çerçeveyi hidroelektrik akış tahmininde uygulamıştır \cite{Muniz2026}. Bu çalışmalar, CNN-TFT ve SHAP bileşenlerinin tek tek olgunlaştığını, ancak konut net yükü tahmini bağlamında bir araya getirilmediğini göstermektedir.
+
+\section{Pecan Street Veri Seti ile Yürütülen Çalışmalar}
+\label{sec:lit-pecan}
+
+Bu tezde kullanılan Pecan Street verisi, literatürde çeşitli yöntemlerle değerlendirilmiştir; ancak bu çalışmalar incelendiğinde belirgin bir yöntemsel örüntü ortaya çıkar. Song ve arkadaşları, Pecan Street topluluğunun geçmiş verisini ve ilgili hava bilgisini kullanarak çok-faktörlü bir geri-yayılım sinir ağıyla (BPNN) tüketim tahmini yapmıştır \cite{Song2019}. Gajowniczek ve Ząbkowski, Pecan Street (WikiEnergy) ve AMPds veri kümelerinde bireysel hane düzeyinde tahmini, aktivite örüntülerine dayalı özniteliklerle zenginleştirerek geliştirmiştir \cite{Gajowniczek2017}. Fernández ve arkadaşları, aralarında Pecan Street'in de bulunduğu birden çok veri kümesi üzerinde, mahremiyeti koruyan federe öğrenmeyle konut kısa dönem yük tahminini ele almıştır \cite{Fernandez2022}. Daha güncel çalışmalarda Faruque ve arkadaşları, Pecan Street'teki bir mikroşebekeden çıkarılan yüksek çözünürlüklü veriyle (PV, rüzgâr ve yük) TCNN-TLS hibrit çerçevesini önermiş \cite{Faruque2025}; Pang ve arkadaşları ise Pecan Street Dataport verisini Mamba tabanlı modelleriyle değerlendirmiştir \cite{Pang2026}. Córdon ve Zoraida'nın ML tabanlı çalışmaları da aynı veriyi kullanmaktadır \cite{Cordon2026, Zoraida2024}.
+
+Bu çalışmaların ortak özelliği, Pecan Street verisini BPNN, LSTM, klasik ML, Mamba veya TCNN gibi mimarilerle değerlendirmeleri; buna karşılık hiçbirinin CNN-TFT hibrit mimarisini SHAP tabanlı açıklanabilirlikle birleştirmemesidir. Ayrıca konut tahmininin kendine özgü zorluğu, toplulaştırma düzeyiyle yakından ilişkilidir: Peñaloza ve arkadaşları, hane sayısı azaldıkça talep eğrisinin daha oynak ve tahmininin daha zor hâle geldiğini, MAPE değerinin analiz edilen tüketici sayısına bağlı olarak geniş bir aralıkta (yaklaşık \%1--45) değiştiğini göstermiştir \cite{Penaloza2022}. Durlik ve arkadaşları ise müdahalesiz yük izleme (NILM) ve kullanıcı aktivitesi tespiti yoluyla davranış-temelli enerji yönetimini derleyerek hane düzeyindeki davranışsal değişkenliğin önemini vurgulamıştır \cite{Durlik2026}. Bu zorluklar ve talep tarafı yönetiminin işletme maliyetini düşürmedeki rolü \cite{Ullah2023}, konut düzeyinde hem doğru hem de açıklanabilir tahmin yöntemlerine olan ihtiyacı pekiştirmektedir.
+
+\section{Araştırma Boşluğu ve Tezin Konumu}
+\label{sec:lit-gap}
+
+İncelenen literatür, dört temel bulguya işaret etmektedir. Birincisi, yöntemler istatistiksel modellerden ML'ye ve derin öğrenmeye doğru evrilmiş; bu süreçte doğruluk artarken yorumlanabilirlik azalmıştır \cite{Biswal2024, Tzelepi2023}. İkincisi, TFT ve dikkat-tabanlı mimariler hem uzun-erimli bağımlılık hem de içsel yorumlanabilirlik sorunlarına güçlü yanıtlar üretmiştir; ancak bu çalışmalar ağırlıkla bina, fiyat veya genel tüketim bağlamlarına odaklanmaktadır \cite{Lim2021, Ji2023, Badhe2025}. Üçüncüsü, SHAP, post-hoc ve tutarlı bir açıklama aracı olarak çeşitli alanlarda olgunlaşmıştır \cite{Arabzadeh2025, Hayati2026, Wei2026}. Dördüncüsü, CNN-TFT mimarisini SHAP ile birleştiren öncü çalışma mevcut olmakla birlikte, bu mimari konut yükü yerine hidroelektrik akış verisinde sınanmıştır \cite{Stefenon2025}.
+
+Bu bulguların kesişiminde net bir araştırma boşluğu belirir. Pecan Street verisi üzerinde yürütülen çalışmalar BPNN, LSTM, klasik ML veya farklı derin mimariler kullanmış \cite{Song2019, Gajowniczek2017, Fernandez2022, Faruque2025, Pang2026, Cordon2026, Zoraida2024}; CNN-TFT artı SHAP birleşimini ise hiçbiri ele almamıştır. Diğer yandan, CNN-TFT artı SHAP birleşimi yalnızca konut-dışı (hidroelektrik) bir alanda doğrulanmıştır \cite{Stefenon2025}. Dolayısıyla, evrişimli yerel öznitelik çıkarımını TFT'nin yorumlanabilir çok-ufuklu yapısıyla birleştiren ve SHAP ile hem küresel hem yerel açıklama sunan bir çerçevenin, prosumer dinamikleri ve negatif (güneş enjeksiyonu) değerler içeren konut net yükü tahminine —Pecan Street verisi özelinde— uygulanması açık bir boşluk olarak durmaktadır.
+
+Bu tez, söz konusu boşluğu doldurmayı hedefleyen iki dönemlik bir çalışmanın ilk fazını oluşturur. Bu raporda sunulan başlangıç testleri (Bölüm~\ref{ch:metodoloji} ve Bölüm~\ref{ch:bulgular}), gradyan artırma modellerinin Pecan Street net yükü tahmininde güçlü bir referans çizgisi oluşturduğunu, ancak yalnızca küresel ve post-hoc öznitelik önemi sunabildiğini ortaya koymuştur. İkinci fazda önerilen CNN-TFT artı SHAP yaklaşımı, bu sınırlılığı aşmayı; literatürde ayrı ayrı olgunlaşan üç bileşeni (CNN'in yerel örüntü çıkarımı, TFT'nin yorumlanabilir çok-ufuklu modellemesi ve SHAP'in tutarlı atıfı) konut net yükü bağlamında ilk kez bütünleşik biçimde değerlendirmeyi amaçlamaktadır. Bu konumlandırma, hem yüksek doğruluk hem de operatör güvenini destekleyen açıklanabilirlik gereksinimini aynı çerçevede karşılama hedefiyle bilimsel olarak gerekçelendirilmektedir.
+
+İncelenen çalışmaların yöntemsel özellikleri, başlıca bulguları, sınırlamaları ve bu tezle ilişkileri Tablo~\ref{tab:litmatrix}'te özetlenmiştir.
+
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}%
+  >{\raggedright\arraybackslash}p{2.1cm}%
+  >{\raggedright\arraybackslash}p{2.3cm}%
+  >{\raggedright\arraybackslash}p{2.6cm}%
+  >{\raggedright\arraybackslash}p{3.2cm}%
+  >{\raggedright\arraybackslash}p{3.0cm}@{}}
+  \caption{Literatür matrisi: incelenen çalışmaların veri/alan, yöntem, temel katkı ve sınırlamalar açısından karşılaştırması.}
+  \label{tab:litmatrix}\\
+  \toprule
+  \textbf{Çalışma} & \textbf{Veri / Alan} & \textbf{Yöntem} & \textbf{Temel katkı} & \textbf{Sınırlama / tezle ilişki} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{5}{c}{\tablename~\thetable{} -- devam}\\
+  \toprule
+  \textbf{Çalışma} & \textbf{Veri / Alan} & \textbf{Yöntem} & \textbf{Temel katkı} & \textbf{Sınırlama / tezle ilişki} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \bottomrule
+  \endlastfoot
+
+  Contreras \cite{Contreras2003}, 2003 & İspanya/Kaliforniya fiyat piyasası & ARIMA & Ertesi-gün fiyat tahmininde matematiksel sağlamlık & Doğrusal/durağan varsayım; klasik baseline temeli \\
+  Adebiyi \cite{Adebiyi2014}, 2014 & NYSE/NSE borsa & ARIMA & Kısa dönemde rekabetçi tahmin & Finans odaklı, doğrusal; naif baseline analojisi \\
+  Vázquez \cite{Vazquez2017}, 2017 & Madrid akıllı şebeke pilotu & Uyarlamalı STLF & Yöntem başarımı sahaya bağlı & Tek bölge; klasik yöntemler \\
+  Sousa \cite{Sousa2022}, 2022 & Londra hane (71 hane) & Çok-yöntemli benchmark & Konut akıllı sayaç kıyaslama çerçevesi & Tek veri kümesi; benchmark metodolojisi referansı \\
+  Biswal \cite{Biswal2024}, 2024 & Derleme & ML/DL taksonomisi & Akıllı şebeke yük tahmini haritası & Ampirik deney yok \\
+  Hachache \cite{Hachache2024}, 2024 & Derleme (ülkeler-arası) & İstatistiksel/ML/DL STLF & Karşılaştırmalı yöntem değerlendirmesi & Ampirik deney yok \\
+  Córdon \cite{Cordon2026}, 2026 & Pecan Street & ML hattı (kümeleme/regresyon) & Yorumlanabilir, veri-agnostik hane hattı & Derin mimari yok; aynı veri kümesi \\
+  Zoraida \cite{Zoraida2024}, 2024 & Pecan Street, Texas & ML modelleri & MAE/RMSE/MAPE ile model kıyası & Açıklanabilirlik yok; aynı veri kümesi \\
+  Alsalem \cite{Alsalem2025}, 2025 & 3 güç şebekesi & Bulanık kümeleme + ML & Kümeleme ile doğruluk artışı & SHAP/derin mimari yok \\
+  Phyo \cite{Phyo2021}, 2021 & Enerji zaman serisi & Hibrit MLP + CNN + LSTM & Hibrit DL $>$ tek ML & Yorumlanabilirlik yok; CNN-LSTM öncülü \\
+  Cao \cite{Cao2024}, 2024 & Konut yükü & LSTM + zamansal yerel dikkat & Dikkatle konut yük tahmini & SHAP/TFT yok \\
+  Aguiar-Pérez \cite{AguiarPerez2023}, 2023 & Derleme & DL talep tahmini & DL panoraması & Ampirik deney yok \\
+  Tzelepi \cite{Tzelepi2023}, 2023 & Enerji zaman serisi derlemesi & DL yöntemleri & Enerjide DL içgörüsü & Ampirik deney yok \\
+  Lim \cite{Lim2021}, 2021 & Çok-alanlı & TFT (VSN + dikkat) & Yorumlanabilir çok-ufuklu tahmin & Konut/enerji-özel değil; temel mimari \\
+  Ji \cite{Ji2023}, 2023 & Bina güç tüketimi & Çok-görevli + TFT & Sınırlı veriyle TFT doğruluğu & Bina (konut değil); SHAP yok \\
+  Badhe \cite{Badhe2025}, 2025 & Akıllı şebeke & TFT + Aquila optimizer & Optimizasyonla TFT doğruluğu & SHAP yok \\
+  Shyam \cite{Shyam2025}, 2025 & Elektrik yükü & Transformer + anomali + açıklama & Tahmin + anomali + açıklanabilirlik & Sınırlı doğrulama \\
+  Li \cite{Li2025}, 2025 & Yük (yenilenebilir) & CNN + BiLSTM + dikkat & Yorumlanabilir uzay-zamansal füzyon & TFT/SHAP değil \\
+  Pang \cite{Pang2026}, 2026 & UCI + Pecan Street & Mamba-ECIS (multimodal) & \%3--12 iyileşme; yorumlanabilirlik & CNN-TFT değil; aynı veri kümesi \\
+  Arabzadeh \cite{Arabzadeh2025}, 2025 & Derleme (XAI enerji) & PRISMA, dört-faktör çerçeve & XAI'nın alan-özgül paradigmaları & Ampirik deney yok; XAI çerçevesi \\
+  Hayati \cite{Hayati2026}, 2026 & Elektrik fiyatı & Ensemble + SHAP + PCA & SHAP ile yorumlanabilir fiyat tahmini & Fiyat (yük değil) \\
+  Wei \cite{Wei2026}, 2026 & Endüstriyel klima yükü (5-dk) & SSA-Bi-LSTM + SHAP & Yorumlanabilir + sızıntı-bilinçli & Bina/klima; TFT yok; sızıntı yaklaşımı örtüşür \\
+  Seraj \cite{Seraj2026}, 2026 & Konut bina enerji performansı & Yorumlanabilir ML & ML yorumlanabilirlik kısıtı vurgusu & Tahmin değil performans değerlendirme \\
+  Stefenon \cite{Stefenon2025}, 2025 & Hidroelektrik akış & CNN-TFT + SHAP + dikkat ağırlıkları & Yöntemin doğrudan öncülü & Konut/Pecan Street değil $\Rightarrow$ boşluk \\
+  Muniz \cite{Muniz2026}, 2026 & Hidroelektrik akış & STL + NHITS + HPO & Ayrıştırma-tabanlı hibrit & Konut değil; SHAP yok \\
+  Faruque \cite{Faruque2025}, 2025 & Pecan Street mikroşebeke & TCNN-TLS & Belirsizlik azaltma & SHAP/TFT yok; aynı veri kaynağı \\
+  Song \cite{Song2019}, 2019 & Pecan Street + hava & Çok-faktörlü BPNN & Çok-faktör tüketim tahmini & Sığ NN; açıklanabilirlik yok \\
+  Gajowniczek \cite{Gajowniczek2017}, 2017 & Pecan Street + AMPds & Aktivite-örüntü tabanlı & Bireysel hane doğruluk artışı & Klasik; derin değil \\
+  Fernández \cite{Fernandez2022}, 2022 & Çoklu (Pecan Street dahil) & Federe öğrenme & Mahremiyet-korumalı konut STLF & Federe odak; aynı veri kaynağı \\
+  Peñaloza \cite{Penaloza2022}, 2022 & Konut (toplulaştırma) & Karşılaştırmalı analiz & Toplulaştırma$\uparrow$ $\Rightarrow$ MAPE$\downarrow$ & Yöntem değil seviye analizi \\
+  Durlik \cite{Durlik2026}, 2026 & Derleme (NILM) & AI/ML aktivite tespiti & Davranış-temelli enerji yönetimi & Ampirik deney yok \\
+  Ullah \cite{Ullah2023}, 2023 & Mikroşebeke & DSM + ABC algoritması & DSM ile maliyet azaltma & Tahmin değil optimizasyon; motivasyon bağlamı \\
+\end{longtable}
+}
+
+Bu literatür sentezi, sonraki bölümlerin zeminini oluşturmaktadır. Bölüm~\ref{ch:veriseti}, boşluğun merkezindeki Pecan Street veri kümesini ayrıntılı biçimde tanıtmakta; Bölüm~\ref{ch:onisleme} ve Bölüm~\ref{ch:metodoloji}, literatürde vurgulanan sızıntı-bilinçli tasarım ve titiz değerlendirme ilkelerini hayata geçirmekte; Bölüm~\ref{ch:bulgular} ise baseline modellerin bu boşluğun yalnızca doğruluk yönünü kapatabildiğini, açıklanabilirlik yönünün ise önerilen CNN-TFT artı SHAP yaklaşımını gerektirdiğini göstermektedir.

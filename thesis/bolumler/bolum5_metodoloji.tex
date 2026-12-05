@@ -1,0 +1,85 @@
+% =====================================================================
+%  BÖLÜM 5 — Metodoloji ve Başlangıç Testleri
+%  \input{bolumler/bolum5_metodoloji}
+% =====================================================================
+
+\chapter{Metodoloji ve Başlangıç Testleri}
+\label{ch:metodoloji}
+
+Bu bölüm, Bölüm~\ref{ch:onisleme}'te hazırlanan öznitelik kümesi üzerinde yürütülen deneysel çerçeveyi sunar. Amaç, gelecekte geliştirilecek hibrit derin öğrenme mimarisinin (CNN-TFT) başarımının ölçüleceği güvenilir bir referans çizgisi (baseline) oluşturmaktır. Bu doğrultuda, basit istatistiksel baseline'lardan doğrusal modellere ve son teknoloji gradyan artırma yöntemlerine uzanan bir model yelpazesi tutarlı bir protokol altında karşılaştırılmıştır. Bölüm iki başlıkta düzenlenmiştir: test edilen algoritmalar ve deney protokolü (\ref{sec:algoritmalar}) ile başarım değerlendirme metrikleri (\ref{sec:metrikler}).
+
+\section{Deney Protokolü ve Test Edilen Algoritmalar}
+\label{sec:algoritmalar}
+
+\subsection{Veri Bölme ve Yeniden Üretilebilirlik}
+
+Zaman serisi tahmininde modelin gelecekteki verilerle değerlendirilmesi zorunludur; rastgele bölme, geçmiş ve gelecek gözlemlerin karışmasına ve aşırı iyimser sonuçlara yol açar. Bu nedenle 2018 yılı paneli kronolojik olarak üçe ayrılmıştır: eğitim kümesi yılın ilk sekiz ayını, doğrulama kümesi sonbaharın başını ve test kümesi yılın son iki buçuk ayını kapsar (Tablo~\ref{tab:split}). Yirmi beş hanenin tamamı aynı tarihlerde kesilerek küresel bir zaman çizelgesi uygulanmış, böylece haneler arası bilgi karışımı önlenmiştir. Tüm rastgelelik kaynakları (Python, NumPy ve model çekirdekleri) 42 tohum değeriyle sabitlenerek deneylerin yeniden üretilebilirliği güvence altına alınmıştır.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kronolojik veri bölme stratejisi (15 dakikalık panel, 2018).}
+  \label{tab:split}
+  \begin{tabular}{llcr}
+    \toprule
+    \textbf{Küme} & \textbf{Tarih aralığı} & \textbf{Oran} & \textbf{Satır sayısı} \\
+    \midrule
+    Eğitim (train)      & 01 Oca -- 31 Ağu 2018 & $\sim$\%70 & 554.424 \\
+    Doğrulama (val)     & 01 Eyl -- 15 Eki 2018 & $\sim$\%12 & 107.800 \\
+    Test                & 16 Eki -- 31 Ara 2018 & $\sim$\%18 & 184.509 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Sızıntı Kontrolü: İki Öznitelik Senaryosu}
+
+Net yükün eşitlik~\eqref{eq:netload}'teki tanımı, anlık \texttt{grid} ve \texttt{solar} ölçümlerinin hedefle neredeyse birebir ilişkili olduğu anlamına gelir; bu değişkenlerin öznitelik olarak kullanılması, gerçek tahmin yerine hedefin yeniden inşasına dönüşür. Bu riski bilinçli biçimde nicelemek için iki öznitelik senaryosu tanımlanmıştır. Birincil senaryo olan \emph{Senaryo~B} (sıkı küme), anlık şebeke ve güneş ölçümlerini dışlayarak yalnızca gecikme, takvim, hava ve cihaz türevi özniteliklerle (43 öznitelik) çalışır ve gerçekçi bir tahmin görevini temsil eder. Referans amaçlı \emph{Senaryo~A} (geniş küme) ise anlık \texttt{grid}, \texttt{grid\_1m\_mean} ve \texttt{solar} değerlerini ekler. İki senaryonun yan yana raporlanması, sızıntının başarım üzerindeki büyüklüğünü saydam biçimde ortaya koyar; bu metodolojik titizlik, akıllı sayaç tabanlı tahmin çalışmalarında giderek daha fazla önerilmektedir \cite{Sousa2022, Penaloza2022}.
+
+\subsection{Model Yelpazesi}
+
+Karşılaştırma, artan karmaşıklık sırasıyla beş model ailesini kapsar. İlk grup, herhangi bir öğrenilmiş modelin aşması beklenen naif baseline'lardır: kalıcılık (persistence) modeli bir önceki değeri tahmin olarak kullanır ($\hat{y}(t)=y(t-1)$), mevsimsel naif model ise bir hafta önceki aynı zaman dilimini ($\hat{y}(t)=y(t-672)$) kullanarak haftalık mevsimselliği yakalayan en zorlu basit rakibi oluşturur. Bu naif baseline'lar, klasik istatistiksel yöntemlerin (ARIMA ve türevleri) güçlü otoregresif çekirdeğini temsil eder; ARIMA yaklaşımının enerji fiyatı ve genel zaman serisi tahminindeki köklü başarımı literatürde iyi belgelenmiştir \cite{Contreras2003, Adebiyi2014}.
+
+İkinci grup, düzenlileştirilmiş doğrusal modellerden (Ridge ve Elastic Net regresyonu) oluşur; bunlar öznitelikler ile hedef arasındaki doğrusal ilişkinin gücünü ölçen yorumlanabilir bir taban sağlar. Üçüncü ve belirleyici grup, ağaç tabanlı topluluk (ensemble) yöntemleridir: Breiman'ın önerdiği Rastgele Orman (Random Forest)~\cite{Breiman2001} ile gradyan artırma ailesinin üç uygulaması olan LightGBM, Chen ve Guestrin'in XGBoost'u~\cite{Chen2016} ve Prokhorenkova ve arkadaşlarının kategorik öznitelikleri doğal olarak işleyen CatBoost'u~\cite{Prokhorenkova2018}. Bu yöntemler, konut yükündeki doğrusal olmayan etkileşimleri ve eşik davranışlarını (örneğin sıcaklık aşıldığında klimanın devreye girmesi) modelleme kapasiteleri nedeniyle yük tahmini yazınında öne çıkmaktadır \cite{Cordon2026, Zoraida2024, Phyo2021}. Modellerin hiperparametreleri Tablo~\ref{tab:hiperparam}'de özetlenmiştir; gradyan artırma modellerinde aşırı uyumu önlemek için doğrulama kümesi üzerinde erken durdurma (early stopping, 50 tur) uygulanmış, doğrusal modellerde ise düzenlileştirme katsayısı zaman serisine duyarlı çapraz doğrulama (TimeSeriesSplit, 5 katman) ile seçilmiştir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test edilen modeller ve temel hiperparametreler (Senaryo~B).}
+  \label{tab:hiperparam}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Model} & \textbf{Tip} & \textbf{Temel hiperparametreler} \\
+    \midrule
+    Persistence        & Naif baseline   & $\hat{y}(t)=y(t-1)$ \\
+    Seasonal Naive     & Naif baseline   & $\hat{y}(t)=y(t-672)$ (7 gün) \\
+    Ridge              & Doğrusal        & $\alpha$ TimeSeriesSplit ile seçildi \\
+    Elastic Net        & Doğrusal        & $\alpha$, $\ell_1$ oranı CV ile seçildi \\
+    Random Forest      & Ağaç topluluğu  & 200 ağaç, derinlik 20, yaprak $\geq$50 \\
+    LightGBM           & Gradyan artırma & lr 0{,}05, 63 yaprak, $\lambda_2{=}1$ \\
+    XGBoost            & Gradyan artırma & derinlik 8, $\eta$ 0{,}05, altörnek 0{,}8 \\
+    CatBoost           & Gradyan artırma & native kategorik, erken durdurma \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Deney hattının tamamı, ham veriden öznitelik üretimine, model eğitiminden değerlendirmeye uzanan yeniden üretilebilir bir akış olarak düzenlenmiş ve paylaşılan bir kütüphane kodu ile betikler aracılığıyla otomatikleştirilmiştir.
+
+\section{Başarım Değerlendirme Metrikleri}
+\label{sec:metrikler}
+
+Tahmin başarımı, birbirini tamamlayan ölçütlerle değerlendirilmiştir; tek bir metriğe dayanmak, özellikle işaretli ve çarpık dağılımlı net yük verisinde yanıltıcı olabilir. Temel hata ölçütleri, ortalama mutlak hata (MAE) ve karekök ortalama kare hata (RMSE) olarak tanımlanmıştır:
+\begin{equation}
+  \text{MAE} = \frac{1}{n}\sum_{i=1}^{n}\bigl|y_i-\hat{y}_i\bigr|,
+  \qquad
+  \text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\bigl(y_i-\hat{y}_i\bigr)^2}.
+  \label{eq:mae_rmse}
+\end{equation}
+RMSE büyük hataları kareleri nedeniyle daha ağır cezalandırdığından pik tahmin başarısına duyarlıdır; MAE ise tüm hatalara eşit ağırlık vererek tipik hata büyüklüğünü temsil eder. Her iki ölçüt de hedefle aynı birimde (\si{\kilo\watt}) olduğundan doğrudan yorumlanabilir.
+
+Yüzde tabanlı metriklerin bu problemdeki kullanımı özel dikkat gerektirir. Klasik ortalama mutlak yüzde hata (MAPE), payda olarak gerçek değeri kullandığından, net yükün sıfıra yakın veya negatif olduğu çok sayıda gözlemde tanımsız ya da patlayan değerler üretir. Bu sakıncayı gidermek için iki düzeltme benimsenmiştir. Birincisi, yalnızca anlamlı büyüklükteki gözlemler ($|y_i|>0{,}1$~\si{\kilo\watt}) üzerinden hesaplanan filtrelenmiş MAPE; ikincisi, payda olarak gerçek ve tahmin değerlerinin ortalamasını kullanan simetrik MAPE (sMAPE):
+\begin{equation}
+  \text{sMAPE} = \frac{100}{n}\sum_{i=1}^{n}
+  \frac{\bigl|y_i-\hat{y}_i\bigr|}{\bigl(|y_i|+|\hat{y}_i|\bigr)/2}.
+  \label{eq:smape}
+\end{equation}
+sMAPE, hem aşırı değerlere karşı daha kararlıdır hem de tahmin ile gerçek arasında simetrik davranarak yön yanlılığını azaltır.
+
+Belirleyicilik katsayısı ($R^2$) tamamlayıcı bir ölçüt olarak raporlanmış, ancak yorumunda ihtiyatlı davranılmıştır. Net yük güçlü bir otoregresif yapıya sahip olduğundan ve \texttt{lag\_1} gibi öznitelikler hedefle yüksek korelasyon taşıdığından, $R^2$ değeri yapısal olarak yüksek görünme eğilimindedir; bu nedenle modeller arası gerçek ayrımı RMSE ve MAE üzerinden yapılmıştır. Ayrıca, tüm öğrenilmiş modellerin başarısı mutlak değerlerle değil, naif kalıcılık baseline'ına göre sağladıkları göreli iyileşme (beceri puanı) üzerinden değerlendirilmiştir; bu yaklaşım, bir modelin yalnızca "önceki değeri tekrarlama" sezgisini ne ölçüde aştığını gösterir ve farklı veri kümeleri arasında daha anlamlı bir karşılaştırma sağlar \cite{Sousa2022, Hachache2024}. Bir sonraki bölüm, bu protokol altında elde edilen deneysel bulguları sunmakta ve öznitelik önem derecelerini tartışmaktadır.

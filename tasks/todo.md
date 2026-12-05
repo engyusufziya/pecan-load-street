@@ -107,6 +107,18 @@ Sayı değiştiren gerçek hata → düzelt, değerlendirmeyi yeniden koş (yeni
 - [ ] R3 XAI + segment  ‖  R4 Kayıt ↔ kod ↔ tablo (paralel)
 - [ ] Tez taslakları hazır olunca: R5 metin ↔ tablo sayı/iddia tutarlılığı
 
+## 5–12 Ara — Bitirme 2 raporu (`thesis/`, LaTeX)
+
+Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) → `thesis/`; bilimsel yapı + kılavuz adları (1.1 Tezin Amacı, 1.2 Literatür Özeti, son bölüm Sonuç ve Öneriler); kapak "(BİTİRME 2 RAPORU)", Aralık 2026; önsöz iki dönemi kapsar; yeni bölümler önce. Atıflar `Bitirme_Kaynakca/` PDF'lerinden doğrulanır. Derleme: `latexmk -pdf -cd -outdir=build thesis/main.tex`. Her bölüm = 1 commit + push. ≈ 20 sa.
+
+- [x] 0 İskelet: B1 kaynağı → `thesis/`, şekiller `../reports/figures/`, `.gitignore` (5 Ara)
+- [ ] B7 CNN-TFT mimarisi + eğitim (YENİ, 2,5 sa): ADR-004/013/014, SMOKE-000/001, DL-001; TikZ şema; 🔔 epoch 4/5 notu
+- [ ] B8 Değerlendirme (YENİ, 3 sa): EVAL-001…008, DM/Holm, segment, hane, kuyruk; çıta h=1 0,5051 / 0,5174; 🔔 val 1,03 kıyaslanamaz; ana rakip h=1 testten sonra seçildi
+- [ ] B9 Açıklanabilirlik (YENİ, 3 sa): XAI-001…006, sadakat (tek permütasyon), yerel SHAP işaretli hata, AS-2
+- [ ] B10 Sonuç ve Öneriler (YENİ, 1,5 sa): AS yanıtları, sınırlılıklar (R7-R2/R3/R4/R6, R4-R9, R3-R2), gelecek çalışma + h=96 artifact K2 düzeltmesi; eski B7 Gantt çıkar
+- [ ] B1 düzeltmeleri (5 sa): B4 Eş. 4.1 + erratum + boşluk doldurma cümlesi + B_tight tablosu · B6 BASE-012…024, 0,361 notu, §6.2 · B3 negatif oran · B5 ADR-009/013 · B1–B2 1.1/1.2 + DM/HLN
+- [ ] Kapanış (2,5 sa): kapak + önsöz + kısaltmalar · ÖZET/SUMMARY · EK A `src/`+`scripts/` tam kod, EK B `tests/` listesi · `.bib` birleştirme ([25] eksik iki yazar)
+
 ## Teslim sonrası (6 Ara+)
 
 - [ ] **6–11 Ara — FastAPI + UI** (sunumda çalışan sistem; ADR-012 notu 22 Kas akşam). Başlama koşulu: tez 5 Ara'da bitmiş. Gecikmede yedek: `best.pt` demo betiği. Paket kurulumu onayla

@@ -1,0 +1,92 @@
+% =====================================================================
+%  ANA DOSYA — FSMVÜ Lisans Bitirme Projesi formatı
+%  Derleyici: pdfLaTeX | Kaynakça: bibtex + IEEEtran (biber DEĞİL)
+%  Derleme sırası: pdflatex -> bibtex -> pdflatex -> pdflatex
+%
+%  BİÇİM (FSMVÜ kılavuzu): Times New Roman 12pt, 1,5 satır aralığı,
+%  kenar boşlukları sol 4 cm / sağ-üst-alt 2,5 cm, iki yana yaslı.
+%  NOT: Sandbox'ta 'newtx' yoktu; Times için 'mathptmx' kullanıldı.
+%       PRISM/Overleaf'te daha iyi Times için mathptmx yerine
+%       \usepackage{newtxtext,newtxmath} kullanabilirsiniz.
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[shorthands=off,turkish]{babel}
+\shorthandoff{=!:}
+
+% ---- FSMVÜ BİÇİM ----
+\usepackage[a4paper,left=4cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{mathptmx}                 % Times New Roman ailesi (metin + matematik)
+\usepackage{setspace}
+\onehalfspacing                       % 1,5 satır aralığı (gövde)
+
+% ---- İÇERİK PAKETLERİ ----
+\usepackage{graphicx}
+\graphicspath{{../reports/figures/}}  % tek kaynak: repo şekilleri (ADR-011 yeniden koşusu)
+\usepackage{array}               % >{\raggedright..}p{} sütun tipleri (Bölüm 2 matrisi)
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{microtype}           % satır sonu taşmalarını azaltır (font expansion/protrusion)
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{pgfgantt}
+\usepackage{float}
+\usepackage{cite}
+
+% ---- BAŞLIK AYRACI: "Şekil 1.1 : açıklama" ----
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{fsmsep}{ : }
+\captionsetup{labelsep=fsmsep}
+
+% ---- SAYFA NUMARALARI / ÜST-ALT BİLGİ ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- TÜRKÇE BAŞLIKLAR (kılavuz büyük harf) ----
+\renewcommand{\contentsname}{İÇİNDEKİLER}
+\renewcommand{\listtablename}{TABLO LİSTESİ}
+\renewcommand{\listfigurename}{ŞEKİL LİSTESİ}
+\renewcommand{\bibname}{KAYNAKLAR}
+
+\usepackage[hidelinks]{hyperref}      % en son yüklenir
+
+\begin{document}
+
+% ===================== KAPAKLAR (numarasız) =====================
+\input{onbolumler/kapak}
+
+% ===================== ÖN BÖLÜMLER (roma rakamı) =====================
+\pagenumbering{roman}
+\input{onbolumler/onsoz}
+\tableofcontents
+\input{onbolumler/kisaltmalar}
+\addcontentsline{toc}{chapter}{TABLO LİSTESİ}
+\listoftables
+\addcontentsline{toc}{chapter}{ŞEKİL LİSTESİ}
+\listoffigures
+\input{onbolumler/ozet}
+
+% ===================== GÖVDE (arap rakamı) =====================
+\clearpage
+\pagenumbering{arabic}
+\input{bolumler/bolum1_giris}
+\input{bolumler/bolum2_literatur}
+\input{bolumler/bolum3_veriseti}
+\input{bolumler/bolum4_onisleme}
+\input{bolumler/bolum5_metodoloji}
+\input{bolumler/bolum6_bulgular}
+\input{bolumler/bolum7_gelecek}
+
+% ===================== KAYNAKÇA (IEEE) =====================
+\bibliographystyle{IEEEtran}
+\bibliography{Ref/references}
+
+\end{document}

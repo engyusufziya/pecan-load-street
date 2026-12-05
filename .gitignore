@@ -58,3 +58,6 @@ graphify-out/cache/
 
 # Obsidian vault UI durumu (kullanıcıya özgü; sahte diff üretir — P2 bulgusu 2026-07-05)
 second_brain/second_brain/.obsidian/
+
+# Tez kaynakçası PDF arşivi (telifli makaleler; yalnız yerel)
+Bitirme_Kaynakca/

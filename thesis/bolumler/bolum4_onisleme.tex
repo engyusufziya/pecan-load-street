@@ -1,0 +1,99 @@
+% =====================================================================
+%  BÖLÜM 4 — Veri Ön İşleme ve Öznitelik Mühendisliği
+%  Ana dosyaya \input{bolumler/bolum4_onisleme} ile eklenir.
+%  Gerekli paketler (main.tex preamble): graphicx, booktabs, amsmath,
+%  siunitx, babel[turkish]. \graphicspath{{figures/}}
+% =====================================================================
+
+\chapter{Veri Ön İşleme ve Öznitelik Mühendisliği}
+\label{ch:onisleme}
+
+Ham ölçüm verisinin doğrudan bir öğrenme algoritmasına verilmesi, konut yükü tahmini gibi yüksek değişkenlikli problemlerde nadiren tatmin edici sonuç üretir. Akıllı sayaç verileriyle yürütülen karşılaştırmalı çalışmalar, model başarımındaki farkın önemli bir bölümünün algoritma seçiminden değil, veri temizleme ve öznitelik türetme aşamasının titizliğinden kaynaklandığını göstermektedir \cite{Sousa2022, Cordon2026}. Bu bölüm, Pecan Street Dataport Austin alt kümesi üzerinde uygulanan ön işleme hattını üç başlık altında sunar: eksik veri ve aykırı değer yönetimi (\ref{sec:eksik}), zaman serisi öznitelik çıkarımı (\ref{sec:oznitelik}) ve normalizasyon ile ölçeklendirme (\ref{sec:olcek}). Hattın tamamı, kronolojik bütünlüğü koruyarak ve gelecek bilgisinin eğitime sızmasını engelleyerek tasarlanmıştır.
+
+İncelenen veri kümesi, Austin (Texas) bölgesinde 25 haneye ait, 2018 yılının tamamını kapsayan, 15 dakikalık çözünürlükte toplam 876.000 satırlık bir paneldir. Tüm zaman damgaları, Austin'in iki yıllık yaz saati (Daylight Saving Time) geçişinde ortaya çıkan satır kaybı ve çift kayıt sorunlarını ortadan kaldırmak için Eşgüdümlü Evrensel Zaman'a (UTC) dönüştürülmüştür. Modellemenin hedef değişkeni, hanenin şebekeden çektiği anlık güçten güneş üretiminin çıkarılmasıyla elde edilen net yüktür:
+\begin{equation}
+  \text{net\_load} = \text{grid} - \text{solar}.
+  \label{eq:netload}
+\end{equation}
+Bu tanım, güneş paneli sahibi 19 hanede gündüz saatlerinde negatif değerler (şebekeye enjeksiyon) üretebildiğinden, hedef değişkenin işaretli (signed) ve yaklaşık \%24 oranında negatif olduğunun altını çizmek gerekir; bu özellik, ileride metrik seçimini (Bölüm~\ref{ch:metodoloji}) doğrudan etkilemektedir.
+
+\section{Eksik Veri ve Aykırı Değer Yönetimi}
+\label{sec:eksik}
+
+Pecan Street veri kümesinde eksiklik iki farklı kaynaktan doğar: bir cihazın hanede hiç bulunmaması (yapısal eksiklik) ve mevcut bir sensörün geçici arızası (rastlantısal eksiklik). Bu iki durumun ayırt edilmesi, hangi sütunların atılacağına karar vermek açısından kritiktir; çünkü yapısal olarak boş bir sütunun imputasyonu yanıltıcı sinyal üretirken, kısa süreli sensör boşlukları makul biçimde doldurulabilir. Bu ayrımı işletmek için 94 ham sütunun tamamı, eksiklik oranına göre dört banda ayrılmıştır (Şekil~\ref{fig:missing}): \%5'in altında eksik içeren tam dolu çekirdek sütunlar, \%5--50 arası kısmi sütunlar, \%50--95 arası yoğun eksik sütunlar ve \%95 üzeri neredeyse boş sütunlar. Bu bant analizi sonucunda 19 sütun çekirdek değişken olarak korunmuş, büyük cihazlara ait 11 kısmi sütun bayrak ve özet biçiminde tutulmuş, geri kalan 65 sütun (havuz, jakuzi, ikinci araç şarjı gibi nadir cihazlar ve tamamen boş hava değişkenleri) kalıcı olarak çıkarılmıştır. Böylece modelleme matrisi, anlamlı genelleme taşıyan değişkenlere indirgenmiştir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{missingness_bands.png}
+  \caption{Ham 94 sütunun eksiklik oranına göre dört banda ayrılması. Sol uçtaki tam dolu çekirdek sütunlar modelleme için korunurken, sağ uçtaki neredeyse boş sütunlar kalıcı olarak çıkarılmıştır.}
+  \label{fig:missing}
+\end{figure}
+
+Korunan zaman serisindeki kısa boşluklar, üç düzeyli bir veri kalitesi bayrağı (\texttt{data\_\allowbreak quality\_\allowbreak flag}) ile etiketlenmiştir. Bu bayrağın aldığı değerler ölçümün güvenilirlik düzeyini kodlamaktadır: \texttt{0} değeri orijinal temiz ölçümleri, \texttt{1} değeri kısa boşluklarda doğrusal interpolasyon (interpolation) uygulanmış satırları ve \texttt{2} değeri uzun boşluklarda ileri doldurma (forward-fill) uygulanmış düşük güvenilirlikli satırları temsil eder. Veri kalitesinin yüksekliği, temiz satır oranının \%99{,}1 ve yalnızca \%0{,}9'luk bir kesimin uzun boşluk imputasyonu gerektirmesiyle doğrulanmıştır. Modelleme aşamasında bayrak değeri 2 olan satırlar pencerelerden dışlanarak, düşük güvenilirlikli verinin öğrenme sürecini bozması engellenmiştir. Bu yaklaşım, akıllı sayaç verilerinde anomali ve güvenilirlik etiketlemesinin tahmin doğruluğunu koruduğunu vurgulayan çalışmalarla uyumludur \cite{Shyam2025}.
+
+Aykırı değer yönetiminde, net yükün doğası gereği geniş ve çarpık bir dağılıma sahip olması belirleyici olmuştur. Tanımlayıcı istatistikler, ortalamanın \SI{0.29}{\kilo\watt}, standart sapmanın \SI{2.41}{\kilo\watt}, en düşük değerin \SI{-16.34}{\kilo\watt} (güçlü güneş enjeksiyonu) ve en yüksek değerin \SI{15.59}{\kilo\watt} (yaz pik soğutması) olduğunu göstermektedir. Dağılımın sağa çarpıklığı ve sıfır civarındaki yoğunluk, mekanik bir aykırı değer kırpma (clipping) işleminin gerçek fiziksel uç olayları (klima kompresörü pikleri, yoğun güneş üretimi) yok edeceği anlamına gelir. Bu nedenle uç değerler silinmek yerine, aşırı sıcaklık koşullarını işaretleyen ikili bir öznitelik (\texttt{is\_extreme\_hot}, \SI{32}{\celsius} eşiği) aracılığıyla modele bağlam olarak sunulmuştur; bu eşik, veri kümesinin yaklaşık \%9{,}1'inde etkindir. Net yük dağılımının ve segment bazlı farklılıkların görselleştirmesi Şekil~\ref{fig:netload_dist}'te verilmiştir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{net_load_distribution.png}
+  \caption{Net yük (\texttt{net\_load}) dağılımı: genel histogram, güneş paneli sahibi/sahibi olmayan hane segmentleri ve normal dağılımdan sapmayı gösteren Q--Q grafiği. Sağa çarpık yapı ve negatif kuyruk (güneş enjeksiyonu) belirgindir.}
+  \label{fig:netload_dist}
+\end{figure}
+
+\section{Zaman Serisi Öznitelik Çıkarımı}
+\label{sec:oznitelik}
+
+Öznitelik mühendisliğinin amacı, ham zaman damgası ve güç ölçümlerinden modelin örüntüleri öğrenebileceği anlamlı temsiller türetmektir. Konut yükü, eş zamanlı olarak günlük (insan rutini), haftalık (hafta içi--hafta sonu) ve yıllık (mevsimsel iklim) döngüler taşıdığından, öznitelik kümesi bu üç ölçeği de yakalayacak biçimde tasarlanmıştır. Birey-hane düzeyinde yürütülen çalışmalar, takvim temelli ve aktivite örüntülerine dayalı özniteliklerin tahmin gücünü belirgin biçimde artırdığını ortaya koymuştur \cite{Gajowniczek2017, Durlik2026}. Türetilen öznitelikler dört gruba ayrılabilir: takvim ve döngüsel değişkenler, gecikme (lag) ve hareketli istatistikler, hava türevleri ve cihaz türevleri.
+
+Takvim değişkenleri arasında saat, haftanın günü, ay, hafta sonu ve Texas resmi tatil bayrakları yer alır. Ancak saat gibi döngüsel bir değişkenin doğrusal tamsayı olarak kodlanması, gece yarısı (saat 23 ile saat 0) arasındaki bir birimlik gerçek mesafeyi modele 23 birim olarak yansıtacağından hatalıdır. Bu sorun, her döngüsel değişkenin sinüs ve kosinüs bileşenleriyle iki boyutlu bir çembere taşınmasıyla giderilmiştir:
+\begin{equation}
+  x_{\sin} = \sin\!\left(\frac{2\pi\,t}{T}\right), \qquad
+  x_{\cos} = \cos\!\left(\frac{2\pi\,t}{T}\right),
+  \label{eq:cyclic}
+\end{equation}
+burada $t$ değişkenin anlık değeri, $T$ ise döngü uzunluğudur (saat için 24, haftanın günü için 7, ay için 12). Bu kodlama saat~0 ile saat~23'ün uzayda komşu noktalara düşmesini sağlayarak günlük süreklilik bilgisini doğru biçimde temsil eder.
+
+Otoregresif yapı, gecikme ve hareketli istatistik öznitelikleriyle yakalanmıştır. Hangi gecikmelerin seçileceği keyfi değil, otokorelasyon (ACF) ve kısmi otokorelasyon (PACF) analizleriyle belirlenmiştir. Şekil~\ref{fig:acf}'te görüldüğü gibi, ACF grafiği 96 adımda (24 saat) en güçlü piki, 192 adımda (48 saat) ikinci piki ve 672 adımda (7 gün) haftalık mevsimsellik pikini göstermektedir. Bu bulgu, \texttt{lag\_1}, \texttt{lag\_4}, \texttt{lag\_96}, \texttt{lag\_192} ve \texttt{lag\_672} gecikme özniteliklerinin seçimini bilimsel olarak temellendirir. Buna ek olarak, 1, 24 ve 168 saatlik pencerelerde hareketli ortalama ve hareketli standart sapma öznitelikleri türetilmiştir. Kritik bir tasarım kararı olarak, tüm gecikme ve hareketli istatistik hesaplamaları hane bazlı (\texttt{dataid}'ye göre gruplanmış) yürütülmüş ve hareketli pencerelerde bir adımlık öteleme (\texttt{shift(1)}) uygulanarak gelecek bilgisinin sızması (data leakage) engellenmiştir. En güçlü tekil günlük gecikme olan \texttt{lag\_96}, net yük ile 0{,}71 korelasyon göstermekte ve \%98{,}9 doluluk oranıyla model için güvenilir bir sinyal sağlamaktadır.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{acf_pacf.png}
+  \caption{Üç örnek hane için otokorelasyon (ACF) ve kısmi otokorelasyon (PACF) grafikleri. 96 (günlük), 192 (iki günlük) ve 672 (haftalık) adımlardaki belirgin pikler, gecikme özniteliklerinin seçimini gerekçelendirir.}
+  \label{fig:acf}
+\end{figure}
+
+Hava türevleri, sıcaklığın yük üzerindeki etkisinin anlık değil gecikmeli ve birikimli olduğu gözleminden hareketle tasarlanmıştır. Soğutma derece günü (Cooling Degree Day, CDD) ve ısıtma derece günü (Heating Degree Day, HDD), \SI{18.3}{\celsius} taban sıcaklığına göre $\text{CDD}=\max(0,\,T-18{,}3)$ ve $\text{HDD}=\max(0,\,18{,}3-T)$ biçiminde hesaplanmıştır. Bunlara ek olarak 4 ve 24 saatlik gecikmeli sıcaklık değerleri ile 24 saatlik birikimli CDD/HDD öznitelikleri türetilerek termal ataletin yük üzerindeki etkisi modellenmiştir. Cihaz türevleri ise yüksek eksiklikli ham cihaz sütunlarını doğrudan kullanmak yerine üç özet biçimde modele aktarmıştır: hanede bir cihazın varlığını gösteren sabit bayraklar (\texttt{has\_*}), en yüksek güçlü üç cihaz için günlük toplam enerji tüketimi (\texttt{*\_daily\_kwh}) ve ölçülen altı büyük cihazın toplam çekişe oranını veren \texttt{appliance\_share} (medyan değeri yaklaşık \%17). Bu özet öznitelikler, hane davranışını kompakt biçimde temsil ederek seyrek cihaz verisinin yarattığı boyutsallık ve eksiklik sorununu aşar; ölçülen büyük cihazların toplam tüketime aylık katkısı Şekil~\ref{fig:appliance}'te gösterilmektedir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{appliance_share.png}
+  \caption{Ölçülen altı büyük cihazın aylara göre toplam tüketime katkısı (yığılmış alan). Klima (\texttt{air1}) ve ısıtma (\texttt{furnace1}) yükü mevsimsel olarak baskınlık değiştirmektedir.}
+  \label{fig:appliance}
+\end{figure}
+
+Pecan Street veri kümesinin ayırt edici bir özelliği, 15 dakikalık ölçümlerin altında yatan 1 dakikalık ham veriye de sahip olmasıdır. Bu olanaktan yararlanarak, her 15 dakikalık pencere içindeki 1 dakikalık değerlerin standart sapması (\texttt{grid\_1m\_std}) ve değişim aralığı (\texttt{grid\_1m\_range}) gibi alt-periyot volatilite öznitelikleri türetilmiştir. Yüksek volatilite, ilgili pencere içinde büyük bir cihazın (örneğin klima kompresörü) devreye girip çıktığını gösterir; yalnızca ortalama değere bakan bir model bu ani geçişleri öngöremez. Volatilite öznitelikleri ile yük arasındaki pozitif ilişki ve yaz aylarındaki belirgin artış Şekil~\ref{fig:volatility}'te sunulmaktadır.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{volatility_analysis.png}
+  \caption{1 dakikalık alt-periyot volatilite öznitelikleri: dağılım, \texttt{net\_load} ile ilişki ve aylık eğilim. Yaz aylarında klima açma/kapama döngüleri nedeniyle medyan volatilite belirgin biçimde yükselir.}
+  \label{fig:volatility}
+\end{figure}
+
+Mevsimsel profil ve sıcaklık ilişkisi Şekil~\ref{fig:seasonal}'te özetlenmiştir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{seasonal_profiles.png}
+  \caption{Saatlik ve aylık tüketim profilleri, saat$\times$ay ısı haritası ve CDD/HDD bindirmesi. Temmuz--Ağustos aylarında klima kaynaklı yaz piki ve Ocak ayında ısıtma kaynaklı ikincil pik görülmektedir.}
+  \label{fig:seasonal}
+\end{figure}
+
+\section{Normalizasyon ve Veri Ölçeklendirme}
+\label{sec:olcek}
+
+Öznitelik ölçeklendirmesinin gerekliliği, kullanılan algoritma ailesine göre farklılık gösterir. Ağaç tabanlı modeller (Rastgele Orman, gradyan artırma) bölme noktalarını sıralamaya dayalı belirlediğinden monoton dönüşümlere duyarsızdır ve ölçeklendirme gerektirmez; buna karşın doğrusal modeller ve ileride kurulacak derin öğrenme mimarileri, gradyan tabanlı optimizasyonun kararlılığı için standartlaştırılmış girdilere ihtiyaç duyar. Bu nedenle, ölçeklendirmeye duyarlı doğrusal modeller için standart sapmayı birime indiren bir StandardScaler dönüşümü uygulanmış, ağaç tabanlı modeller ise ham öznitelik değerleriyle eğitilmiştir.
+
+Ölçeklendirmenin en kritik yönü, gelecek bilgisinin sızmasının önlenmesidir. Ölçekleyici yalnızca eğitim kümesi üzerinde uyarlanmış (fit), ardından doğrulama ve test kümeleri bu parametrelerle dönüştürülmüştür; aksi bir uygulama, test istatistiklerinin eğitim sürecine sızmasına ve iyimser yanlı sonuçlara yol açardı. Aynı ilke, veri bölme stratejisinde de gözetilmiştir: kümeler rastgele değil kronolojik olarak ayrılmış, 25 hanenin tamamı aynı tarihlerde kesilerek panel bütünlüğü korunmuştur. Eksik öznitelik değerleri, yine yalnızca eğitim kümesinden hesaplanan medyan değerleriyle doldurulmuştur (medyan imputasyonu); bu seçim, çarpık dağılımlı net yük verisinde ortalama imputasyonuna kıyasla aykırı değerlere karşı daha gürbüzdür. Bölme oranları ve sızıntı kontrolüne ilişkin ayrıntılar Bölüm~\ref{ch:metodoloji}'de sunulmaktadır.
+
+Bu bölümde, ham 94 sütunluk panelden modele hazır 72 sütunluk bir öznitelik kümesine uzanan ön işleme hattı sunulmuştur. Eksik veri bant analiziyle ayıklanmış, aykırı değerler fiziksel anlamları korunarak bağlamsallaştırılmış, gecikme öznitelikleri ACF/PACF kanıtıyla seçilmiş ve tüm dönüşümler kronolojik sızıntıyı önleyecek biçimde tasarlanmıştır. Bir sonraki bölüm, bu öznitelik kümesi üzerinde kurulan başlangıç (baseline) ve makine öğrenmesi modellerinin metodolojisini ve değerlendirme çerçevesini ortaya koymaktadır.
