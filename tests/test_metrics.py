@@ -56,6 +56,13 @@ class TestSortQuantiles:
 class TestHorizonReport:
     QS = [0.1, 0.5, 0.9]
 
+    def test_zero_denominators_give_nan(self):
+        # Σ|y| = 0 → WAPE NaN; persistence kusursuz (RMSE_p = 0) → skill NaN, hata fırlatmaz
+        assert np.isnan(wape(np.zeros(3), np.ones(3)))
+        y = np.ones((4, 2))
+        rep = point_horizon_report(y, y + 0.1, np.ones(4))
+        assert rep["skill"].isna().all()
+
     def test_wape_and_interval_hand_computed(self):
         # Σ|e| = 1 + 0 + 2 = 3, Σ|y| = 1 + 2 + 3 = 6 → 0.5 (negatif hedefte de |y| kullanılır)
         assert wape(np.array([1.0, -2.0, 3.0]), np.array([2.0, -2.0, 5.0])) == pytest.approx(0.5)

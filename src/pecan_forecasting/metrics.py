@@ -98,7 +98,9 @@ def interval_width(lo: np.ndarray, hi: np.ndarray) -> float:
 
 def wape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     """Weighted Absolute Percentage Error: Σ|e| / Σ|y| (oran; sıfır geçişinde şişmez, ADR-013 §4)."""
-    return float(np.sum(np.abs(y_true - y_pred)) / np.sum(np.abs(y_true)))
+    denom = float(np.sum(np.abs(y_true)))
+    # Sıfır paydada inf/NaN uyarısı yerine açık NaN (R7 denetimi, Tur 4)
+    return float(np.sum(np.abs(y_true - y_pred))) / denom if denom > 0 else np.nan
 
 
 def _horizon_slices(horizon: int) -> list[tuple[str, slice]]:
@@ -133,7 +135,7 @@ def point_horizon_report(
             "mae": mae(y, yh),
             "wape": wape(y, yh),
             "rmse_persistence": rmse_p,
-            "skill": 1 - rmse_m / rmse_p,
+            "skill": 1 - rmse_m / rmse_p if rmse_p > 0 else np.nan,  # R7 denetimi, Tur 4
             "smape": smape(y, yh),             # yalnız Bitirme 1 sürekliliği; yorumlanmaz (§4)
             "mape_eps": mape_filtered(y, yh),
         }
