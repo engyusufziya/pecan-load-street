@@ -14,3 +14,9 @@
 - **Yapılan:** Tur 4 kod 13/13 bitti. Bu oturum: D11 `3e9e525` (`metrics.quantile_tail_table` + `scripts/quantile_tails.py` → `reports/tables/quantile_tails.csv`, R7 log'uyla birebir), E12 `f5d5f16` (`vsn_feature_ranks`: vsn_rank kayıtlı `rank` kolonundan; 45/45 aynı), E13 `a947ab2` (permütasyon sütun başına bağımsız; ortak-permütasyon mutantı testte düşüyor). Pytest 217 passed.
 - **Sonuç:** Raporlanan hiçbir sayı değişmedi; kuyruk asimetrisi artık tekrar üretilebilir tablo (test havuz %5,99 / %14,10; h=3 %1,89 / %16,53).
 - **Sonraki ilk iş:** Tur 4b belge paketi — triyajlardan belge eylemlerini dosya başına liste + süreyle çıkar (sözlük, experiment_log [EVAL-006 "2018-10 kısmi ay", quantile_tails], reproducibility.md, README, XAI cümleleri); sonra tez yazımı.
+
+**Oturum 4**
+- **Yapılan:** Tur 4b belge paketi 5/5: sözlük `a150a32`+`ba79ea4`, experiment_log sayılar/EVAL `c555864`, XAI cümleleri `0a48692`, reproducibility.md `a2741b4`, README `2334fa6`, ders `ace3438`. Sayılar yayımlanmış CSV'lerden yeniden hesaplandı (`scratch/xai_4b_C_verify.log`, `scratch/sozluk_eksiklik.log`).
+- **Bulgu:** Hedef = `grid` + kısa boşluk doldurma (lineer ≤3, ffill ≤16 bucket; 1.140 satır; eksiklik %0,84 / %0,97) → yöntemde 1 cümle. R4 "%92 kare hata 06–18" doğrulanmadı (≈ %90), kullanılmıyor.
+- **Tez metnine kalan:** yerel SHAP şekil altı (işaretli hata), R7-R2/R3/R4/R6, R4-R9 shasum, R3-R2 arka plan/nsamples duyarlılığı.
+- **Sonraki ilk iş:** Tez yazımı (bölüm planı + ilk bölüm). Yan iş: h=96 artifact düzeltmesi "Gelecek çalışma" yazılırken.
