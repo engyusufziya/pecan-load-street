@@ -1,0 +1,46 @@
+% =====================================================================
+%  BÖLÜM 10 — Sonuç ve Öneriler  (Bitirme 2, TASLAK)
+%  Sayılar: reports/thesis_facts/B7.md … B10.md
+%  Sınırlılık kaynakları: reports/reviews/R3, R4, R6a, R7 triyajları
+% =====================================================================
+
+\chapter{Sonuç ve Öneriler}
+\label{ch:sonuc}
+
+Bu çalışma, Pecan Street veri kümesindeki 25 Austin hanesinin 2018 yılına ait 15 dakikalık verisiyle konut net yükünü tahmin etmiş; önce güçlü başlangıç modelleri kurmuş, ardından TFT'den esinlenen yorumlanabilir bir CNN--LSTM hibriti geliştirip bu modeli önceden sabitlenmiş bir protokolle sınamıştır. Bu bölüm, araştırma sorularına verilen yanıtları, çalışmanın sınırlılıklarını ve gelecek çalışma önerilerini özetler.
+
+\section{Araştırma Sorularının Yanıtları}
+\label{sec:sonuc-as}
+
+\paragraph{AS-1: Başlangıç modelleri hangi doğruluğu sağlamakta ve naif modelleri ne ölçüde aşmaktadır?} Hedef değişkenin net yük (\texttt{grid}) olarak düzeltilmesi ve öznitelik setindeki sızıntıların giderilmesinden sonra (ADR-011), en düşük test RMSE'sini LightGBM vermiştir (0{,}5051~kW). Bu değer, kalıcılık modelinin 0{,}6102~kW'lık hatasına göre yaklaşık 0{,}172'lik bir beceriye karşılık gelir. CatBoost (0{,}5053) LightGBM'den istatistiksel olarak ayırt edilemez ($p_{\text{Holm}} = 0{,}73$); XGBoost (0{,}5083) ise ikisinden de anlamlı daha kötüdür. Rastgele Orman (0{,}5297) gradyan artırma modellerinin, düzenlileştirilmiş doğrusal modeller ise kalıcılığın yakınında kalmıştır. Bitirme 1'de eski hedefle bildirilen \%47'lik kazanç, hedef ve öznitelik düzeltmeleri birlikte uygulandığında \%17'ye inmiştir; hedef, öznitelik seti ve lider model birlikte değiştiği için bu düşüşün ayrı ayrı kaynakları ölçülmemiştir. Eski çıta (0{,}361) eski hedefe aittir ve yeni sonuçlarla kıyaslanamaz.
+
+\paragraph{AS-2: Tahmini hangi öznitelikler sürüklemekte ve ağaç tabanlı önem tek başına yeterli midir?} Hibrit modelin değişken seçim ağırlıkları ve SHAP değerleri aynı ana tabloyu çizer: tahmini en çok bir önceki 15 dakikanın net yükü (\texttt{lag\_1}; VSN payı 0{,}241, ortalama |SHAP| 0{,}612~kW) sürükler; onu günlük döngü, güneş üretimi ve sıcaklık öznitelikleri izler. Her iki sıralama da önceden tanımlanan sadakat sınamasını geçmiştir (ilk beşin permütasyonunda RMSE artışı 0{,}697 ve 0{,}693; rastgele grupların ortalaması 0{,}125). Ağaç tabanlı önem bu ana sonuçla uyumludur, ancak tek başına yeterli değildir: tekil tahminleri açıklayamaz, modelin davranışını yansıttığını kendi başına göstermez ve farklı yöntemlerin aynı modelde farklı sıralar verebileceğini (Spearman 0{,}665) gizler.
+
+\paragraph{AS-3: Yorumlanabilir hibrit mimari başlangıç çizgisini hangi mekanizmalarla aşmayı hedeflemekte ve aşabilmekte midir?} Hibrit model, yerel örüntüleri evrişimli bir kolla özetlemeyi, öznitelik seçimini bir değişken seçim ağıyla açık hale getirmeyi ve zamansal bağımlılıkları LSTM ve dikkatle modellemeyi hedeflemiştir. CNN kolunun seçim payı (0{,}053; 46 değişken arasında 3.) bu kolun model tarafından kullanıldığını göstermektedir. Buna karşın birincil ölçütte çıta \textbf{aşılamamıştır}: ortak test kümesinde $h = 1$ RMSE'si 0{,}5174~kW'tır ve hibrit model kare kayıpta LightGBM'den dört ufkun hepsinde anlamlı daha kötüdür. Mutlak kayıpta ise ilk iki ufukta anlamlı daha iyidir; ayrıca başlangıç modellerinin sunmadığı içsel açıklamalar ve kuantil tahminleri üretir. Protokolün öngördüğü gibi bu sonuç, ``benzer doğruluk'' değil ``anlamlı daha kötü'' kategorisinde, olduğu gibi raporlanmıştır.
+
+\section{Sınırlılıklar}
+\label{sec:sonuc-sinir}
+
+\begin{itemize}
+  \item \textbf{Tek tohum ve tek test dönemi.} Tüm modeller tek bir tohumla (42) eğitilmiştir. Test dönemi yalnız Ekim ortası--Aralık aralığını kapsar; yaz piki dönemi test edilmemiştir. Doğrulama döneminin tamamı sonbahardadır ve eğitimde sonbahar yoktur.
+  \item \textbf{Aşırı uyum ve tek eğitim koşusu.} Hibrit modelde doğrulama kaybı erken yataylaşmış, doğrulamadaki kısa ufuk üstünlüğü testte tersine dönmüştür. Hiperparametre araması ve düzenlileştirme denemesi (DL-002) protokol gereği yapılmamıştır; sonuç, mimarinin ulaşabileceği en iyi başarım olarak yorumlanmamalıdır.
+  \item \textbf{Rakip seçimi.} Ana rakip LightGBM, tek adımlı test sonucu bilinerek seçilmiştir. Bu seçim hibrit modelin aleyhinedir ve LightGBM ile CatBoost ayırt edilemez olduğundan etkisinin sınırlı olması beklenir.
+  \item \textbf{Mükemmel hava tahmini varsayımı.} İki model ailesi de çapa anındaki \emph{gerçekleşmiş} hava değişkenlerini görür. Gerçek bir işletimde bu değerler tahmin olarak gelecektir; raporlanan başarım bu açıdan iyimserdir.
+  \item \textbf{Nokta metriği ve kayıp uyumsuzluğu.} Hibrit modelin nokta tahmini $q_{50}$ mutlak hatayı, birincil metrik RMSE ise kare hatayı ödüllendirir. Bu nedenle MAE ve mutlak kayıplı DM testi ikincil sonuç olarak birlikte raporlanmıştır.
+  \item \textbf{Kalibrasyon.} Havuzlanmış \%80 kapsama nominale yakın olsa da kuyruklar asimetriktir (\%5,99 ve \%14,10); kapsama tek başına kalibrasyonu göstermez.
+  \item \textbf{Metrik tanımları.} Yüzde tabanlı metrikler (sMAPE, MAPE) sıfıra yakın ve negatif net yük nedeniyle ana tablodan çıkarılmıştır; MAPE'nin örneklemi diğer metriklerden farklıdır. Hane bazlı RMSE'lerin ortalaması, tüm hane--tahmin satırları üzerinden hesaplanan havuzlanmış RMSE'ye eşit değildir; tezde ``havuz'' her zaman ikincisini ifade eder.
+  \item \textbf{Açıklamaların güvenilirliği.} Sadakat sınaması grup başına tek permütasyonla yapılmıştır; yöntemler arasında sadakat üstünlüğü iddia edilmez. Yerel SHAP açıklamalarında $\pm$0{,}12~kW düzeyinde işaretli toplama hatası vardır (+0{,}121 ve $-$0{,}116); arka plan (200) ve örnekleme sayısı (200) duyarlılığı ölçülmemiştir. Dikkat ağırlıkları önem olarak yorumlanmamalıdır.
+  \item \textbf{Mimari kısıtlar.} Model özgün TFT'nin statik kodlayıcı, bilinen gelecek girdileri ve yorumlanabilir dikkat bileşenlerini içermez; CNN kolu pencere içinde nedensel değildir.
+  \item \textbf{Tekrarlanabilirlik denetimi.} Final model dosyalarının SHA256 doğrulaması test değerlendirmesinden önce elle (\texttt{shasum -c}) yapılmıştır; bazı betiklerde bu denetim otomatik değildir. Ağaç tabanlı öznitelik önemi yeni hedefle yeniden hesaplanmamış, AS-2 kıyası nitel kalmıştır.
+\end{itemize}
+
+\section{Gelecek Çalışmalar}
+\label{sec:sonuc-gelecek}
+
+\paragraph{Gün öncesi ufuk ($h = 96$).} Bu çalışmada ufuk bir saatle (4 adım) sınırlıdır. Gün öncesi planlama için 96 adımlık ufuk doğal bir sonraki adımdır; ancak bu ufukta hava bilgisinin nasıl modelleneceği belirleyicidir. Çalışmada kullanılan Open-Meteo dosyası (\texttt{open-meteo-30.26N97.69W157m.csv}) 2018'in saatlik \emph{gerçekleşmiş} \texttt{temperature\_2m} değerlerini içerir; arşivlenmiş hava \emph{tahminleri} değildir. Bu nedenle $h = 96$ için üç tasarım seçeneği vardır: (i) gerçekleşmiş hava ile bir \emph{kehanet} üst sınırı (gerçek işletimde ulaşılamaz bir tavan), (ii) gerçekleşmiş değerlere tahmin hatasını taklit eden gürültü eklenmiş sentetik tahminler (gürültü düzeyi ayrıca gerekçelendirilmelidir) ve (iii) yalnız gecikmeli hava değişkenleri (en tutucu ve gerçekçi seçenek). Sonuçlar bu seçenek açıkça belirtilerek raporlanmalıdır.
+
+\paragraph{Model ve eğitim.} Birden çok tohumla eğitim ve sonuçların ortalama $\pm$ standart sapma olarak verilmesi; ağırlık azaltma ve dropout ile düzenlileştirme; nedensel evrişim dolgusu; özgün TFT'nin statik kodlayıcı ve bilinen gelecek girdilerini (takvim, hava tahmini) içeren tam sürümüyle karşılaştırma ve aynı protokolde CatBoost'un çok ufuklu sürümünün eklenmesi önerilir.
+
+\paragraph{Olasılıksal tahmin.} Kuyruk asimetrisini gidermek için kuantillerin doğrulama kümesinde yeniden kalibre edilmesi ve monoton kuantil çıkışlı bir başlık denenebilir.
+
+\paragraph{Açıklanabilirlik.} Sadakat sınamasının çok sayıda permütasyonla ve \texttt{lag\_1} hariç ilk beş grubuyla yinelenmesi; SHAP arka plan ve örnekleme duyarlılığının ölçülmesi; ilişkili öznitelikler için gruplanmış açıklamalar ve ağaç tabanlı önemin yeni hedefle yeniden hesaplanarak hibrit modelin sıralamalarıyla nicel olarak karşılaştırılması önerilir.
