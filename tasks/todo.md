@@ -97,6 +97,16 @@
 
 ## 5 Ara — Teslim
 
+## 5 Ara — Bağımsız teknik denetim (Codex, yalnız-okuma)
+
+Kurallar `AGENTS.md`; promptlar `reports/reviews/prompts/`. Model gpt-6.2-astra xhigh, `codex exec -s read-only`.
+Bulgular doğrulanıp ✅/⚠️/❌ sınıflanır (`reports/reviews/R<n>_triage.md`); düzeltme kullanıcı onayıyla.
+Sayı değiştiren gerçek hata → düzelt, değerlendirmeyi yeniden koş (yeniden eğitim yok), erratum. Her alan bitince commit + push.
+
+- [ ] R1 Sızıntı + split + ölçekleme  ‖  R2 DM / HLN / Holm (paralel)
+- [ ] R3 XAI + segment  ‖  R4 Kayıt ↔ kod ↔ tablo (paralel)
+- [ ] Tez taslakları hazır olunca: R5 metin ↔ tablo sayı/iddia tutarlılığı
+
 ## Teslim sonrası (6 Ara+)
 
 - [ ] **6–11 Ara — FastAPI + UI** (sunumda çalışan sistem; ADR-012 notu 22 Kas akşam). Başlama koşulu: tez 5 Ara'da bitmiş. Gecikmede yedek: `best.pt` demo betiği. Paket kurulumu onayla
