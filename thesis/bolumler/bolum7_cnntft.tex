@@ -1,0 +1,190 @@
+% =====================================================================
+%  BÖLÜM 7 — CNN-TFT Hibrit Mimarisi ve Eğitimi  (Bitirme 2, TASLAK)
+%  Sayılar: reports/thesis_facts/B7.md (kaynak: experiment_log + reports/tables)
+%  Kaynak kararlar: ADR-004, ADR-013, ADR-014; koşular SMOKE-000/001, DL-001
+% =====================================================================
+
+\chapter{CNN-TFT Hibrit Mimarisi ve Eğitimi}
+\label{ch:cnntft}
+
+Bu bölüm, Bitirme 1 raporunda önerilen yorumlanabilir hibrit modelin ikinci dönemde nasıl gerçeklendiğini ve eğitildiğini anlatır. Önce mimarinin özgün Temporal Fusion Transformer (TFT) tasarımından hangi bileşenleri aldığı ve hangilerini almadığı açıklanır; ardından girdi pencerelerinin başlangıç modelleriyle aynı bilgi kümesine nasıl hizalandığı, ağın katmanları, kayıp fonksiyonu ve eğitim düzeni sunulur. Bölüm, eğitim koşusunun (DL-001) sonuçları ve model seçiminin gerekçesiyle kapanır. Değerlendirme bulguları Bölüm~8'de, açıklanabilirlik çözümlemeleri Bölüm~9'da verilmektedir.
+
+\section{Tasarım İlkesi ve Adlandırma}
+\label{sec:cnntft-ad}
+
+Lim vd.~\cite{Lim2021} tarafından önerilen TFT; statik ortak değişken kodlayıcıları, statik, geçmiş ve bilinen gelecek girdileri için ayrı değişken seçim ağları (VSN), yerel işlem için LSTM tabanlı bir diziden diziye (encoder--decoder) katman, değerleri başlar arasında paylaşan yorumlanabilir çok başlı dikkat bloğu ve kuantil çıkışlar içerir. Stefenon vd.~\cite{Stefenon2025} ise tek boyutlu evrişim katmanlarını TFT ile birleştirerek yerel örüntü çıkarımını dikkat tabanlı modellemeyle bir araya getirmiş ve modeli SHAP ile açıklamıştır. Bu çalışmadaki model, söz konusu iki fikri konut net yükü tahminine uyarlar; ancak TFT'nin tamamını değil, sadeleştirilmiş bir alt kümesini kullanır. Tablo~\ref{tab:tft-fark} bu farkları özetler.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Özgün TFT bileşenleri ile bu çalışmadaki gerçekleme.}
+  \label{tab:tft-fark}
+  \begin{tabular}{p{5.2cm}p{8cm}}
+    \toprule
+    \textbf{TFT bileşeni~\cite{Lim2021}} & \textbf{Bu çalışmada} \\
+    \midrule
+    Kapılı artık ağ (GRN, GLU, ELU) & Aynı yapı (Eş.~\ref{eq:grn}) \\
+    Değişken seçim ağı (VSN) & Tek VSN; her öznitelik ayrı doğrusal gömme ile girer, CNN çıktısı ek bir değişkendir \\
+    Statik kodlayıcı ve statik zenginleştirme & Yok; hane kimliği sıradan bir öznitelik olarak girer \\
+    Bilinen gelecek girdileri ve decoder LSTM & Yok; yalnız geçmiş pencere kodlanır \\
+    Yorumlanabilir çok başlı dikkat (paylaşılan değer) & Standart çok başlı dikkat (4 baş) \\
+    Kuantil çıkış & Son zaman adımının temsilinden $4 \times 3$ çıkış \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bu farklar nedeniyle tezde model, ``TFT'den esinlenen, çok başlı dikkat kullanan CNN--LSTM hibriti'' olarak nitelendirilir. Kod ve deney kayıtlarındaki kısa ad ``CNN-TFT'' okunabilirlik için korunmuştur; sonuçlar özgün TFT'nin başarımı olarak yorumlanmamalıdır.
+
+\section{Girdi Pencereleri ve Bilgi Kümesinin Hizalanması}
+\label{sec:cnntft-hiza}
+
+Karşılaştırmanın adil olması için hibrit model, başlangıç modelleriyle aynı satırları ve aynı bilgi kümesini görür (ADR-013). Son ölçülen adım $t_0$ ile gösterilirse, modelin gördüğü son satır $a = t_0 + 1$ çapa satırıdır. Bu satırdaki ölçüm öznitelikleri en az bir adım gecikmeli olduğundan (Bölüm~\ref{sec:oznitelik}), çapa satırı $t_0$ sonrasına ait bir ölçüm taşımaz. Girdi ve hedef şöyle tanımlanır:
+\begin{equation}
+  \mathbf{X} = \bigl[\mathbf{x}_{a-95}, \dots, \mathbf{x}_{a}\bigr] \quad (96 \times 45),
+  \qquad
+  \mathbf{y} = \bigl[y_{a}, \dots, y_{a+3}\bigr] \quad (4).
+  \label{eq:pencere}
+\end{equation}
+Pencere uzunluğu 96 adım (24 saat), tahmin ufku $H = 4$ adımdır (1 saat). Ham hedef $\mathbf{X}$'e girmez; geçmiş net yük yalnız B\_tight setindeki gecikmeli kolonlarla (\texttt{lag\_1}, \texttt{lag\_4}, \dots) görülür. Böylece $h = 1$ kesiti, Bölüm~\ref{ch:bulgular}'teki tek adımlı LightGBM kurulumuyla aynıdır. Çapanın anındaki gerçekleşmiş hava değişkenleri iki model ailesine de açıktır; bu, ADR-011'deki ``mükemmel hava tahmini'' varsayımıdır ve sınırlılık olarak Bölüm~10'de tartışılır.
+
+Pencereler hane sınırını aşmaz ve hedef zamanına göre bölünür: bir pencerenin dört hedefinin tamamı aynı dönemde (eğitim, doğrulama ya da test; ADR-009) kalmalıdır. Girdi penceresi önceki döneme yalnız geçmiş bilgi olarak uzanabilir. Bu kuralla eğitim, doğrulama ve test için sırasıyla 552.961, 107.533 ve 184.336 pencere elde edilmiştir. Eksik değerler medyanla doldurulur; doldurucu ve ölçekleyiciler (\texttt{StandardScaler}) yalnız eğitim satırlarına uydurulur. Mevsim değişkeni takvimden bilinen bir kategori olduğu için tüm tablo üzerinde tekil sıcak kodlanır; bu bir sızıntı değildir. Pencereler bellekte çoğaltılmaz, iki boyutlu tablodan indeksle kesilir (\texttt{sequences.py}).
+
+\section{Mimari}
+\label{sec:cnntft-mimari}
+
+Şekil~\ref{fig:cnntft-blok}, modelin veri akışını gösterir. Ağ iki koldan oluşur: pencereden yerel bir özet çıkaran evrişimli kol ve öznitelik başına seçim yapan, zamansal bağımlılıkları LSTM ve dikkatle işleyen ana kol. İki kol, değişken seçim ağında birleşir (ADR-004).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      blk/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=9mm,
+                  text width=40mm, fill=gray!8, execute at begin node={\hyphenpenalty=10000}},
+      io/.style={blk, fill=white},
+      note/.style={font=\scriptsize\itshape, text=gray!70!black},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[io]  (x)     at (0, 0)      {Girdi penceresi\\$96 \times 45$};
+    \node[blk] (emb)   at (-3.4,-1.9) {Öznitelik başına doğrusal gömme ($45 \times d$)};
+    \node[blk] (cnn)   at (3.4,-1.9)  {1B CNN: 3 blok, 64/128/64 kanal, çekirdek 5};
+    \node[blk] (cproj) at (3.4,-3.6)  {Ortalama havuzlama + izdüşüm ($\rightarrow d$), 96 adıma yay};
+    \node[blk] (vsn)   at (0,-5.4)    {Değişken seçim ağı\\46 değişken, softmax};
+    \node[blk] (lstm)  at (0,-6.9)    {LSTM kodlayıcı (2 katman)};
+    \node[blk] (att)   at (0,-8.4)    {Çok başlı dikkat (4 baş)\\+ artık bağlantı + LN};
+    \node[blk] (grn)   at (0,-9.9)    {GRN + artık bağlantı + LN};
+    \node[blk] (head)  at (0,-11.4)   {Son adım $\rightarrow$ kuantil başlığı};
+    \node[io]  (y)     at (0,-12.9)   {Çıkış: 4 ufuk $\times$ $\{q_{10}, q_{50}, q_{90}\}$};
+    \draw[arr] (x.west) -| (emb.north);
+    \draw[arr] (x.east) -| (cnn.north);
+    \draw[arr] (cnn) -- (cproj);
+    \draw[arr] (emb.south) |- (vsn.west);
+    \draw[arr] (cproj.south) |- (vsn.east);
+    \draw[arr] (vsn) -- (lstm);
+    \draw[arr] (lstm) -- (att);
+    \draw[arr] (att) -- (grn);
+    \draw[arr] (grn) -- (head);
+    \draw[arr] (head) -- (y);
+    \node[note, anchor=west] at (2.15,-5.95) {VSN ağırlıkları $\rightarrow$ XAI-001};
+    \node[note, anchor=west] at (2.15,-8.4) {dikkat ağırlıkları $\rightarrow$ XAI-003};
+  \end{tikzpicture}
+  \caption{Hibrit modelin blok şeması ($d = 64$). CNN kolunun çıktısı, 45 özniteliğe ek olarak 46. değişken biçiminde değişken seçim ağına girer.}
+  \label{fig:cnntft-blok}
+\end{figure}
+
+\paragraph{Evrişimli kol.} Pencere, kanal ekseninde 45 öznitelik olacak biçimde üç ardışık evrişim bloğundan geçer. Her blok bir \texttt{Conv1d} (çekirdek 5), toplu normalleştirme, ReLU ve dropout içerir; son blok dışındakilerin ardından zaman ekseninde 2'lik en büyük havuzlama uygulanır. Uyarlanır ortalama havuzlama ve bir doğrusal katman pencereyi 128 boyutlu bir vektöre indirger; ikinci bir doğrusal izdüşüm bu vektörü modelin iç boyutu $d = 64$'e eşler ve vektör 96 zaman adımına kopyalanır. Evrişimlerde simetrik dolgu kullanıldığı için kol pencere içinde nedensel değildir; Stefenon vd.~\cite{Stefenon2025} ise nedensel dolgu kullanır. Pencere yalnız çapaya kadar olan bilgiyi içerdiğinden bu tercih gelecek sızıntısı doğurmaz; ancak VSN ağırlıklarının, tahmin anında tamamı erişilebilir 96 satırlık pencereye koşullu olduğu anlamına gelir.
+
+\paragraph{Değişken seçim ağı.} Her öznitelik ayrı bir doğrusal katmanla $d$ boyutuna gömülür (ADR-004 notu; bu tercih, bir VSN ağırlığının tam olarak bir özniteliğe karşılık gelmesini sağlar). Kapılı artık ağ (GRN), TFT'deki tanımıyla
+\begin{equation}
+  \mathrm{GRN}(\mathbf{a}) = \mathrm{LayerNorm}\bigl(\mathbf{a} + \mathrm{GLU}(\boldsymbol{\eta}_1)\bigr), \quad
+  \boldsymbol{\eta}_1 = \mathbf{W}_1 \boldsymbol{\eta}_2 + \mathbf{b}_1, \quad
+  \boldsymbol{\eta}_2 = \mathrm{ELU}(\mathbf{W}_2 \mathbf{a} + \mathbf{b}_2)
+  \label{eq:grn}
+\end{equation}
+ve $\mathrm{GLU}(\boldsymbol{\gamma}) = \sigma(\mathbf{W}_4\boldsymbol{\gamma} + \mathbf{b}_4) \odot (\mathbf{W}_5\boldsymbol{\gamma} + \mathbf{b}_5)$ biçimindedir~\cite{Lim2021}. Her değişken kendi GRN'inden geçer; birleştirilmiş gömmeden çalışan bir seçim GRN'i ve softmax, her zaman adımında $\sum_j v_{t,j} = 1$ olan seçim ağırlıklarını üretir:
+\begin{equation}
+  \tilde{\boldsymbol{\xi}}_t = \sum_{j=1}^{46} v_{t,j}\, \mathrm{GRN}_j\bigl(\boldsymbol{\xi}^{(j)}_t\bigr), \qquad
+  \mathbf{v}_t = \mathrm{softmax}\bigl(\mathrm{GRN}_v(\boldsymbol{\Xi}_t)\bigr).
+  \label{eq:vsn}
+\end{equation}
+46. değişken CNN kolunun çıktısıdır (\texttt{cnn\_local}). Bu ağırlıklar Bölüm~9'da modelin kendi önem ölçüsü olarak kullanılır.
+
+\paragraph{Zamansal kol ve çıkış.} Seçilmiş temsil iki katmanlı bir LSTM kodlayıcıdan~\cite{Hochreiter1997} geçer. Kodlayıcı çıktısı üzerinde dört başlı standart öz-dikkat~\cite{Vaswani2017} uygulanır; ardından artık bağlantı ve katman normalleştirmesi, bir GRN ve yine artık bağlantı gelir. Tahmin, yalnız pencerenin son zaman adımının temsilinden tek bir doğrusal katmanla üretilir ve $4 \times 3$ biçimine getirilir. Dolayısıyla dört ufuk aynı son temsili paylaşır ve dikkat, tahmine yalnız son sorgu satırı üzerinden girer. Modelin toplam parametre sayısı 1.323.112'dir.
+
+\section{Kayıp Fonksiyonu ve Kuantiller}
+\label{sec:cnntft-kayip}
+
+Model, TFT'de olduğu gibi $\mathcal{Q} = \{0{,}1;\ 0{,}5;\ 0{,}9\}$ kuantilleri için ortalama pinball (kuantil) kaybını en küçükler~\cite{Lim2021}:
+\begin{equation}
+  \mathcal{L} = \frac{1}{|\mathcal{B}|\, H\, |\mathcal{Q}|}
+  \sum_{i \in \mathcal{B}} \sum_{h=1}^{H} \sum_{q \in \mathcal{Q}}
+  \max\bigl(q\,(y_{i,h} - \hat{y}^{(q)}_{i,h}),\ (q-1)\,(y_{i,h} - \hat{y}^{(q)}_{i,h})\bigr).
+  \label{eq:pinball}
+\end{equation}
+Hedef ölçeklenmiş uzayda öğrenilir; raporlanan tüm metrikler kW'a geri ölçeklenmiş tahminlerle hesaplanır. Nokta tahmini $q_{50}$'dir. Medyan tahmini mutlak hatayı en küçükler, kare hatayı değil; birincil metrik RMSE olduğu için bu, hibrit modele küçük bir dezavantajdır ve Bölüm~8'de MAE ile mutlak kayıplı Diebold--Mariano testi birlikte raporlanır.
+
+Model $q_{10} \le q_{50} \le q_{90}$ sırasını yapısal olarak garanti etmez. Bu yüzden raporlanan nokta ve aralık metrikleri, çıkarımdan sonra her örnekte kuantillerin sıralanmasıyla hesaplanır; sıralama örnek başına toplam pinball kaybını artırmaz (ADR-013 notu). Kesişme oranı ise ham tahminlerden ayrıca verilir: final modelde doğrulama kümesinde 0{,}0012, testte $6{,}6 \times 10^{-5}$'tir. Eğitim kaybı ve erken durdurma ölçütü ham çıkışlarla hesaplanmaya devam eder.
+% TODO(review): kuantil yeniden sıralama literatürü (Chernozhukov vd.) künyesi doğrulanmadı; atıf eklenmedi.
+
+\section{Eğitim Düzeni}
+\label{sec:cnntft-egitim}
+
+Eğitim ayarları, koşudan önce sabitlenmiştir (Tablo~\ref{tab:dl001-config}). Optimizasyon Adam ile, $10^{-3}$ öğrenme oranıyla yapılır; her adımda gradyan normu 1{,}0 ile kırpılır. Dropout oranı 0{,}1'dir; ağırlık azaltma (weight decay) kullanılmamıştır. En çok 20 epoch öngörülmüş, doğrulama kaybı 3 epoch üst üste iyileşmezse eğitim durdurulmuştur. Model seçim ölçütü, eğitimden önce sabitlenen doğrulama kuantil kaybıdır (Eş.~\ref{eq:pinball}, üç kuantil); en düşük doğrulama kaybını veren epoch'un ağırlıkları saklanır.
+% TODO(review): Adam optimizasyon yöntemi için atıf (Kingma ve Ba) references.bib'de yok; eklenmesi önerilir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DL-001 eğitim yapılandırması ve ortamı.}
+  \label{tab:dl001-config}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Ayar} & \textbf{Değer} \\
+    \midrule
+    Öznitelik seti & B\_tight, 45 öznitelik (+ CNN değişkeni) \\
+    Pencere / ufuk & 96 adım / 4 adım \\
+    Kuantiller & 0{,}1; 0{,}5; 0{,}9 \\
+    İç boyut $d$ / dikkat başı / LSTM katmanı & 64 / 4 / 2 \\
+    Parametre sayısı & 1.323.112 \\
+    Yığın boyutu / öğrenme oranı & 256 / $10^{-3}$ (Adam) \\
+    En çok epoch / sabır & 20 / 3 \\
+    Dropout / gradyan kırpma & 0{,}1 / 1{,}0 \\
+    Seed & 42 (CuDNN deterministik) \\
+    Ortam & Colab, NVIDIA T4 GPU (2{,}30 CU/saat) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tekrarlanabilirlik için tüm rastgele üreteçler 42 tohumuyla başlatılmış ve CuDNN deterministik kipte çalıştırılmıştır (\texttt{trainer.py::set\_seed}). Eğitim ortamı ve GPU tipi tez sahibinin kararıyla seçilmiştir (ADR-014): eğitim Google Colab'da bir T4 GPU üzerinde, doğrulama ve test çıkarımları ile tüm açıklanabilirlik hesapları yerel CPU'da koşmuştur. Kontrol noktaları Drive'a yazılmış; final model dosyası ve ön işleme nesnesi SHA256 özetleriyle kayda geçirilmiş, test değerlendirmesinden önce \texttt{shasum -c} ile yeniden doğrulanmıştır.
+
+\paragraph{Ön koşular (smoke).} Tam eğitimden önce hat iki kısa koşuyla sınanmıştır. SMOKE-000'da tek bir yığına aşırı uyum denenmiş, kayıp 100 adımda 0{,}2628'den 0{,}0265'e inmiş ve sayısal kararsızlık görülmemiştir (22{,}6~sn). SMOKE-001a'da 100 eğitim yığınından sonra eğitim kaybı 0{,}4115'ten 0{,}1244'e düşmüş, doğrulama kaybı 0{,}1677 olmuştur. Bu koşular yalnız hattın çalıştığını gösterir; sonuç olarak raporlanmaz. İlk ölçümde yığın başına süre 0{,}448~sn idi. Profil çıkarımı darboğazın veri yükleme değil, VSN'deki değişken dilimlerinin geri yayılımı olduğunu gösterdi; dilimleme tek bir \texttt{unbind} işlemine indirilince süre T4'te 0{,}419'dan 0{,}206~sn'ye düştü.
+
+\paragraph{DL-001.} Final eğitim 5271~sn sürmüş (1{,}464 saat, yaklaşık 3{,}37 CU) ve yığın başına 0{,}253~sn ölçülmüştür. Tablo~\ref{tab:dl001-epoch} epoch başına kayıpları verir. Eğitim 8. epoch\footnote{Epoch'lar 0'dan numaralandırılmıştır; ``epoch 5'' altıncı geçiştir.} sonunda erken durmuş, doğrulama kaybının en düşük olduğu epoch 5 (0{,}1201) seçilmiştir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DL-001 epoch başına eğitim ve doğrulama sonuçları. Eğitim kaybı, yığın kayıplarının ağırlıksız ortalamasıdır; doğrulama RMSE'si dört ufkun havuzlanmış değeridir (kW). Kesişme, ham kuantil kesişme oranıdır.}
+  \label{tab:dl001-epoch}
+  \begin{tabular}{ccccc}
+    \toprule
+    \textbf{Epoch} & \textbf{Eğitim kaybı} & \textbf{Doğrulama kaybı} & \textbf{Doğrulama RMSE} & \textbf{Kesişme} \\
+    \midrule
+    0 & 0,1123 & 0,1330 & 1,0757 & 0,000 \\
+    1 & 0,1043 & 0,1281 & 1,0835 & 0,007 \\
+    2 & 0,1000 & 0,1297 & 1,1008 & 0,119 \\
+    3 & 0,0970 & 0,1232 & 1,0496 & 0,037 \\
+    4 & 0,0952 & 0,1211 & \textbf{1,0104} & 0,011 \\
+    \textbf{5} & 0,0937 & \textbf{0,1201} & 1,0307 & 0,001 \\
+    6 & 0,0926 & 0,1213 & 1,0357 & 0,011 \\
+    7 & 0,0916 & 0,1204 & 1,0353 & 0,028 \\
+    8 & 0,0907 & 0,1206 & 1,0213 & 0,002 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Model seçimi.} Doğrulama RMSE'sinde en iyi epoch 4'tür (1{,}010; seçilen epoch 5'te 1{,}031). Ancak seçim ölçütü eğitimden önce doğrulama kuantil kaybı olarak sabitlenmiştir; sonuç görüldükten sonra ölçüt değiştirilmemiş ve kural gereği epoch 5 kullanılmıştır (ADR-013 §8). Epoch 4'ün kontrol noktası saklanmadığı için bu epoch ayrıca değerlendirilemez.
+
+\paragraph{Aşırı uyum sinyali.} Eğitim kaybı her epoch düzenli olarak azalırken (0{,}1123'ten 0{,}0907'ye), doğrulama kaybı epoch 5'ten sonra yataylaşmıştır. Bu, hafif bir aşırı uyum sinyalidir. Ağırlık azaltma ile ikinci bir eğitim (DL-002) önceden şu tetiğe bağlanmıştı: doğrulamada kalıcılığa göre beceri negatif olursa. Tetik çalışmamıştır (Bölüm~8); ayrıca epoch 4--8 arasındaki doğrulama RMSE oynaması (yaklaşık 0{,}02), doğrulamada LightGBM ile aradaki farktan (0{,}0015) çok büyüktür. LightGBM sonucunu gördükten sonra yeni koşu eklemek doğrulama kümesinde çoklu deneme iyimserliği doğuracağından DL-001 dondurulmuş ve DL-002 koşulmamıştır. Sinyal, Bölüm~10'de sınırlılık olarak ele alınır.
+
+\paragraph{Kıyaslanabilirlik notu.} DL-001'in doğrulama RMSE'si (yaklaşık 1{,}03~kW), dört ufkun havuzlanmış değeridir ve yüksek klima yüklü Eylül--Ekim doğrulama döneminde ölçülmüştür. Bölüm~\ref{ch:bulgular}'teki 0{,}5051'lik çıta ise test döneminde ve $h = 1$'de ölçülmüştür. İki değer aynı tabloda ya da cümlede karşılaştırılmaz; çıtayla kıyas yalnız Bölüm~8'de, ortak test kümesinde yapılır.
+
+\section{Doğrulama ve Testler}
+\label{sec:cnntft-test}
+
+Mimari değişikliklerinde sentetik tensörlerle ileri geçiş ve şekil sınamaları (\texttt{tests/test\_model\_shapes.py}), pencere hizalaması ve sızıntı kuralları ise ayrı birim testleriyle (\texttt{tests/test\_sequences.py}, \texttt{tests/test\_leakage\_guards.py}) güvenceye alınmıştır. Bağımsız bir kod denetimi, çapa sonrasındaki girdiler bozulduğunda tahminlerin değişmediğini çalıştırarak göstermiş; kontrol noktası seçiminin, pinball formülünün, hedef--ufuk hizasının ve kW'a geri ölçeklemenin doğru olduğunu teyit etmiştir. Aynı denetim, otomatik testlerin kuantil sırası ve CNN kolunun gradyan yolu gibi bazı davranışları doğrudan sınamadığını da not etmiştir; bu davranışlar testlerle değil denetimdeki deneylerle doğrulanmıştır.
+% Denetim kaynağı: reports/reviews/R6a_triage.md
