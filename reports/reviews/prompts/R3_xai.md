@@ -17,4 +17,9 @@ Sorular:
 6. Spearman ρ (SHAP vs VSN) hesabı ve top-5 örtüşmesi tablolarla tutarlı mı?
 7. Testler gerçek hataları yakalayacak kadar güçlü mü?
 
+Önceki denetimlerden bilinenler (yeniden raporlama; üzerine inşa et ve tezde nasıl yazılacağını öner):
+- R6a: attention ufuk başına değil; dört ufuk ortak son temsili paylaşıyor. Attention yorumları buna göre sınırlanmalı mı?
+- R4-R6: "tamlık" 0,992 yalnız korelasyon (`tests/test_explainability.py` `corr > 0.9`); yerel örneklerde base+ΣSHAP−tahmin ≈ ±0,12 kW. Bu sapma örnekleme gürültüsü mü, yöntem kaynaklı mı (ham q50 vs sıralı kuantil medyanı, arka plan boyutu)?
+- R4-R7: sadakatte her top-5 için tek permütasyon; SHAP sıralaması test alt örneğinden üretilip test sadakatiyle sınanıyor; kayıttaki "en büyük ayrışmalar" listesi gerçek en büyükler değil. Yeniden eğitim gerektirmeyen en ucuz düzeltme ne?
+
 Raporu AGENTS.md biçiminde, son mesaj olarak ver.

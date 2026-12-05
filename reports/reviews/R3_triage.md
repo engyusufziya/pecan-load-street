@@ -1,0 +1,20 @@
+# R3 triyaj — Açıklanabilirlik: sadakat, SHAP, attention, VSN, segment (Codex gpt-6.2-astra high, 2026-12-05)
+
+Ham rapor: `R3_xai_codex.md`. Doğrulama: `segments.py:15–23` okundu; R2/R3/R4/R6/R8 sayıları `scratch/R3_verify.py` → `scratch/R3_verify.log` ile yayımlanmış CSV'lerden yeniden hesaplandı — **tümü Codex ile birebir**.
+Genel sonuç: VSN ortalaması, SHAP birimi (kW), attention hesabı, segment DST/solar_owner mantığı doğru. Sadakat §7a ölçütü iki kaynakta da karşılanıyor. **Hiçbir sayı, sıralama ya da "geçti" hükmü değişmiyor**; düzeltmeler tez ifadesi ve iki küçük kod işi.
+
+| Bulgu | Sınıf | Doğrulama | Eylem |
+|---|---|---|---|
+| R1 "Eki 16–31" etiketi (val yolunda Eylül NaN) | ✅ gerçek (etiket) | `segments.py:15` sabit sözlük; R7-R1, R4-R5 ile aynı. | Tur 4'te zaten var; düzeltme ay etiketini yerel yıl-aydan üretir (val yolu da düzelir). |
+| R2 Öğle örneğinde ΣSHAP tahmin yönünün tersi (+0,044 vs −0,076) | ⚠️ sınırlılık | Toplama hatası öğle +0,120817, akşam −0,116371 kW; üçü de ham q50 → kuantil sıralaması açıklamıyor. | Yerel SHAP şekillerine işaretli toplama hatası yazılır; tezde "arka plan (200) ve `nsamples` (200) duyarlılığı ölçülmedi". Yeni hesap yok. |
+| R3 SHAP "havuz" = 4 ham q50 ortalaması; sadakat "havuz" = sıralı q50 havuz RMSE; h=1 sadakat sütunu havuz sıralamasından | ✅ gerçek (belge) | h=1 SHAP top-5 ∩ VSN top-5 = **5/5**; havuz = 4/5. Permüte edilen SHAP beşlisi havuz sıralaması. | Tablo başlıkları: "açıklanan çıktı: 4 ham q50 ortalaması", "bozma ölçütü: sıralı q50 havuz RMSE". XAI-005 h=1 Δ (0,929) "h=1 SHAP beşlisi sonucu" diye aktarılmaz. |
+| R4 On çekim üstünlük kurmuyor; "0,004 fark gürültü içinde" ölçülmemiş | ⚠️ sınırlılık | `lag_1` içeren 2 rastgele grup ort. 0,581, diğer 8 ort. 0,011 kW; en büyük rastgele 0,625 < 0,693. VSN beşlisi 6, SHAP beşlisi 4 grupla kesişiyor. En küçük ulaşılabilir sıra p = 1/11 ≈ 0,091. | Tez cümlesi: "İki beşli de §7a ölçütünü karşıladı ve aynı on rastgele grubun tamamını aştı; grup başına tek permütasyon kullanıldığından iki yöntemin farkına belirsizlik atanmadı." Kayıttaki "gürültü içinde" ifadesi kaldırılır. |
+| R5 Panel permütasyonu zaman, hane ve sütunlar arası tutarlılığı birlikte bozuyor | ⚠️ sınırlılık | `fidelity.py:21–37` sütun başına bağımsız karıştırma (`hour_sin`/`hour_cos` tutarsızlaşır). | VSN = "val sıralamasının test dönemi duyarlılık kontrolü", SHAP = "test dönemi içi duyarlılık kontrolü". İsteğe bağlı Tur 4 testi: sütunların ortak permütasyon paylaşmadığını sınayan sentetik test. |
+| R6 Her çapa saatinde attention tepesi k=92–93 | ⚠️ sınırlılık | `attention_by_hour.csv`: 24 saatin tamamında argmax ∈ {k92, k93}. | Codex cümlesi kullanılır; "gece taban yükü" yalnız hipotez. R6a ile birlikte: dört ufuk ortak son sorgu, kafa ortalaması. |
+| R7 `cnn_local` 0,0526 girdilere dağıtılamaz | ✅ gerçek (belge) | XAI-001 "öznitelik düzeyindeki dağılımı SHAP ölçer" cümlesi yanıltıcı. | Cümle: "SHAP doğrudan yol ile CNN yolunun toplam etkisini içerir; dala özgü katkılar ayrıştırılmadı." |
+| R8 ρ = 0,6655; gerçek en büyük sıra farkları farklı; betik dosya sırasına bağımlı | ✅ gerçek (belge + küçük kod) | ρ=0,6654809, ρ_h1=0,7447958; en büyük farklar `temp_lag_24h` 24, `lag_672` 23, `month_sin` 22, `has_refrigerator1` 22. R4-R4/R7 ile aynı. | Kayıt + tez düzeltilir (Tur 4b). Tur 4: `explain_shap.py` `vsn_rank` öncesi `rank` kolonuna göre sıralar. |
+| R9 Solar segmenti oynaklığı ölçmüyor | ⚠️ sınırlılık | h=1 fark solarlı +0,0170, solarsız −0,0019 kW; havuz +0,0497 / +0,0142. | "Güneş oynaklığına işaret eder" → hipotez olarak yazılır. R4-R5 ile aynı yön. |
+
+**Tur 4 kod listesine eklenecek:** (13) `explain_shap.py` vsn_rank'i `rank` kolonundan üret (R8); (14, isteğe bağlı) sadakat permütasyonu için sütun-bağımsızlık testi (R5). R1 mevcut segment maddesine "yerel yıl-ay" olarak birleşir.
+**Tur 4b belge paketine eklenecek:** XAI-001 cnn_local cümlesi, XAI-002/005 başlık ve "gürültü" ifadesi, XAI-003 attention cümlesi, EVAL-006 solar yorumu, yerel SHAP toplama hatası notu.
+**Denetim turu (R1–R7) tamamlandı.**
