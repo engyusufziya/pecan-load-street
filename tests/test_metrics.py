@@ -196,6 +196,20 @@ class TestDieboldMariano:
         res = diebold_mariano(y_true, p1, p2)
         assert res["n"] == 3
 
+    def test_negative_hac_variance_raises(self):
+        # d_t = +1, −1, +1, … → γ0 = 1, γ1 ≈ −1 → h=2'de var_d < 0 (seri sabit değil)
+        n = 100
+        y_true = np.zeros(n)
+        p1 = np.where(np.arange(n) % 2 == 0, np.sqrt(2.0), 0.0)
+        p2 = np.ones(n)
+        with pytest.raises(ValueError, match="negatif HAC"):
+            diebold_mariano(y_true, p1, p2, h=2)
+
+    def test_constant_nonzero_loss_diff_still_infinite(self):
+        y_true = np.zeros(10)
+        res = diebold_mariano(y_true, np.zeros(10), np.ones(10))
+        assert res["dm_stat"] == -np.inf and res["p_value"] == 0.0
+
 
 def _grouped_frame(n_groups: int, n_per_group: int, seed: int) -> pd.DataFrame:
     """Grup (zaman damgası) başına n_per_group hane; p1 p2'den isabetli."""
@@ -234,6 +248,16 @@ class TestGroupedDM:
         assert got["dm_stat"] == pytest.approx(expected)
         assert got["mean_loss_diff"] == pytest.approx(d.mean())
 
+    def test_missing_prediction_drops_row_for_both_models(self):
+        # p1'de bir hane eksik → o satır p2'nin ortalamasından da düşmeli
+        f = _grouped_frame(50, 2, seed=3)
+        f.loc[0, "p1"] = np.nan
+        got = grouped_dm(f, "p1", "p2", by="key", h=1, power=2)
+        expected = grouped_dm(f.drop(index=0), "p1", "p2", by="key", h=1, power=2)
+        assert got["n"] == 50
+        assert got["mean_loss_diff"] == pytest.approx(expected["mean_loss_diff"])
+        assert got["dm_stat"] == pytest.approx(expected["dm_stat"])
+
     def test_row_order_does_not_matter(self):
         f = _grouped_frame(80, 3, seed=3)
         shuffled = f.sample(frac=1.0, random_state=0)
@@ -254,6 +278,11 @@ class TestHolmAdjust:
 
     def test_single_test_unchanged(self):
         np.testing.assert_allclose(holm_adjust([0.03]), [0.03])
+
+    @pytest.mark.parametrize("bad", [np.nan, -0.1, 1.5])
+    def test_invalid_p_raises(self, bad):
+        with pytest.raises(ValueError, match="geçersiz p"):
+            holm_adjust([0.001, bad, 0.2])
 
 
 class TestNaiveBaselines:

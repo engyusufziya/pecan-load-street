@@ -314,7 +314,11 @@ def diebold_mariano(
         gamma.append(float(np.dot(d_c[k:], d_c[:-k])) / n)
     var_d = (gamma[0] + 2.0 * sum(gamma[1:])) / n
 
-    if var_d <= 0:
+    if var_d < 0:
+        # h > 1'de dikdörtgen çekirdek sabit olmayan seride de negatif varyans verebilir;
+        # ±∞ ve p = 0 üretmek yerine durur (R2 denetimi, Tur 4).
+        raise ValueError(f"DM: negatif HAC varyansı (var_d={var_d:.3e}, h={h}, n={n})")
+    if var_d == 0:
         # Kayıp farkı sabit: fark yoksa anlamsız, varsa sonsuz kanıt.
         dm = 0.0 if d_bar == 0 else float(np.sign(d_bar) * np.inf)
         p = 1.0 if d_bar == 0 else 0.0
@@ -364,7 +368,9 @@ def grouped_dm(
         "loss_1": np.abs(frame["y"] - frame[pred_1]) ** power,
         "loss_2": np.abs(frame["y"] - frame[pred_2]) ** power,
     })
-    mean_loss = losses.groupby(frame[by]).mean()
+    # Ortak maske: iki model de aynı hane satırları üzerinden ortalanır (R2 denetimi, Tur 4).
+    common = np.isfinite(losses).all(axis=1)
+    mean_loss = losses[common].groupby(frame.loc[common, by]).mean()
     return diebold_mariano(
         np.zeros(len(mean_loss)), mean_loss["loss_1"].to_numpy(), mean_loss["loss_2"].to_numpy(),
         h=h, power=1,
@@ -378,6 +384,9 @@ def holm_adjust(p_values) -> np.ndarray:
     Düzeltilmiş değerler sıralamada azalmaz ve 1'de kesilir. Düzeltilmiş p < α → ret.
     """
     p = np.asarray(p_values, dtype=float)
+    if not np.all((p >= 0) & (p <= 1)):
+        # NaN, max() içinde önceki değeri korur ve sessizce anlamlılık atar (R2 denetimi, Tur 4).
+        raise ValueError(f"Holm: geçersiz p değeri (NaN ya da [0, 1] dışı): {p}")
     m = p.size
     adjusted = np.empty(m)
     running_max = 0.0
