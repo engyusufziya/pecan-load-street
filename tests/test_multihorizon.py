@@ -184,6 +184,15 @@ class TestAnchorsAndCommonSet:
         with pytest.raises(ValueError):
             anchor_arrays(long, 2)
 
+    @pytest.mark.parametrize("dataid,t0_offset", [([100, 200], [0, 0]), ([100, 100], [0, 1])])
+    def test_anchor_arrays_rejects_blocks_mixing_anchors(self, dataid, t0_offset):
+        # A çapasının yalnız h=1'i, B çapasının yalnız h=2'si var → h deseni 1,2 tutar ama çapa farklı
+        t0 = pd.Timestamp("2018-09-01", tz="UTC") + pd.to_timedelta(np.array(t0_offset) * 15, unit="min")
+        long = pd.DataFrame({"dataid": dataid, "t0_utc": t0, "h": [1, 2],
+                             "y": 0.0, "y_persist": 0.0, "q50_raw": 0.0})
+        with pytest.raises(ValueError, match="çapa bloğunda"):
+            anchor_arrays(long, 2)
+
     def test_common_mask_drops_anchor_if_any_model_horizon_missing(self):
         a = np.ones((4, 2))
         b = np.ones((4, 2))

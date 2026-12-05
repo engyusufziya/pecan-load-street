@@ -118,6 +118,12 @@ def anchor_arrays(
     n = len(p) // horizon
     if len(p) != n * horizon or not (p["h"].to_numpy().reshape(n, horizon) == np.arange(1, horizon + 1)).all():
         raise ValueError("Her çapada h = 1…H satırlarının tamamı olmalı.")
+    # h deseni tutsa da blok iki ayrı çapayı birleştirebilir (ör. A'nın h=1'i + B'nin h=2'si);
+    # her blokta (dataid, t0) aynı olmalı (R6b denetimi, Tur 4).
+    for col in ("dataid", "t0_utc"):
+        block = p[col].to_numpy().reshape(n, horizon)
+        if not (block == block[:, :1]).all():
+            raise ValueError(f"Bir çapa bloğunda {col} farklı: eksik ufuk başka çapayla birleşmiş.")
     anchors = p.iloc[::horizon][["dataid", "t0_utc"]].reset_index(drop=True)
     qcols = sorted((c for c in p.columns if c.startswith("q") and c.endswith("_raw")),
                    key=lambda c: int(c[1:-4]))
