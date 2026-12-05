@@ -1,6 +1,6 @@
 # Pecan Load Forecasting
 
-Elektrik yük tahmini (Pecan Street benzeri veri) için araştırma ve tez iskeleti.
+Konut net yükü tahmini (CNN-TFT + SHAP) lisans tezi: Pecan Street Dataport, Austin TX, 2018 tam yıl, 25 hane, 15 dk çözünürlük. Hedef `net_load` = sayaçtaki işaretli `grid` (ADR-011). Sıcaklık: Open-Meteo 2018 saatlik `temperature_2m` (`data/raw/open-meteo-30.26N97.69W157m.csv`).
 
 ## Kurulum
 
