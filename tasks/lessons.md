@@ -37,3 +37,8 @@
 
 **Desen:** torch, LightGBM (Homebrew) ve sklearn ayrı libomp kopyaları yüklüyor (`threadpoolctl` ile görüldü). Aynı süreçte ikinci yüklenen kütüphanenin paralel hesabı segfault veriyor: torch önce gelirse LightGBM, LightGBM önce gelirse torch çöküyor. Import sırası tek başına çözmüyor.
 **Kural:** Bir süreçte ya torch ya LightGBM hesabı koşar. LightGBM betiklerinde `import lightgbm`, torch'u yükleyen modüllerden önce gelir (`evaluate_baselines.py`). Birim testlerinde LightGBM hesabı yerine sahte booster kullanılır (`tests/test_multihorizon.py::FakeBooster`); gerçek `.pkl`'ler ayrı süreçte val provasıyla sınanır.
+
+## 2026-12-05 — Veri kaynağı hakkında hükümden önce data/raw/'a bak
+
+**Desen:** Gün öncesi (h=96) tahmin taslağında "Pecan'da hava tahmini yok" denildi. `data/raw/open-meteo-30.26N97.69W157m.csv` dosyasına bakılmamıştı: 2018 saatlik gerçekleşen `temperature_2m` (Open-Meteo arşivi, GMT, 8.760 saat). Gerçekleşen sıcaklık var; tahmin edilmiş sıcaklık yok. İkisinin ayrımı K2 seçeneklerini (oracle üst sınır · gürültülü sentetik tahmin · yalnız gecikmeli) belirliyor.
+**Kural:** Bir veri kaynağının var olup olmadığı ya da ne içerdiği hakkında karar veya seçenek önermeden önce `data/raw/` listelenir ve ilgili dosyanın başlığı ile zaman aralığı okunur.
