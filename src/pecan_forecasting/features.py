@@ -541,34 +541,8 @@ def merge_weather(
 # ─────────────────────────────────────────────
 # 5. Kronolojik bölme
 # ─────────────────────────────────────────────
-
-def chronological_split(
-    df: pd.DataFrame,
-    train_ratio: float = 0.70,
-    val_ratio: float = 0.15,
-    timestamp_col: str = "local_15min",
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Zamansal sızıntı olmadan kronolojik train/val/test bölmesi.
-
-    Oranlar: train=%70, val=%15, test=%15 (varsayılan).
-    Shuffle yapılmaz; sıralama kesinlikle kronolojiktir.
-    """
-    if not 0 < train_ratio < 1:
-        raise ValueError(f"train_ratio 0-1 arasında olmalı, alınan: {train_ratio}")
-    if not 0 < val_ratio < 1:
-        raise ValueError(f"val_ratio 0-1 arasında olmalı, alınan: {val_ratio}")
-    if train_ratio + val_ratio >= 1.0:
-        raise ValueError("train_ratio + val_ratio < 1.0 olmalı.")
-
-    df = df.sort_values(timestamp_col).reset_index(drop=True)
-    n = len(df)
-    train_end = int(n * train_ratio)
-    val_end   = int(n * (train_ratio + val_ratio))
-    return (
-        df.iloc[:train_end].copy(),
-        df.iloc[train_end:val_end].copy(),
-        df.iloc[val_end:].copy(),
-    )
+# Oran bazlı bölme kaldırıldı (bir zaman damgasını iki bölüme ayırabiliyordu; R1 denetimi,
+# Tur 4). Tek yetkili split: `data.chronological_split` (ADR-009 tarih sınırları).
 
 
 # ─────────────────────────────────────────────

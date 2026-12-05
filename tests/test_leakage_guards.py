@@ -85,6 +85,11 @@ class TestChronologicalSplit:
         per_household_max = train.groupby("dataid")["ts_utc"].max()
         assert per_household_max.nunique() == 1
 
+    def test_ratio_based_split_removed(self):
+        """Tek yetkili split `data.chronological_split`; oran bazlı eski yol geri gelmemeli."""
+        import pecan_forecasting.features as features
+        assert not hasattr(features, "chronological_split")
+
 
 # ─────────────────────────────────────────────
 # 2. Feature seti sözleşmeleri
