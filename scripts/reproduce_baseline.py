@@ -1,4 +1,4 @@
-"""Baseline yeniden üretilebilirlik doğrulaması (Faz 1 — Konsolidasyon, REPRO-001).
+"""Baseline yeniden üretilebilirlik doğrulaması (Faz 1 — Konsolidasyon; güncel koşu REPRO-002).
 
 Kayıtlı checkpoint'lerden (xgb_B.ubj, lgb_B.pkl, catboost_B.cbm) test metriklerini
 yeniden hesaplar ve `reports/tables/model_benchmark.csv` ile karşılaştırır.
@@ -110,10 +110,17 @@ def prepare_catboost(data: pd.DataFrame, feat_cols_base: list, fit_imputer=None)
 
 def compare(label: str, reproduced: dict, expected: pd.Series) -> tuple[bool, list[str]]:
     problems = []
+    # NaN farkı `diff > tol`'u False yapıp sessizce geçiyordu; satır sayısı da sınanmıyordu (R6b/R4 denetimi, Tur 4)
+    if int(reproduced["n_test"]) != int(expected["n_test"]):
+        problems.append(f"n_test: repro={int(reproduced['n_test'])} csv={int(expected['n_test'])}")
     for metric, tol in TOL.items():
-        diff = abs(reproduced[metric] - float(expected[metric]))
+        got, want = float(reproduced[metric]), float(expected[metric])
+        if not (np.isfinite(got) and np.isfinite(want)):
+            problems.append(f"{metric}: sonlu değil (repro={got} csv={want})")
+            continue
+        diff = abs(got - want)
         if diff > tol:
-            problems.append(f"{metric}: repro={reproduced[metric]:.6f} csv={float(expected[metric]):.6f} Δ={diff:.6f}")
+            problems.append(f"{metric}: repro={got:.6f} csv={want:.6f} Δ={diff:.6f}")
     return (not problems), problems
 
 
@@ -122,7 +129,7 @@ def main() -> int:
     expected_df = pd.read_csv(BENCHMARK_CSV).set_index("model")
 
     print("=" * 70)
-    print("BASELINE YENİDEN ÜRETİLEBİLİRLİK DOĞRULAMASI (REPRO-001)")
+    print("BASELINE YENİDEN ÜRETİLEBİLİRLİK DOĞRULAMASI (REPRO-002)")
     print("=" * 70)
 
     df = load_eda_dataset(drop_flag2=True)
