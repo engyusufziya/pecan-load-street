@@ -104,6 +104,11 @@ class TestTestGuard:
         with pytest.raises(RuntimeError, match="zaten"):
             ev.check_test_allowed("test", True, out, "DL-001")
 
+    def test_max_batches_refused_on_test_only(self, tmp_path):
+        ev.check_test_allowed("val", False, tmp_path / "m.csv", "DL-001", max_batches=20)
+        with pytest.raises(RuntimeError, match="max-batches"):
+            ev.check_test_allowed("test", True, tmp_path / "m.csv", "DL-009", max_batches=20)
+
 
 class TestUpsert:
     def test_rerun_replaces_rows(self, tmp_path):

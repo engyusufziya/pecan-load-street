@@ -65,10 +65,15 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def check_test_allowed(split: str, confirm_test: bool, out: Path, run_id: str) -> None:
+def check_test_allowed(
+    split: str, confirm_test: bool, out: Path, run_id: str, max_batches: int | None = None
+) -> None:
     """Test kümesi ikinci kez ya da onaysız değerlendirilemez (ADR-013 §8)."""
     if split != "test":
         return
+    if max_batches is not None:
+        # Kısmi test bakışı CSV'ye yazılmadan kayıt dışı kalırdı (R6a denetimi, Tur 4)
+        raise RuntimeError("Test kümesinde --max-batches kullanılmaz; süre ölçümü val'de yapılır.")
     if not confirm_test:
         raise RuntimeError("Test kümesi --confirm-test olmadan değerlendirilmez (ADR-013 §8).")
     if out.exists():
@@ -165,7 +170,7 @@ def predictions_frame(panel, anchors, y, q_raw, persist, quantiles) -> pd.DataFr
 def main() -> None:
     args = parse_args()
     run_id = args.run_dir.name
-    check_test_allowed(args.split, args.confirm_test, args.out, run_id)
+    check_test_allowed(args.split, args.confirm_test, args.out, run_id, args.max_batches)
     set_seed(args.seed)
     device = get_device(args.device)
 
