@@ -9,3 +9,8 @@
 - **Bulgular:** Veri sözlüğü eski hedef formülü; yuvarlamalar (ρ 0,6655, Δ 0,025, val farkı 0,0015); en düşük sMAPE RF; sadakat tek permütasyon → üstünlük iddiası yok; attention tepesi her saatte k=92–93; yerel SHAP toplama hatası ±0,12 kW; h=1 SHAP top-5 = VSN top-5 (5/5).
 - **Tur 4 (kod, 14):** önceki 10 + EVAL-008 kuyruk CSV'si/betik scripts'e, REPRO-002 başlığı, explain_shap vsn_rank sıralaması, (ops.) permütasyon bağımsızlık testi. **Tur 4b (belge):** sözlük, experiment_log, reproducibility.md, README, XAI cümleleri.
 - **Sonraki ilk iş:** Tur 4 kod düzeltmeleri, sırayla (her biri test + commit).
+
+**Oturum 3**
+- **Yapılan:** Tur 4 kod 13/13 bitti. Bu oturum: D11 `3e9e525` (`metrics.quantile_tail_table` + `scripts/quantile_tails.py` → `reports/tables/quantile_tails.csv`, R7 log'uyla birebir), E12 `f5d5f16` (`vsn_feature_ranks`: vsn_rank kayıtlı `rank` kolonundan; 45/45 aynı), E13 `a947ab2` (permütasyon sütun başına bağımsız; ortak-permütasyon mutantı testte düşüyor). Pytest 217 passed.
+- **Sonuç:** Raporlanan hiçbir sayı değişmedi; kuyruk asimetrisi artık tekrar üretilebilir tablo (test havuz %5,99 / %14,10; h=3 %1,89 / %16,53).
+- **Sonraki ilk iş:** Tur 4b belge paketi — triyajlardan belge eylemlerini dosya başına liste + süreyle çıkar (sözlük, experiment_log [EVAL-006 "2018-10 kısmi ay", quantile_tails], reproducibility.md, README, XAI cümleleri); sonra tez yazımı.
