@@ -1,0 +1,5 @@
+- **Yapılan:** Bağımsız Codex denetimi Tur 1 (R6a CNN-TFT, R6b ML) + Tur 2'nin R7'si (metrik) tamamlandı; triyajlar `reports/reviews/R{6a,6b,7}_triage.md`. Gelecek sızıntısı yok; raporlanan sayı değişmiyor.
+- **Bulgular:** Ad "TFT'den esinlenen CNN–LSTM hibriti"; ana rakip h=1 testi görüldükten sonra seçildi (tezde yazılacak); R7 betiği 40/40 eşleşti; EVAL-008: kalibrasyon asimetrik (test alt %6,0 / üst %14,1).
+- **Kararlar:** Codex effort `high` (xhigh değil), koşular sırayla (paralel yok); birincil metrik RMSE, MAE ikincil; yeniden eğitim yok (sızıntı yok, test görüldü).
+- **Tur 4 kod listesi (10):** DM var_d<0, grouped_dm maske, holm NaN, check_preprocess imputer, chronological_split sil, compare NaN/n_test, anchor_arrays anahtar, test+--max-batches reddi, segment Ekim etiketi, skill/WAPE sıfır payda.
+- **Sonraki ilk iş:** R4 (kayıt tutarlılığı) Codex koşusu, `high`, tek başına; sonra R3 (XAI, R6a R1 attention notuyla).
