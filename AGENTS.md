@@ -13,8 +13,12 @@ adversarial but evidence-based: every finding must point to code, a test, or a l
    read `.env`. Do not load the parquet files from Python either. Reason from code, tests,
    `reports/tables/*.csv` and `experiments/experiment_log.md`.
 3. **Do not read** `*.pdf`, `.cursor/`, `.claude/`, `second_brain/`, `notebooks/` unless the
-   review prompt names them.
-4. **The test set has been seen and the model is frozen** (DL-001, see ADR-013 note in
+   review prompt names them. Exception: the ADRs in
+   `second_brain/second_brain/02_planlama/architecture_decisions.md` may always be read.
+   The tests never touch `data/` (`tests/conftest.py` builds synthetic panels).
+4. You run in a read-only sandbox. A test that fails only because it cannot write a file (cache,
+   tmp, figure) is a sandbox artefact, not a finding; mention it once and move on.
+5. **The test set has been seen and the model is frozen** (DL-001, see ADR-013 note in
    `experiments/experiment_log.md`). Do not recommend retraining, tuning or changing features. If
    something should have been done differently, report it as a *limitation to state in the
    thesis*, not as a fix.
