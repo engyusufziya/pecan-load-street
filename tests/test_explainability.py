@@ -13,6 +13,7 @@ matplotlib.use("Agg")  # testte pencere açılmaz
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 import torch  # noqa: E402
 from matplotlib.colors import same_color  # noqa: E402
@@ -25,6 +26,7 @@ from pecan_forecasting.explainability import (  # noqa: E402
     plot_attention_profile,
     plot_fidelity,
     plot_vsn_importance,
+    vsn_feature_ranks,
     vsn_variable_importance,
 )
 from pecan_forecasting.models.hybrid import CNNTFTHybrid  # noqa: E402
@@ -145,3 +147,21 @@ def test_shap_feature_importance_sums_time_before_abs():
     imp = shap_feature_importance(v)
     assert imp.shape == (2, 1)
     np.testing.assert_allclose(imp[:, 0], [1.25, 1.0])
+
+
+def test_vsn_feature_ranks_follow_rank_column_not_row_order():
+    """R3/R8 (Tur 4): karıştırılmış VSN tablosu aynı sırayı verir; `cnn_local` dışarıda, 1…F."""
+    vsn = pd.DataFrame({
+        "feature": ["lag_1", "grid_1m_range_lag_1", "cnn_local", "solar_normalized_lag_1"],
+        "weight_mean": [0.24, 0.09, 0.05, 0.04],
+        "rank": [1, 2, 3, 4],
+        "kind": ["feature", "feature", "cnn", "feature"],
+    })
+    expected = pd.DataFrame({
+        "feature": ["lag_1", "grid_1m_range_lag_1", "solar_normalized_lag_1"],
+        "vsn_rank": [1, 2, 3],
+    })
+    shuffled = vsn.sample(frac=1, random_state=3).reset_index(drop=True)
+    assert shuffled["feature"].tolist() != vsn["feature"].tolist()
+    pd.testing.assert_frame_equal(vsn_feature_ranks(vsn), expected)
+    pd.testing.assert_frame_equal(vsn_feature_ranks(shuffled), expected)

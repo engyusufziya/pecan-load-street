@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import torch
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -97,6 +98,19 @@ def vsn_variable_importance(
         raise ValueError(f"VSN {len(weights_mean)} değişken veriyor, {len(names)} isim verildi.")
 
     return dict(zip(names, weights_mean.numpy().tolist()))
+
+
+def vsn_feature_ranks(vsn: pd.DataFrame) -> pd.DataFrame:
+    """VSN tablosundan yalnız öznitelikler arası sıra (`cnn_local` hariç, 1…F).
+
+    Sıra dosyadaki satır düzeninden değil kayıtlı `rank` kolonundan gelir (R3/R8 denetimi,
+    Tur 4); tablo karıştırılmış okunsa da sonuç aynıdır.
+
+    Returns:
+        `feature`, `vsn_rank` kolonları; `vsn_rank` artan sırada.
+    """
+    feat = vsn[vsn["kind"] == "feature"].sort_values("rank", kind="stable", ignore_index=True)
+    return pd.DataFrame({"feature": feat["feature"], "vsn_rank": np.arange(1, len(feat) + 1)})
 
 
 # VSN figürü renkleri: dataviz referans paleti, açık yüzey (validate_palette.js: tüm denetimler geçti)

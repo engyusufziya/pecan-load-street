@@ -45,6 +45,7 @@ from pecan_forecasting.explainability import (  # noqa: E402
     compute_shap_values,
     plot_vsn_importance,
     shap_feature_importance,
+    vsn_feature_ranks,
 )
 from pecan_forecasting.models.hybrid import CNNTFTHybrid  # noqa: E402
 from pecan_forecasting.sequences import WindowDataset, prepare_panel, split_anchors, window_anchors  # noqa: E402
@@ -139,10 +140,8 @@ def main() -> None:
     }).sort_values("mean_abs_shap_kw", ascending=False, ignore_index=True)
     table["rank"] = np.arange(1, len(table) + 1)
     table["kind"] = "feature"
-    vsn = pd.read_csv(args.vsn)
-    vsn = vsn[vsn["kind"] == "feature"].reset_index(drop=True)
-    vsn["vsn_rank"] = np.arange(1, len(vsn) + 1)   # yalnız öznitelikler arasında yeniden sıralanır
-    table = table.merge(vsn[["feature", "vsn_rank"]], on="feature", how="left")
+    vsn = vsn_feature_ranks(pd.read_csv(args.vsn))   # kayıtlı rank'e göre, yalnız öznitelikler arasında
+    table = table.merge(vsn, on="feature", how="left")
     if table["vsn_rank"].isna().any():
         raise ValueError("VSN tablosunda olmayan öznitelik var.")
     table.to_csv(TABLES / "shap_importance.csv", index=False, float_format="%.6f")
