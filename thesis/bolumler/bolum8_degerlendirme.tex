@@ -1,0 +1,171 @@
+% =====================================================================
+%  BÖLÜM 8 — Değerlendirme  (Bitirme 2, TASLAK)
+%  Sayılar: reports/thesis_facts/B8.md (EVAL-001…008; reports/tables/*.csv)
+%  Protokol: ADR-013 (testten önce sabitlendi)
+% =====================================================================
+
+\chapter{Değerlendirme}
+\label{ch:degerlendirme}
+
+Bu bölüm, Bölüm~\ref{ch:cnntft}'de eğitilen hibrit modeli başlangıç modelleriyle karşılaştırır. Önce, model eğitilmeden önce sabitlenen karşılaştırma protokolü tanıtılır. Ardından doğrulama dönemi bulguları, test dönemindeki nokta tahmini başarımı, Diebold--Mariano testleri, olasılıksal tahminlerin kalibrasyonu ve segment çözümlemeleri sunulur.
+
+\section{Karşılaştırma Protokolü}
+\label{sec:deg-protokol}
+
+Protokol (ADR-013), sonuçlar görüldükten sonra kural seçilmesini önlemek için hibrit model eğitilmeden önce yazılmış ve onaylanmıştır. Temel ilkeleri şunlardır:
+
+\begin{itemize}
+  \item \textbf{Ortak küme.} Bütün modeller aynı (hane, $t_0$) çiftleri üzerinde ölçülür: her modelin dört ufkun tamamı için geçerli tahmini olan, hedefleri tümüyle test döneminde kalan ve hane sınırını aşmayan pencereler. Test için bu küme 184.335 çapadan (737.340 tahmin) oluşur. Her tabloda örneklem büyüklüğü verilir.
+  \item \textbf{Çok ufuklu başlangıç modelleri.} Kalıcılık $\hat{y}(t_0+h) = y(t_0)$, bir gün önceki değer (SN\_lag96) ve ufuk başına ayrı bir model eğitilen LightGBM (``LightGBM direct'', BASE-024). LightGBM direct'in $h = 1$ modeli, Bölüm~\ref{ch:bulgular}'teki çıta modeliyle (BASE-018) birebir aynıdır.
+  \item \textbf{Metrikler.} Birincil metrik kW cinsinden RMSE'dir; ikincil metrikler MAE, kalıcılığa göre beceri ($1 - \mathrm{RMSE}/\mathrm{RMSE}_{\text{kalıcılık}}$) ve WAPE ($\sum|e| / \sum|y|$)'dir. Net yükün bir bölümü negatif ve sıfıra yakın olduğundan yüzde tabanlı metrikler (MAPE, sMAPE) ana tablodan çıkarılmıştır. Olasılıksal metrikler yalnız hibrit model için betimsel olarak verilir.
+  \item \textbf{Test bir kez.} Model ve hiperparametre seçimi yalnız doğrulama kümesinde yapılmış, test kümesi final model için bir kez kullanılmıştır. Test sonucu görüldükten sonra hiçbir ayar ya da model değiştirilmemiştir.
+  \item \textbf{Çıta ölçütü.} ``Çıta aşıldı'' iddiası yalnız $h = 1$, ortak test kümesi ve birincil Diebold--Mariano testi ile kurulabilir. Dört ufkun havuzlanmış değeri ve doğrulama değerleri çıta cümlesine girmez.
+\end{itemize}
+
+\paragraph{İstatistiksel test.} İki tahminin doğruluğu Diebold--Mariano (DM) testiyle karşılaştırılır~\cite{Diebold1995}: kayıp farkı $d_t = L(e^{(1)}_t) - L(e^{(2)}_t)$ serisinin ortalamasının sıfırdan farkı sınanır; uzun dönem varyans $h-1$ gecikmeye kadar otokovaryanslarla tahmin edilir. Küçük örneklemde ve $h > 1$'de aşırı reddetmeyi azaltmak için Harvey--Leybourne--Newbold (HLN) düzeltmesi uygulanır~\cite{Harvey1997}. Test dönemindeki 25 hane aynı zaman damgasını paylaştığı ve hataları ilişkili olduğu için, hane satırları bağımsız gözlem sayılmaz: kayıp farkı her hedef zaman damgasında haneler üzerinden ortalanır (n = 7.389). Birincil hipotez aile içindeki dört ufuk için Holm yöntemiyle düzeltilir~\cite{Holm1979} ($\alpha = 0{,}05$, çift yönlü). Kayıp farkı serisinin $h-1$ gecikmenin ötesinde otokorelasyon taşıması olasılığına karşı, kayıp farkı UTC gününe ortalanarak (n = 77) $h = 1$ testi sağlamlık kontrolü olarak yinelenir. Sonuç üç kategoriden biriyle yazılır: \emph{anlamlı daha iyi}, \emph{ayırt edilemez} ya da \emph{anlamlı daha kötü}.
+
+\paragraph{Rakip seçimi üzerine not.} Hibrit modelin ana rakibi olarak LightGBM, Bölüm~\ref{ch:bulgular}'teki tek adımlı test sonuçları (BASE-018) bilinerek seçilmiştir; yani rakip seçimi test kümesine bakılarak yapılmıştır. Bu seçim hibrit modelin lehine değil aleyhinedir (en güçlü başlangıç modeli seçilmiştir). Ayrıca Bölüm~\ref{sec:deg-boost}'te gösterildiği gibi LightGBM ile CatBoost istatistiksel olarak ayırt edilemez; dolayısıyla seçimin sonuca etkisinin sınırlı olması beklenir.
+
+\section{Doğrulama Dönemi Bulguları}
+\label{sec:deg-val}
+
+Doğrulama dönemi (Eylül -- 15 Ekim), eğitim döneminde hiç görülmeyen sonbahar mevsimini ve yüksek klima yükünü içerir; bu nedenle mutlak hata düzeyi test döneminden belirgin biçimde yüksektir. Bu dönemin değerleri test sonuçlarıyla ve çıtayla aynı tabloda karşılaştırılmaz. Hibrit modelin kalıcılığa göre becerisi dört ufkun hepsinde pozitiftir (0{,}281, 0{,}234, 0{,}198 ve 0{,}208; EVAL-001). Önceden konan DL-002 tetiği (negatif beceri) bu nedenle çalışmamıştır.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Doğrulama dönemi, ortak küme RMSE değerleri (kW; EVAL-002). Çıtayla karşılaştırılmaz.}
+  \label{tab:deg-val}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Model} & $h=1$ & $h=2$ & $h=3$ & $h=4$ & \textbf{Havuz} \\
+    \midrule
+    CNN-TFT (DL-001) & \textbf{0,853} & \textbf{1,011} & 1,097 & 1,138 & 1,031 \\
+    LightGBM direct  & 0,898 & 1,020 & \textbf{1,074} & \textbf{1,112} & \textbf{1,029} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tablo~\ref{tab:deg-val}'e göre doğrulamada hibrit model ilk iki ufukta, LightGBM son iki ufukta öndedir; havuzlanmış fark yalnız 0{,}0015~kW'tır. İki model ailesi de seçimini doğrulama kümesinde yaptığı için (LightGBM erken durdurmayı, hibrit model epoch seçimini) bu kıyas iki aile için de iyimserdir; temiz karşılaştırma testtedir.
+
+\section{Test Dönemi Nokta Tahmini Başarımı}
+\label{sec:deg-test}
+
+Tablo~\ref{tab:deg-test} test dönemindeki RMSE değerlerini verir. İlk satır, Bölüm~\ref{ch:bulgular}'teki başlık çıtasıdır (tam test kümesi). Ortak kümede LightGBM'in $h = 1$ değeri dördüncü basamağa kadar aynı kalmıştır.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test dönemi RMSE değerleri (kW). Başlık çıtası tam test kümesinde (n = 184.509), diğer satırlar ortak kümede (ufuk başına n = 184.335) hesaplanmıştır. En iyi değerler koyu gösterilmiştir.}
+  \label{tab:deg-test}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Model} & $h=1$ & $h=2$ & $h=3$ & $h=4$ & \textbf{Havuz} \\
+    \midrule
+    Başlık çıtası: LightGBM (BASE-018) & 0,5051 & -- & -- & -- & -- \\
+    \midrule
+    LightGBM direct (BASE-024) & \textbf{0,5051} & \textbf{0,6565} & \textbf{0,7216} & \textbf{0,7631} & \textbf{0,6688} \\
+    CNN-TFT (DL-001)           & 0,5174 & 0,6736 & 0,7794 & 0,8316 & 0,7107 \\
+    Kalıcılık                  & 0,6105 & 0,7986 & 0,8928 & 0,9675 & 0,8282 \\
+    SN\_lag96                  & 1,2796 & 1,2793 & 1,2790 & 1,2788 & 1,2792 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+LightGBM direct, RMSE'de dört ufkun hepsinde öndedir; hibrit modelle arasındaki fark $h = 1$'de 0{,}012~kW iken $h = 4$'te 0{,}069~kW'a çıkar. Doğrulamada hibrit modelin önde olduğu ilk iki ufukta sıralama testte tersine dönmüştür. Bu, Bölüm~\ref{ch:cnntft}'te not edilen aşırı uyum sinyaliyle ve doğrulamadaki seçim iyimserliğiyle tutarlıdır. Her iki öğrenilmiş model de kalıcılığı her ufukta geçer: becerisi LightGBM için 0{,}173--0{,}211, hibrit model için 0{,}127--0{,}157 aralığındadır (havuzda sırasıyla 0{,}192 ve 0{,}142).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test dönemi, ortak küme MAE (kW) ve kalıcılığa göre beceri.}
+  \label{tab:deg-mae}
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{Metrik} & \textbf{Model} & $h=1$ & $h=2$ & $h=3$ & $h=4$ & \textbf{Havuz} \\
+    \midrule
+    MAE    & LightGBM direct & 0,2618 & 0,3496 & \textbf{0,3928} & \textbf{0,4244} & 0,3571 \\
+           & CNN-TFT         & \textbf{0,2565} & \textbf{0,3335} & 0,3984 & 0,4306 & \textbf{0,3547} \\
+    \midrule
+    Beceri & LightGBM direct & \textbf{0,173} & \textbf{0,178} & \textbf{0,192} & \textbf{0,211} & \textbf{0,192} \\
+           & CNN-TFT         & 0,153 & 0,157 & 0,127 & 0,141 & 0,142 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+MAE'de tablo farklıdır (Tablo~\ref{tab:deg-mae}): hibrit model ilk iki ufukta ve havuzda daha düşük mutlak hata verir; LightGBM son iki ufukta öndedir. WAPE aynı sırayı izler (havuzda 0{,}357'ye karşı 0{,}360). Bu ayrışma beklenen bir durumdur: hibrit modelin nokta tahmini olan $q_{50}$ mutlak hatayı en küçükler, LightGBM ise kare hatayı en küçükleyecek biçimde eğitilmiştir. Birincil metrik eğitimden önce RMSE olarak sabitlendiği için sonuç cümlesi RMSE'ye göre kurulur; MAE bulgusu ikincil sonuç olarak açıkça raporlanır.
+
+\section{Diebold--Mariano Testleri}
+\label{sec:deg-dm}
+
+Tablo~\ref{tab:deg-dm} hibrit model ile LightGBM direct arasındaki DM testlerini özetler. Kayıp farkı hibrit model eksi karşı modeldir; pozitif fark hibrit modelin daha kötü olduğu anlamına gelir.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test dönemi DM testleri, CNN-TFT -- LightGBM direct (EVAL-005). Kayıp farkı zaman damgasında hane ortalamasıdır (n = 7.389); $p$ değerleri aile içinde Holm düzeltmelidir.}
+  \label{tab:deg-dm}
+  \small
+  \begin{tabular}{llcccl}
+    \toprule
+    \textbf{Kayıp} & \textbf{Ufuk} & \textbf{Ort. fark} & \textbf{DM} & $p_{\text{Holm}}$ & \textbf{Sonuç} \\
+    \midrule
+    Kare (birincil) & $h=1$ & 0,0125 & 6,85 & $1{,}6 \times 10^{-11}$ & anlamlı daha kötü \\
+                    & $h=2$ & 0,0227 & 6,83 & $1{,}6 \times 10^{-11}$ & anlamlı daha kötü \\
+                    & $h=3$ & 0,0868 & 13,57 & $7{,}2 \times 10^{-41}$ & anlamlı daha kötü \\
+                    & $h=4$ & 0,1092 & 11,05 & $1{,}1 \times 10^{-27}$ & anlamlı daha kötü \\
+    \midrule
+    Mutlak (ikincil) & $h=1$ & $-$0,0053 & $-$6,29 & $9{,}8 \times 10^{-10}$ & anlamlı daha iyi \\
+                     & $h=2$ & $-$0,0161 & $-$10,53 & $3{,}7 \times 10^{-25}$ & anlamlı daha iyi \\
+                     & $h=3$ & 0,0055 & 1,82 & 0,14 & ayırt edilemez \\
+                     & $h=4$ & 0,0062 & 1,41 & 0,16 & ayırt edilemez \\
+    \midrule
+    Kare, günlük (n = 77) & $h=1$ & 0,0126 & 4,14 & $8{,}8 \times 10^{-5}$ & anlamlı daha kötü \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Birincil hipotezde hibrit model dört ufkun hepsinde LightGBM direct'ten \textbf{anlamlı daha kötüdür}. Günlük ortalamalı sağlamlık kontrolü $h = 1$'de aynı sonucu verir; iki toplama düzeyi çelişmez. Protokolün çıta ölçütüne göre ($h = 1$, ortak test kümesi, birincil DM) sonuç kategorisi ``anlamlı daha kötü''dür: \textbf{çıta aşılmamıştır}. Ortak kümede hibrit modelin $h = 1$ RMSE'si 0{,}5174~kW, LightGBM'inki 0{,}5051~kW'tır. Bu sonuç, araştırma sorusu AS-3'ün öngördüğü biçimde dürüstçe raporlanır.
+
+İkincil mutlak kayıp testinde tablo tersine döner: hibrit model $h = 1$ ve $h = 2$'de anlamlı daha iyi, $h = 3$ ve $h = 4$'te ayırt edilemezdir. Bu, MAE bulgusunu istatistiksel olarak destekler ve $q_{50}$'nin mutlak hatayı en küçüklemesiyle uyumludur. Hibrit model kalıcılığa karşı da sınanmış ve dört ufkun hepsinde anlamlı daha iyi bulunmuştur (DM istatistikleri $-$26,25 ile $-$14,57 arasında; en büyük Holm düzeltmeli $p$ değeri $2{,}0 \times 10^{-47}$).
+
+\section{Boosting Modellerinin İkili Karşılaştırması}
+\label{sec:deg-boost}
+
+Bitirme 1'de üç gradyan artırma modelinin farkları istatistiksel bir test yapılmadan ``pratik olarak ayırt edilemez'' diye yorumlanmıştı. Yeni hedefle yapılan yeniden koşuda (BASE-018--020) RMSE'ler LightGBM 0{,}5051, CatBoost 0{,}5053 ve XGBoost 0{,}5083'tür. Bu üç model, kayıtlı kontrol noktalarından tam test kümesinde ikili DM testine tabi tutulmuştur (EVAL-007; kare kayıp, $h = 1$, n = 7.392 zaman damgası, üç test için Holm). LightGBM ile CatBoost arasındaki fark ayırt edilemez düzeydedir (ortalama fark $-$0,00022; DM $-$0,35; $p_{\text{Holm}} = 0{,}73$). XGBoost ise hem LightGBM'den (fark $-$0,00327; DM $-$5,42; $p_{\text{Holm}} = 1{,}9 \times 10^{-7}$) hem CatBoost'tan (fark 0{,}00305; DM 4,78; $p_{\text{Holm}} = 3{,}7 \times 10^{-6}$) anlamlı daha kötüdür. Günlük sağlamlık kontrolü aynı sonucu verir. Dolayısıyla çıtanın LightGBM'de tutulması RMSE sırasına dayanır; CatBoost'a karşı istatistiksel bir üstünlük iddia edilmez. Bu bulgu, Bitirme 1'deki nitel yorumu düzeltir.
+
+\section{Olasılıksal Tahminler}
+\label{sec:deg-olasilik}
+
+Başlangıç modellerinin kuantil çıktısı olmadığından bu bölümdeki sonuçlar yalnız hibrit modeli betimler. Test döneminde havuzlanmış pinball kayıpları $q_{10}$, $q_{50}$ ve $q_{90}$ için sırasıyla 0{,}065, 0{,}177 ve 0{,}120'dir. Nominal \%80 aralığın gerçekleşen kapsaması \%79,9'dur (ufuklara göre \%78,4 ile \%81,6 arasında) ve ortalama aralık genişliği 0{,}95~kW'tır. Ham kuantil kesişme oranı $6{,}6 \times 10^{-5}$ ile ihmal edilebilir düzeydedir.
+
+Havuzlanmış kapsamanın nominale yakın olması kalibrasyonun iyi olduğu anlamına gelmez (EVAL-008). Gözlemin $q_{10}$'un altında kalma oranı \%5,99, $q_{90}$'ın üstüne çıkma oranı ise \%14,10'dur; ikisinin de nominal değeri \%10'dur. Yani üst kuyruk sistematik olarak dardır (pikler eksik tahmin edilir), alt kuyruk ise gereğinden temkinlidir; \%80 kapsama bu iki hatanın birbirini dengelemesinden doğar. Asimetri en çok $h = 3$'te belirgindir (\%1,89 ve \%16,53) ve doğrulama döneminde de görülür (\%6,87 ve \%13,66). Bu nedenle aralık tahminleri, özellikle tepe yük riskinin önemli olduğu kullanımlarda, yeniden kalibre edilmeden kullanılmamalıdır.
+
+\section{Segment Çözümlemesi}
+\label{sec:deg-segment}
+
+Hibrit modelin açığının nerede yoğunlaştığını görmek için test hataları hedef zamanına göre (Austin yerel saati) gün dilimlerine, aylara ve hanelerin güneş paneli sahipliğine göre ayrıştırılmıştır (EVAL-006). Segment sonuçları betimseldir; çoklu test sorunu nedeniyle segmentlerde DM uygulanmamıştır.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Gün dilimi ve güneş paneli sahipliğine göre test RMSE değerleri (kW), CNN-TFT / LightGBM direct.}
+  \label{tab:deg-segment}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Segment} & $h=1$ & \textbf{Havuz} & \textbf{Fark ($h=1$)} \\
+    \midrule
+    00--06 & 0,366 / 0,369 & 0,465 / 0,468 & $-$0,003 \\
+    06--12 & 0,509 / 0,495 & 0,685 / 0,631 & 0,013 \\
+    12--18 & 0,618 / 0,591 & 0,870 / 0,786 & 0,027 \\
+    18--24 & 0,544 / 0,539 & 0,761 / 0,745 & 0,005 \\
+    \midrule
+    Güneş panelli (19 hane)    & 0,511 / 0,494 & 0,734 / 0,684 & 0,017 \\
+    Güneş panelsiz (6 hane)    & 0,537 / 0,538 & 0,633 / 0,619 & $-$0,002 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tablo~\ref{tab:deg-segment}'e göre hibrit modelin açığı gündüz saatlerinde (06--18) ve güneş panelli hanelerde toplanmaktadır; en büyük fark 12--18 diliminde görülür. Gece (00--06) ve güneş panelsiz hanelerde iki model başa baştır. Ay bazında fark üç ayda da LightGBM lehinedir ($h = 1$'de 0{,}009 ile 0{,}016~kW arası) ve test dönemi içinde belirgin bir eğilim yoktur; Ekim değeri test döneminin başladığı 15 Ekim akşamından (yerel saat) itibaren kısmi bir ayı kapsar. Hane bazında hibrit model, LightGBM'i $h = 1$'de 25 hanenin 4'ünde, havuzda ise yalnız 1'inde geçmektedir.
+
+Açığın gündüz ve güneş panelli hanelerde yoğunlaşması, güneş üretiminin oynaklığının hibrit model için daha zor olduğuna işaret edebilir. Ancak segmentler oynaklığı doğrudan ölçmediğinden bu bir hipotezdir ve sınanmamıştır.
+
+\section{Ara Değerlendirme}
+\label{sec:deg-ozet}
+
+Hibrit model test döneminde kalıcılığı her ufukta anlamlı biçimde geçmekte, ancak kare kayıpta LightGBM direct'in dört ufkun hepsinde anlamlı olarak gerisinde kalmaktadır; çıta aşılmamıştır. Mutlak kayıpta ise kısa ufuklarda (15 ve 30 dakika) anlamlı biçimde daha iyidir. Doğrulamadan teste sıralamanın tersine dönmesi, eğitimde görülen aşırı uyum sinyali ve iki modelin farklı kayıpları en küçüklemesi bu tablonun olası açıklamalarıdır; bu açıklamalar ayrı ayrı ölçülmemiştir. Hibrit modelin asıl katkısı doğrulukta değil, Bölüm~9'da incelenen içsel açıklanabilirlik ve olasılıksal çıktıdadır.

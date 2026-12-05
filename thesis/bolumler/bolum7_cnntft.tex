@@ -97,7 +97,11 @@ Pencereler hane sınırını aşmaz ve hedef zamanına göre bölünür: bir pen
   \boldsymbol{\eta}_2 = \mathrm{ELU}(\mathbf{W}_2 \mathbf{a} + \mathbf{b}_2)
   \label{eq:grn}
 \end{equation}
-ve $\mathrm{GLU}(\boldsymbol{\gamma}) = \sigma(\mathbf{W}_4\boldsymbol{\gamma} + \mathbf{b}_4) \odot (\mathbf{W}_5\boldsymbol{\gamma} + \mathbf{b}_5)$ biçimindedir~\cite{Lim2021}. Her değişken kendi GRN'inden geçer; birleştirilmiş gömmeden çalışan bir seçim GRN'i ve softmax, her zaman adımında $\sum_j v_{t,j} = 1$ olan seçim ağırlıklarını üretir:
+ve
+\[
+  \mathrm{GLU}(\boldsymbol{\gamma}) = \sigma(\mathbf{W}_4\boldsymbol{\gamma} + \mathbf{b}_4) \odot (\mathbf{W}_5\boldsymbol{\gamma} + \mathbf{b}_5)
+\]
+biçimindedir~\cite{Lim2021}. Her değişken kendi GRN'inden geçer; birleştirilmiş gömmeden çalışan bir seçim GRN'i ve softmax, her zaman adımında $\sum_j v_{t,j} = 1$ olan seçim ağırlıklarını üretir:
 \begin{equation}
   \tilde{\boldsymbol{\xi}}_t = \sum_{j=1}^{46} v_{t,j}\, \mathrm{GRN}_j\bigl(\boldsymbol{\xi}^{(j)}_t\bigr), \qquad
   \mathbf{v}_t = \mathrm{softmax}\bigl(\mathrm{GRN}_v(\boldsymbol{\Xi}_t)\bigr).
@@ -186,5 +190,5 @@ Tekrarlanabilirlik için tüm rastgele üreteçler 42 tohumuyla başlatılmış 
 \section{Doğrulama ve Testler}
 \label{sec:cnntft-test}
 
-Mimari değişikliklerinde sentetik tensörlerle ileri geçiş ve şekil sınamaları (\texttt{tests/test\_model\_shapes.py}), pencere hizalaması ve sızıntı kuralları ise ayrı birim testleriyle (\texttt{tests/test\_sequences.py}, \texttt{tests/test\_leakage\_guards.py}) güvenceye alınmıştır. Bağımsız bir kod denetimi, çapa sonrasındaki girdiler bozulduğunda tahminlerin değişmediğini çalıştırarak göstermiş; kontrol noktası seçiminin, pinball formülünün, hedef--ufuk hizasının ve kW'a geri ölçeklemenin doğru olduğunu teyit etmiştir. Aynı denetim, otomatik testlerin kuantil sırası ve CNN kolunun gradyan yolu gibi bazı davranışları doğrudan sınamadığını da not etmiştir; bu davranışlar testlerle değil denetimdeki deneylerle doğrulanmıştır.
+Mimari değişikliklerinde sentetik tensörlerle ileri geçiş ve şekil sınamaları (\nolinkurl{tests/test_model_shapes.py}), pencere hizalaması ve sızıntı kuralları ise ayrı birim testleriyle (\nolinkurl{tests/test_sequences.py}, \nolinkurl{tests/test_leakage_guards.py}) güvenceye alınmıştır. Bağımsız bir kod denetimi, çapa sonrasındaki girdiler bozulduğunda tahminlerin değişmediğini çalıştırarak göstermiş; kontrol noktası seçiminin, pinball formülünün, hedef--ufuk hizasının ve kW'a geri ölçeklemenin doğru olduğunu teyit etmiştir. Aynı denetim, otomatik testlerin kuantil sırası ve CNN kolunun gradyan yolu gibi bazı davranışları doğrudan sınamadığını da not etmiştir; bu davranışlar testlerle değil denetimdeki deneylerle doğrulanmıştır.
 % Denetim kaynağı: reports/reviews/R6a_triage.md
