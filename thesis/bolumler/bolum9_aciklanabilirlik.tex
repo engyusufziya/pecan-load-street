@@ -1,0 +1,115 @@
+% =====================================================================
+%  BÖLÜM 9 — Açıklanabilirlik  (Bitirme 2, TASLAK)
+%  Sayılar: reports/thesis_facts/B9.md (XAI-001…006)
+%  Sıra: ADR-005 (VSN → dikkat → küresel SHAP → yerel SHAP); ölçüt: ADR-013 §7
+% =====================================================================
+% TODO(review): Bu bölümdeki PNG figürler 200 dpi; kurum şartı ≥ 300 dpi (yeniden çizim sabah).
+
+\chapter{Açıklanabilirlik}
+\label{ch:aciklanabilirlik}
+\sloppy % uzun \texttt öznitelik adları satır taşırmasın
+
+Bu bölüm, hibrit modelin tahminlerini hangi bilgilere dayandırdığını dört katmanda inceler: modelin kendi değişken seçim ağırlıkları (VSN), dikkat ağırlıkları, küresel SHAP önemi ve tekil tahminler için yerel SHAP açıklamaları (ADR-005). Ardından bu açıklamaların ne ölçüde güvenilir olduğu, eğitimden önce sabitlenen üç ölçütle değerlendirilir (ADR-013 §7): \emph{sadakat} (önemli denen özniteliklerin bozulması tahmini gerçekten bozuyor mu?), \emph{tutarlılık} (iki farklı yöntem aynı sıralamayı veriyor mu?) ve \emph{fiziksel akla yatkınlık} (sıralama alan bilgisiyle uyumlu mu?). Bölüm, ikinci araştırma sorusunu (AS-2) yanıtlayarak kapanır.
+
+\section{Değişken Seçim Ağırlıkları}
+\label{sec:xai-vsn}
+
+Değişken seçim ağı her zaman adımında 46 değişkene toplamı 1 olan softmax ağırlıkları atar (Eş.~\ref{eq:vsn}). Bir özniteliğin önemi, bu ağırlığın pencereler ve zaman adımları üzerinden ortalaması olarak tanımlanmıştır. Hesap, doğrulama kümesinin tamamında (107.533 pencere) yapılmıştır (XAI-001); böylece sıralama, Bölüm~\ref{sec:xai-sadakat}'teki sadakat sınamasından bağımsız bir dönemde kurulmuştur. Önem yalnız girdilerden hesaplanır; hedef ve metrik kullanılmaz.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{vsn_importance.png}
+  \caption{VSN değişken önemi (doğrulama kümesi, XAI-001). Çubuklar ortalama ağırlığı, hata çubukları pencere başına ortalamaların 10. ve 90. yüzdeliklerini gösterir.}
+  \label{fig:xai-vsn}
+\end{figure}
+
+Eşit pay $1/46 \approx 0{,}0217$ olurdu; 46 değişkenin 12'si bunun üzerindedir (Şekil~\ref{fig:xai-vsn}). \texttt{lag\_1} tek başına baskındır: ortalama ağırlığı 0{,}241'dir (pencere bazında 0{,}180--0{,}313), yani eşit payın yaklaşık 11 katı. Onu son 15 dakikanın dakika içi değişim aralığı (\texttt{grid\_1m\_range\_lag\_1}, 0{,}091), CNN kolu (\texttt{cnn\_local}, 0{,}053), gecikmeli güneş üretimi (\texttt{solar\_normalized\_lag\_1}, 0{,}036) ve günün saatini kodlayan \texttt{hour\_cos} (0{,}033) ile \texttt{hour\_sin} (0{,}032) izler. Öznitelikler arasında ilk beşin toplam payı 0{,}433'tür.
+
+\paragraph{CNN kolunun payı (AS-3).} CNN kolu 46 değişken arasında üçüncü sıradadır ve payı eşit payın yaklaşık 2,4 katıdır (0{,}053; pencere bazında 0{,}034--0{,}077). Bu, evrişimli kolun ürettiği yerel özetin model tarafından gerçekten kullanıldığını gösterir. Ancak CNN kolu 45 özniteliğin hepsini gördüğü için bu pay özniteliklere dağıtılamaz; kolun hangi öznitelikten ne kadar yararlandığı ayrıştırılmamıştır.
+
+\paragraph{Sınırlılıklar.} VSN ağırlığı modelin bir girdiyi ne ölçüde \emph{seçtiğini} gösterir, tahmine \emph{etkisini} değil; bu nedenle sadakat sınaması birincil ölçüttür. İlişkili öznitelikler (ör. \texttt{lag\_1} ile \texttt{roll\_mean\_4}) ağırlığı paylaşabilir. Doğrulama döneminin tamamı sonbahardadır ve eğitimde sonbahar hiç yoktur; bu yüzden \texttt{season\_fall} doğrulamada modelin hiç görmediği sabit bir değer taşır ve önemi çok düşüktür (0{,}004; 43. sıra). Sıralama, doğrulama dönemine özgüdür.
+
+\section{Dikkat Ağırlıkları}
+\label{sec:xai-attn}
+
+Model tahmini yalnız pencerenin son zaman adımının temsilinden ürettiği için (Bölüm~\ref{sec:cnntft-mimari}), dikkat yoluyla tahmine giren tek bilgi, son sorgu satırının 96 anahtar üzerindeki ağırlıklarıdır. Bu nedenle incelenen nesne, dört başın ortalaması alınmış son sorgu satırıdır (XAI-003, doğrulama kümesi). Dört ufuk aynı son temsili paylaştığından profil ufka özgü değildir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{attention_profile.png}
+  \caption{Son sorgu satırının geri adım ($k$) başına ortalama dikkat ağırlığı ve çapa saatine göre dağılımı (doğrulama kümesi, XAI-003).}
+  \label{fig:xai-attn}
+\end{figure}
+
+Eşit pay $1/96 \approx 0{,}0104$ olurdu; 96 adımın 29'u bunun üzerindedir. En yakın geçmişin (son 16 adım, 4 saat) toplam payı 0{,}181'dir. En yüksek ağırlıklar ise pencerenin en eski ucundadır: $k = 93$'te 0{,}034, $k = 92$'de 0{,}033 (yaklaşık 23 saat önce); son sekiz adımın ($k$ = 88--95) toplam payı 0{,}191'dir. Pencerenin ilk satırı ($k = 95$) yine düşüktür (0{,}012). Çapa saatine göre bakıldığında 24 saatin hepsinde tepe noktası $k \in \{92, 93\}$'tedir. İkincil olarak çapraz bir bant görülür: ağırlık, yerel saatle yaklaşık 02--05 arasına düşen adımlarda yoğunlaşır; model gece taban yükü dönemine bakıyor gibidir.
+
+Bu bulgular dikkatle yorumlanmalıdır. Dikkat ağırlığı önem değildir: değer vektörleri LSTM çıkışlarıdır ve her konum geçmişi zaten özetler. Pencerenin en eski ucundaki zirve, LSTM'in dizi başındaki durumlarına özgü bir kenar etkisi olabilir; ``dün aynı saat'' diye yorumlanmamalıdır, çünkü öyle olsaydı zirvenin $k = 95$--96'da görülmesi beklenirdi. Gece taban yükü yorumu sınanmamış, betimsel bir hipotezdir.
+
+\section{Küresel SHAP Önemi}
+\label{sec:xai-shap}
+
+SHAP, bir tahmini öznitelik katkılarının toplamı olarak yazan toplamsal öznitelik atfı yöntemleri ailesini Shapley değerleriyle birleştirir; \emph{yerel doğruluk} özelliği, açıklama modelinin açıklanan girdide özgün modelin çıktısıyla eşleşmesini ister~\cite{Lundberg2017}. Bu çalışmada \texttt{shap} kütüphanesinin gradyan tabanlı açıklayıcısı (GradientExplainer, beklenen gradyanlar) kullanılmıştır; bu yöntem kesin Shapley değerini değil, modele özgü bir yaklaşımı hesaplar.
+% TODO(review): GradientExplainer / beklenen gradyanlar için birincil kaynak (Erion vd. / Sundararajan vd.) bib'de yok ve doğrulanmadı; Lundberg2017 bu açıklayıcıyı tanımlamaz.
+Açıklanan pencereler test kümesinden rastgele seçilen 2.000 pencere, arka plan ise eğitim kümesinden 200 penceredir (ikisi de tohum 42; XAI-004). Açıklanan çıkış $q_{50}$'dir; hem $h = 1$ hem de dört ufkun ortalaması ayrı ayrı açıklanmıştır. Gradyan CNN kolunun içinden de geçtiği için her özniteliğin atfı, doğrudan yol ile CNN yolunun toplam etkisidir. Bir özniteliğin önemi, pencere başına 96 adımlık toplam atfın mutlak değerinin ortalamasıdır ve kW'a çevrilmiştir.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{shap_importance.png}
+  \caption{Ortalama |SHAP| önemi (kW; test alt örneği, 2.000 pencere, XAI-004).}
+  \label{fig:xai-shap}
+\end{figure}
+
+\texttt{lag\_1}'in önemi 0{,}612~kW'tır ve sıradaki özniteliğin 4,5 katından fazladır (Şekil~\ref{fig:xai-shap}). Onu \texttt{hour\_cos} (0{,}135), \texttt{hour\_sin} (0{,}077), \texttt{solar\_capacity\_proxy} (0{,}066), \texttt{solar\_normalized\_lag\_1} (0{,}059), \texttt{temp\_lag\_4h} (0{,}047) ve \texttt{grid\_1m\_range\_lag\_1} (0{,}044) izler. Sıcaklık öznitelikleri SHAP'te VSN'dekinden belirgin biçimde daha yukarıdadır: \texttt{temp\_lag\_24h} 8. sırada (0{,}040), \texttt{temperature\_2m} 10. sıradadır (0{,}031).
+
+\paragraph{Tamlık.} Açıklanan pencerelerde SHAP toplamı ile ``tahmin eksi beklenen değer'' arasındaki korelasyon 0{,}992'dir. Bu yalnız bir korelasyondur; ölçek hatasını yakalamaz. Nitekim tekil pencerelerde toplama hatası küçük değildir (Bölüm~\ref{sec:xai-yerel}).
+
+\paragraph{Tutarlılık (ADR-013 §7b).} VSN ve SHAP sıralamaları arasındaki Spearman sıra korelasyonu 45 öznitelik üzerinde 0{,}665'tir ($p = 6{,}1 \times 10^{-7}$); $h = 1$ çıkışıyla 0{,}745'e yükselir. İlk beşte iki yöntem dört ufuk ortalamasında 4/5, $h = 1$'de 5/5 öznitelik paylaşır. En büyük sıra farkları sıcaklık ve takvim özniteliklerindedir (ör. \texttt{temp\_lag\_24h} VSN'de 32., SHAP'te 8.; \texttt{lag\_672} VSN'de 12., SHAP'te 35.). İki yöntem farklı şeyleri ölçer: VSN \emph{seçimi}, SHAP \emph{etkiyi}. Ayrıca VSN sıralaması doğrulama döneminden, SHAP sıralaması test döneminden gelir; dönem farkı korelasyonu düşürebilir. Eşik konmadığı için bu sonuç betimseldir.
+
+\section{Sadakat Sınaması}
+\label{sec:xai-sadakat}
+
+Bir önem sıralaması modelin gerçek davranışını yansıtmasa da grafik üretir. Bu nedenle sıralamalar, başarısız olabilen bir sınamaya tabi tutulmuştur (ADR-013 §7a): sıralamanın ilk beş özniteliği test kümesinde permüte edildiğinde oluşan RMSE artışı, rastgele seçilmiş beşli grupların (10 çekim) ortalama artışından büyük olmalıdır. Permütasyon panel çapında ve her öznitelik için bağımsızdır; zaman, hane ve öznitelikler arası tutarlılık birlikte bozulur. Bozma ölçütü dört ufkun havuzlanmış RMSE'sidir; yeniden eğitim yapılmaz. Sınama VSN sıralamasıyla (XAI-002) ve |SHAP| sıralamasıyla (XAI-005) ayrı ayrı, aynı 10 rastgele grupla koşulmuştur.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fidelity_vsn.png}\\[2mm]
+  \includegraphics[width=\textwidth]{fidelity_shap.png}
+  \caption{Sadakat sınaması: ilk beş öznitelik ile 10 rastgele beşli grubun permütasyonundaki RMSE artışı (kW, test). Üstte VSN sıralaması (XAI-002), altta |SHAP| sıralaması (XAI-005).}
+  \label{fig:xai-sadakat}
+\end{figure}
+
+VSN'in ilk beşi permüte edildiğinde havuz RMSE 0{,}711'den 1{,}408~kW'a çıkmaktadır (artış 0{,}697; $h = 1$'de 0{,}953). Rastgele grupların ortalama artışı 0{,}125'tir ($h = 1$'de 0{,}193; standart sapma 0{,}241, aralık 0{,}003--0{,}625). On çekimin hiçbiri ilk beşe ulaşmamıştır; ölçüt \textbf{geçilmiştir}. SHAP'in ilk beşi için artış 0{,}693'tür ($h = 1$'de 0{,}929) ve ölçüt yine geçilmiştir (Şekil~\ref{fig:xai-sadakat}).
+
+Bu sonuç üç kayıtla okunmalıdır. Birincisi, sinyalin büyük kısmı tek bir öznitelikten gelir: rastgele ortalamayı \texttt{lag\_1}'i içeren iki çekim sürükler (0{,}538 ve 0{,}625; ortalama 0{,}581), \texttt{lag\_1} içermeyen sekiz çekimin ortalama artışı ise 0{,}011'dir ve hiçbiri 0{,}03'ü geçmez. İlk beşteki diğer dört özniteliğin katkısı bu tasarımla ayrıştırılamaz. İkincisi, grup başına tek permütasyon kullanıldığından permütasyon varyansı ölçülmemiştir; iki yöntem arasındaki fark (havuzda 0{,}004, $h = 1$'de 0{,}025) için belirsizlik atanamaz ve \textbf{birinin diğerinden daha sadık olduğu iddia edilmez}. 11 değer arasında ulaşılabilir en küçük sıra $p$ değeri $1/11 \approx 0{,}091$'dir; sınama bir hipotez testi değil, önceden tanımlanmış bir karşılaştırmadır. Üçüncüsü, SHAP sıralaması ile sınama aynı test döneminden geldiği için XAI-005 bir dönem içi duyarlılık kontrolüdür.
+
+\section{Yerel SHAP Açıklamaları}
+\label{sec:xai-yerel}
+
+Küresel önem, tekil bir tahminin neden öyle üretildiğini söylemez. Bu nedenle XAI-004'ün değerlerinden iki tipik test penceresi seçilmiştir (XAI-006): öğle saatinde güneş panelli bir hane (199 aday) ve akşam saatinde bir hane (242 aday). Seçim uç örneklerden değil, segment içinde toplam |SHAP| değerinin medyanına en yakın pencereden yapılmıştır. Arka planın beklenen değeri 0{,}816~kW'tır.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{shap_local_midday_solar.png}
+  \caption[Yerel SHAP açıklaması: öğle örneği]{Yerel SHAP, öğle örneği (hane 8156, 06.11.2018 13:30). Tahmin 0{,}739~kW, gerçek 0{,}431~kW. İşaretli toplama hatası (beklenen değer + $\sum$SHAP $-$ tahmin) +0{,}121~kW'tır; açıklama nitel okunmalıdır.}
+  \label{fig:xai-yerel-ogle}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{shap_local_evening.png}
+  \caption[Yerel SHAP açıklaması: akşam örneği]{Yerel SHAP, akşam örneği (hane 3538, 15.12.2018 18:00). Tahmin 0{,}492~kW, gerçek 0{,}638~kW. İşaretli toplama hatası $-$0{,}116~kW'tır; açıklama nitel okunmalıdır.}
+  \label{fig:xai-yerel-aksam}
+\end{figure}
+
+Öğle örneğinde (Şekil~\ref{fig:xai-yerel-ogle}) \texttt{lag\_1} tahmini yukarı iter (+0{,}917~kW); yakın geçmiş oynaklığı (\texttt{roll\_std\_4}, $-$0{,}258) ve dakika içi aralık (\texttt{grid\_1m\_range\_lag\_1}, $-$0{,}250) ile güneş öznitelikleri ise aşağı çeker. Akşam örneğinde (Şekil~\ref{fig:xai-yerel-aksam}) \texttt{lag\_1} tahmini aşağı çeker ($-$0{,}318), günün saati (\texttt{hour\_cos}, +0{,}182) yukarı iter.
+
+Bu açıklamalar tam değildir. Öğle örneğinde SHAP katkılarının toplamı (+0{,}044) ile ``tahmin eksi beklenen değer'' ($-$0{,}076) ters yöndedir; akşam örneğinde toplam $-$0{,}440'tır. İşaretli toplama hataları +0{,}121 ve $-$0{,}116~kW'tır. Üç değer de sıralanmamış ham $q_{50}$'yi açıklar. Arka plan büyüklüğüne (200) ve örnekleme sayısına (200) duyarlılık ölçülmemiş, hatanın nedeni ayrıştırılmamıştır. Toplu korelasyon yüksek olsa da yerel şekiller nicel değil nitel okunmalıdır.
+
+\section{Fiziksel Akla Yatkınlık ve Araştırma Sorusu AS-2}
+\label{sec:xai-as2}
+
+İki yöntemde de üç öznitelik grubu üst sıralardadır: yakın geçmiş (\texttt{lag\_1}, dakika içi aralık ve oynaklık), günlük döngü (\texttt{hour\_cos}, \texttt{hour\_sin}) ve güneş (\texttt{solar\_normalized\_lag\_1}, \texttt{solar\_capacity\_proxy}). Sıcaklık SHAP'te 6., 8. ve 10. sıralarda yer alır. Bu tablo, net yükün kısa vadede güçlü otoregresif olduğu, günlük tüketim döngüsünü izlediği, güneş panelli hanelerde gündüz üretimle azaldığı ve klima yüküyle sıcaklığa bağlı olduğu yönündeki alan bilgisiyle uyumludur (ADR-013 §7c).
+
+\paragraph{AS-2: Ağaç tabanlı önem tek başına yeterli mi?} Bitirme 1'de Rastgele Orman öznitelik önemi de tahmini yakın geçmiş özniteliklerinin sürüklediğini göstermişti (Bölüm~\ref{sec:onem}). Bu bölümün bulguları bu ana sonucu doğrular; ancak ağaç tabanlı önemin tek başına yeterli olmadığını üç açıdan gösterir. (i) Ağaç önemi yalnız küreseldir; yerel SHAP, aynı özniteliğin (\texttt{lag\_1}) bir tahminde yükü yukarı, diğerinde aşağı ittiğini gösterebilmektedir. (ii) Sıralamanın modelin davranışını yansıttığı ancak bir sadakat sınamasıyla gösterilebilir; burada her iki sıralama da sınamayı geçmiş, ancak sınama sinyalin büyük kısmının tek bir öznitelikten geldiğini de ortaya çıkarmıştır. (iii) Farklı yöntemler (seçim ve etki) aynı modelde farklı sıralar verebilir (Spearman 0{,}665); dolayısıyla tek bir önem ölçüsü, açıklamanın belirsizliğini gizler.
+% TODO(review): B1 Rastgele Orman önemi ESKİ hedef ve eski B_tight ile üretildi (appliance_share vb. artık yok); yeni hedefle ağaç önemi yeniden hesaplanmadı. Doğrudan sıralama kıyası yapılmadı; LightGBM_B kontrol noktasından gain önemi (eğitimsiz, ucuz) sabah önerisi.
+ussy
