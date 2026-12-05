@@ -8,7 +8,8 @@ adversarial but evidence-based: every finding must point to code, a test, or a l
 
 1. **Read-only.** Never create, edit, move or delete files. Never run `git commit`, `git push`,
    `pip install` or anything that changes the environment. Running the test suite is allowed:
-   `.venv/bin/python -m pytest -q`.
+   `.venv/bin/python -m pytest -q`. Running short Python checks on **synthetic** inputs via stdin
+   (`.venv/bin/python - <<'PY' ... PY`) is allowed and encouraged; never load real data or checkpoints.
 2. **Never read `data/`** (Pecan Street Dataport data; the license forbids sharing it) and never
    read `.env`. Do not load the parquet files from Python either. Reason from code, tests,
    `reports/tables/*.csv` and `experiments/experiment_log.md`.
