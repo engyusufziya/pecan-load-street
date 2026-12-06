@@ -59,7 +59,6 @@ Başarım, mutlak hatadan çok naif modellere göre sağlanan göreli iyileşmey
   \caption{RMSE'de en iyi modelin (LightGBM) test kümesindeki ilk 2000 gözlem için tahmin ve gerçek net yük değerleri.}
   \label{fig:predvstrue}
 \end{figure}
-% TODO(review): Figürdeki model adını (başlıkta yazıyor) LightGBM olarak teyit et; notebook 04 best_model_name'i RMSE'ye göre seçiyor.
 
 İki öznitelik senaryosu arasındaki karşılaştırma, bu çalışmanın metodolojik açıdan en öğretici bulgusudur. Hedefin kendisinden ya da aynı aralığın ölçümlerinden türeyen özniteliklerin eklendiği Senaryo~A'da Ridge modelinin RMSE değeri 0{,}6091'den 0{,}0322'ye düşmekte ve $R^2$ değeri 0{,}9994'e ulaşmaktadır (Şekil~\ref{fig:avsb}); LightGBM ve CatBoost da benzer biçimde 0{,}0567 ve 0{,}0545'e iner. Bu ``başarım'' gerçek bir tahmin yeteneğinin değil, hedefin girdilerden neredeyse cebirsel olarak yeniden kurulmasının sonucudur. Dolayısıyla Senaryo~A, kontrolsüz öznitelik seçiminin yol açabileceği veri sızıntısının nicel bir kanıtı olarak yorumlanmalı ve model karşılaştırmasına alınmamalıdır \cite{Sousa2022, Penaloza2022}.
 
