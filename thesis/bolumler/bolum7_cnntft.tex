@@ -121,7 +121,7 @@ Model, TFT'de olduğu gibi $\mathcal{Q} = \{0{,}1;\ 0{,}5;\ 0{,}9\}$ kuantilleri
   \max\bigl(q\,(y_{i,h} - \hat{y}^{(q)}_{i,h}),\ (q-1)\,(y_{i,h} - \hat{y}^{(q)}_{i,h})\bigr).
   \label{eq:pinball}
 \end{equation}
-Hedef ölçeklenmiş uzayda öğrenilir; raporlanan tüm metrikler kW'a geri ölçeklenmiş tahminlerle hesaplanır. Nokta tahmini $q_{50}$'dir. Medyan tahmini mutlak hatayı en küçükler, kare hatayı değil; birincil metrik RMSE olduğu için bu, hibrit modele küçük bir dezavantajdır ve Bölüm~\ref{ch:degerlendirme}'de MAE ile mutlak kayıplı Diebold--Mariano testi birlikte raporlanır.
+Hedef ölçeklenmiş uzayda öğrenilir; raporlanan tüm metrikler kW'a geri ölçeklenmiş tahminlerle hesaplanır. Nokta tahmini $q_{50}$'dir. Medyan tahmini mutlak hatayı en küçükler, kare hatayı değil; birincil metrik RMSE olduğu için bu, hibrit modele büyüklüğü ölçülmemiş bir dezavantajdır ve Bölüm~\ref{ch:degerlendirme}'de MAE ile mutlak kayıplı Diebold--Mariano testi birlikte raporlanır.
 
 Model $q_{10} \le q_{50} \le q_{90}$ sırasını yapısal olarak garanti etmez. Bu yüzden raporlanan nokta ve aralık metrikleri, çıkarımdan sonra her örnekte kuantillerin sıralanmasıyla (monoton yeniden sıralama~\cite{Chernozhukov2010}) hesaplanır; sıralama örnek başına toplam pinball kaybını artırmaz (ADR-013 notu). Kesişme oranı ise ham tahminlerden ayrıca verilir: final modelde doğrulama kümesinde 0{,}0012, testte $6{,}6 \times 10^{-5}$'tir. Eğitim kaybı ve erken durdurma ölçütü ham çıkışlarla hesaplanmaya devam eder.
 \section{Eğitim Düzeni}
