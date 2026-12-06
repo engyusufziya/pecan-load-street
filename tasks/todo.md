@@ -138,6 +138,8 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 
 ## Teslim sonrası (6 Ara+)
 
+- [ ] **Konferans bildirisi (ADR-016)** — yalnız tez teslimi + savunmadan sonra. Aşama 1: 5 tohum, ablasyon, gecikmeli hava varyantı, 1 DL baseline (özgün TFT/N-HiTS), İngilizce 6–8 s. Aşama 2: kayan değerlendirme + LightGBM kuantil/TreeSHAP. Her eğitim ADR-014 onayına tabi
+
 - [ ] **6–11 Ara — FastAPI + UI** (sunumda çalışan sistem; ADR-012 notu 22 Kas akşam). Başlama koşulu: tez 5 Ara'da bitmiş. Gecikmede yedek: `best.pt` demo betiği. Paket kurulumu onayla
 - [ ] Graphify pilotu ve otomode testi (ertelendi; ayrıntı 17–23 Kas bloğunda)
 

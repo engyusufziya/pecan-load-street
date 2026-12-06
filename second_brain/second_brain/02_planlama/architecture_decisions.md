@@ -466,3 +466,19 @@ Tez PDF'i biçimsel olarak tamamlandı (163 s., uyarı 0, facts 447/447). Kullan
 **Gerekçe:** Teslim edilen belge önce sağlamlaşır; jüri yeni (B2) kısmı ilk görür; B1 bir kez kabul edildi. Self-review yanılgısına karşı persona tabanlı düşmanca inceleme.
 
 **Sınırlılık:** Hakem turu yeni deney gerektiren bulgu üretirse eğitim kararları ADR-014'e (kullanıcı onayı, ortam seçimi) tabidir; kapsam kayarsa önce sunum süsü, sonra UI kapsamı daralır.
+
+## ADR-016: Teslim Sonrası Uluslararası Konferans Bildirisi (2026-12-06)
+
+**Bağlam:**
+H1 hakem turu ve H2 düzeltmelerinden sonra tez teslime hazır (`reports/review/H1_hakem_turu.md`, H2 sonrası CLEAN). Kullanıcı, review makalesi ya da konferans bildirisi seçeneğini sordu. Tezin katkısı ampirik olduğu ve literatür bölümü bilerek dar tutulduğu için review elendi.
+
+**Karar (kullanıcı, 6 Ara):**
+1. **Sıra değişmez:** önce teslime hazır tez (ADR-015 sırası: FastAPI + UI + sunum dahil), sonra kalan sürede uluslararası konferans bildirisi.
+2. **Hikâye:** "Sızıntı denetimli, önceden sabitlenmiş protokolde hibrit derin model gradyan artırmayı geçemiyor" (negatif sonuç + sızıntı vakası %47 → %17 + DM/Holm). XAI ana hikâye değil (sadakat sınaması `lag_1` baskın).
+3. **Aşama 1 (asgari bildiri, ~3–4 hafta, ~25–30 CU):** CNN-TFT için 5 tohum; ablasyon (CNN'siz, dikkatsiz); yalnız gecikmeli hava varyantı; 1 standart derin baseline (özgün TFT ya da N-HiTS); İngilizce, IEEE biçimi 6–8 s.
+4. **Aşama 2 (güçlü sürüm, +3–4 hafta):** kayan başlangıçlı (yaz dahil) değerlendirme, ek baseline'lar (LightGBM kuantil + TreeSHAP), genişletilmiş literatür.
+5. **Mekan:** karar anında güncel CFP'lere göre; adaylar IEEE PES ISGT Europe, PowerTech, SIU/ELECO (Aşama 1); ACM e-Energy, Climate Change AI çalıştayı (Aşama 2). Danışmanla birlikte seçilir.
+
+**Gerekçe:** Mevcut sonuçlar titiz bir negatif sonuç bildirisi için omurga sağlar; hakemlerin kesin soracağı eksikler (tek tohum, ablasyon, baseline, test dönemi, hava varsayımı) mevcut kodla kapatılabilir.
+
+**Sınırlılık:** Tez teslimi ve savunmadan önce bildiri işi yapılmaz. Her eğitim ADR-014'e tabidir (kullanıcı onayı, ortam/GPU seçimi). Makalede yayıncının yapay zekâ kullanım beyanı kuralı uygulanır; tezde beyan olmaması kararı (6 Ara) ayrıdır.
