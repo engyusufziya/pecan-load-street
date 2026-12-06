@@ -126,6 +126,8 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 
 ## 7–12 Ara — Hakem turu → teknik sprint → FastAPI + UI → sunum (ADR-015)
 
+> **Ön onaylar (kullanıcı, 6 Ara):** NOTE+WARNING düzeltmeleri oto, CRITICAL toplu pop-up · eğitimsiz analiz oto, yeni eğitim onaylı · backend paket + /health /predict /explain + API testleri + README onaylı · subagent yok, paralel araç · UI onay kapısı geçerli
+
 - [ ] H1 Hakem turu (B2 çekirdeği: B7–B10, ÖZET/SUMMARY, AS'ler; ~3 sa): adversarial-reviewer 3 jüri personası + statistical/senior-data-scientist + zero-hallucination; bulgular `reports/review/H1_hakem_turu.md` (KNOWN/INFERRED/UNKNOWN, CRITICAL/WARNING/NOTE, karar)
 - [ ] H2 Bulguların sıralanması (önerili pop-up) → metin düzeltmeleri (her biri derleme + facts + 1 commit)
 - [ ] H3 Teknik eksik varsa sprint planı (eğitim gerekirse ADR-014 onayı)
