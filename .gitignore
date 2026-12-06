@@ -61,3 +61,6 @@ second_brain/second_brain/.obsidian/
 
 # Tez kaynakçası PDF arşivi (telifli makaleler; yalnız yerel)
 Bitirme_Kaynakca/
+
+# Üçüncü taraf skill kütüphanesi + başka bir makalenin revizyon seti (yalnız yerel; repo public — ADR-015)
+claude_araclari/

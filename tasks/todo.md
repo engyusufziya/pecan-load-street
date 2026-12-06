@@ -124,6 +124,15 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] Kapanış (6 Ara): `.bib` tek kaynak + Shyam 3 yazar f20c89b · kapak (BİTİRME 2, logo) + önsöz + 49 kısaltma 58f8948 · ÖZET + SUMMARY f34663d · EK A tam kod + EK B 217 test 711cb60 · PDF 164 s. · ⚠️ repo public'e kullanıcı geçecek (EK B bağlantısı)
 - [x] PDF okuma turu (6 Ara): başlıklar kılavuza (İÇİNDEKİLER/KAYNAKLAR TOC'ta, bölüm adları büyük harf) 6bb3f62 · 12 ek uyumu 40b34cb · 2 overfull → 0 c7c5074 · Şekil 9.2 atfı + tırnak 21f3896 · EK A 4 iskelet çıktı (28 dosya) 80655f6 · TASLAK/TODO yorumları + bolum7_gelecek.tex silindi 969f613 · PDF 163 s., uyarı 0, facts 447/447
 
+## 7–12 Ara — Hakem turu → teknik sprint → FastAPI + UI → sunum (ADR-015)
+
+- [ ] H1 Hakem turu (B2 çekirdeği: B7–B10, ÖZET/SUMMARY, AS'ler; ~3 sa): adversarial-reviewer 3 jüri personası + statistical/senior-data-scientist + zero-hallucination; bulgular `reports/review/H1_hakem_turu.md` (KNOWN/INFERRED/UNKNOWN, CRITICAL/WARNING/NOTE, karar)
+- [ ] H2 Bulguların sıralanması (önerili pop-up) → metin düzeltmeleri (her biri derleme + facts + 1 commit)
+- [ ] H3 Teknik eksik varsa sprint planı (eğitim gerekirse ADR-014 onayı)
+- [ ] H4 self-eval tur puanı
+- [ ] FastAPI + UI (aşağıda)
+- [ ] Sunum (en son; biçim o zaman seçilir) + grill-me jüri provası
+
 ## Teslim sonrası (6 Ara+)
 
 - [ ] **6–11 Ara — FastAPI + UI** (sunumda çalışan sistem; ADR-012 notu 22 Kas akşam). Başlama koşulu: tez 5 Ara'da bitmiş. Gecikmede yedek: `best.pt` demo betiği. Paket kurulumu onayla

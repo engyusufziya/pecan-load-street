@@ -449,3 +449,20 @@ ADR-012 madde 4 eğitim ortamını "önce yerel M4 (MPS), Colab yalnız gerekirs
 **Uygulama:** `.claude/CLAUDE.md` faz tablosu ve ML kuralları, `tasks/todo.md` smoke run maddesi güncellendi.
 
 **Güncelleme (2026-11-21, kullanıcı):** Madde 1 kesin şart değildir. Her koşunun ortamı (Colab GPU ya da yerel) ve Colab GPU tipi kullanıcının kararıdır; Colab GPU varsayılandır. Claude koşu önerisinde seçenekleri (ortam, GPU tipleri, tahmini süre, CU) sunar, seçim yapmaz.
+
+---
+
+## ADR-015: Teslim Öncesi Hakem Turu, Teknik Sprint ve Sunumun Sona Alınması (2026-12-06)
+
+**Bağlam:**
+Tez PDF'i biçimsel olarak tamamlandı (163 s., uyarı 0, facts 447/447). Kullanıcı, başka bir makalesinde danışmanından olumlu dönüş aldığı akademik revizyon yetenek setini (`claude_araclari/project_skills/AKADEMIK-REVIZYON-YETENEK-SETI.md`, kaynak kütüphane `claude_araclari/claude-skills/`) bu tezde kullanmak istedi. Gerçek teslim ≈ 12 Ara.
+
+**Karar (kullanıcı, 6 Ara):**
+1. **Sıra:** (1) tez hakem turu + düzeltmeler → (2) hakem turunda teknik eksik çıkarsa kapsamlı teknik sprint → (3) FastAPI + UI → (4) sunum en sonda (biçim o zaman seçilir).
+2. **Hakem kapsamı:** B2 çekirdeği: B7–B10 + ÖZET/SUMMARY + Giriş'teki AS-1…AS-3. Yetenekler: `adversarial-reviewer` (3 jüri personası: metodoloji, yeniden üretilebilirlik, bilimsel bütünlük; BLOCK/CONCERNS/CLEAN), `statistical-analyst` + `senior-data-scientist` (DM/Holm, aralık, etki büyüklüğü, sızıntı), `zero-hallucination-coder` (KNOWN/INFERRED/UNKNOWN; UNKNOWN'a dayanan cümle yazılmaz), `self-eval` (tur puanı). `grill-me` jüri provası sunum aşamasına kalır.
+3. **Öncelik:** Tez raporunun akademik ve teknik doğruluğu, tutarlılığı ve eksiksizliği; sunum hazırlığı rapor ve teknik işler bitince.
+4. **Gizlilik:** `claude_araclari/` `.gitignore`'da; repo public olacak ve set dosyası başka yazarların makale bulgularını içerir.
+
+**Gerekçe:** Teslim edilen belge önce sağlamlaşır; jüri yeni (B2) kısmı ilk görür; B1 bir kez kabul edildi. Self-review yanılgısına karşı persona tabanlı düşmanca inceleme.
+
+**Sınırlılık:** Hakem turu yeni deney gerektiren bulgu üretirse eğitim kararları ADR-014'e (kullanıcı onayı, ortam seçimi) tabidir; kapsam kayarsa önce sunum süsü, sonra UI kapsamı daralır.
