@@ -22,7 +22,7 @@ Bu çalışma, Pecan Street veri kümesindeki 25 Austin hanesinin 2018 yılına 
 \label{sec:sonuc-sinir}
 
 \begin{itemize}
-  \item \textbf{Tek tohum ve tek test dönemi.} Tüm modeller tek bir tohumla (42) eğitilmiştir. Test dönemi yalnız Ekim ortası--Aralık aralığını kapsar; yaz piki dönemi test edilmemiştir. Doğrulama döneminin tamamı sonbahardadır ve eğitimde sonbahar yoktur.
+  \item \textbf{Tek tohum ve tek test dönemi.} Tüm modeller tek bir tohumla (42) eğitilmiştir. Test dönemi yalnız Ekim ortası--Aralık aralığını kapsar; yaz piki dönemi test edilmemiştir. Doğrulama döneminin tamamı sonbahardadır ve eğitimde sonbahar yoktur; hibrit modelde \texttt{season\_fall} girdisinin ağırlıkları bu yüzden eğitilmemiştir, ancak ölçülen etkisi ihmal edilebilir düzeydedir (EVAL-010; RMSE değişimi 0{,}0003~kW'ın altında).
   \item \textbf{Aşırı uyum ve tek eğitim koşusu.} Hibrit modelde doğrulama kaybı erken yataylaşmış, doğrulamadaki kısa ufuk üstünlüğü testte tersine dönmüştür. Hiperparametre araması ve düzenlileştirme denemesi (DL-002) protokol gereği yapılmamıştır; sonuç, mimarinin ulaşabileceği en iyi başarım olarak yorumlanmamalıdır.
   \item \textbf{Rakip seçimi.} Ana rakip LightGBM, tek adımlı test sonucu bilinerek seçilmiştir. Bu seçim hibrit modelin aleyhinedir ve LightGBM ile CatBoost ayırt edilemez olduğundan etkisinin sınırlı olması beklenir.
   \item \textbf{Mükemmel hava tahmini varsayımı.} İki model ailesi de çapa anındaki \emph{gerçekleşmiş} hava değişkenlerini görür. Gerçek bir işletimde bu değerler tahmin olarak gelecektir; raporlanan başarım bu açıdan iyimserdir.

@@ -128,8 +128,8 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 
 > **Ön onaylar (kullanıcı, 6 Ara):** NOTE+WARNING düzeltmeleri oto, CRITICAL toplu pop-up · eğitimsiz analiz oto, yeni eğitim onaylı · backend paket + /health /predict /explain + API testleri + README onaylı · subagent yok, paralel araç · UI onay kapısı geçerli
 
-- [ ] H1 Hakem turu (B2 çekirdeği: B7–B10, ÖZET/SUMMARY, AS'ler; ~3 sa): adversarial-reviewer 3 jüri personası + statistical/senior-data-scientist + zero-hallucination; bulgular `reports/review/H1_hakem_turu.md` (KNOWN/INFERRED/UNKNOWN, CRITICAL/WARNING/NOTE, karar)
-- [ ] H2 Bulguların sıralanması (önerili pop-up) → metin düzeltmeleri (her biri derleme + facts + 1 commit)
+- [x] H1 Hakem turu (6 Ara oturum 8): 18 bulgu (M 8, Y 6, B 4; 4 CRITICAL, 3'ü terfi), karar BLOCK → `reports/review/H1_hakem_turu.md`. Eğitimsiz analizler: EVAL-009 (DM günlük, 12/12 aynı), EVAL-010 (`season_fall` duyarlılığı)
+- [x] H2 metin düzeltmeleri: iddia kalibrasyonu (78384d9), yeniden üretilebilirlik notları (c30c208), M1 mevsim + EVAL-009/010 (aşağıdaki commit). B1(b) yapay zekâ beyanı: kullanıcı kararı, beyan yok (6 Ara)
 - [ ] H3 Teknik eksik varsa sprint planı (eğitim gerekirse ADR-014 onayı)
 - [ ] H4 self-eval tur puanı
 - [ ] FastAPI backend (aşağıda)
