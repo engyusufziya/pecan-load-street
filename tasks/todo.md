@@ -130,7 +130,8 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [ ] H2 Bulguların sıralanması (önerili pop-up) → metin düzeltmeleri (her biri derleme + facts + 1 commit)
 - [ ] H3 Teknik eksik varsa sprint planı (eğitim gerekirse ADR-014 onayı)
 - [ ] H4 self-eval tur puanı
-- [ ] FastAPI + UI (aşağıda)
+- [ ] FastAPI backend (aşağıda)
+- [ ] ⚠️ **UI — ONAY KAPISI:** UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
 - [ ] Sunum (en son; biçim o zaman seçilir) + grill-me jüri provası
 
 ## Teslim sonrası (6 Ara+)
