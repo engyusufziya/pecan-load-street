@@ -121,7 +121,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] Künyeler: Adam (Kingma & Ba 2015), Erion vd. 2021 + Sundararajan vd. 2017 (GradientExplainer), Chernozhukov vd. 2010 → doğrula, bib + \cite, TODO'ları kapat (~20 dk)
 - [x] B3 (6 Ara): 6ea2c6d bolum4 3 TODO · bolum3 yeni hedef sayıları (segment tablosu, dağılım, mevsimsellik, CDD, lag korelasyonları) + heatmap_hour_month.png yeniden (yerel saat, 300 dpi) · kaynak target_stats/target_eda.csv, kart B3.md
 - [x] Figürler ≥300 dpi (6 Ara): `scripts/replot_figures.py`, 20/20 PNG 300 dpi; içerik piksel karşılaştırmasıyla doğrulandı (FIG-001)
-- [ ] Kapanış (2,5 sa): kapak + önsöz + kısaltmalar · ÖZET/SUMMARY · EK A `src/`+`scripts/` tam kod, EK B `tests/` listesi · `.bib` birleştirme ([25] eksik iki yazar)
+- [x] Kapanış (6 Ara): `.bib` tek kaynak + Shyam 3 yazar f20c89b · kapak (BİTİRME 2, logo) + önsöz + 49 kısaltma 58f8948 · ÖZET + SUMMARY f34663d · EK A tam kod + EK B 217 test 711cb60 · PDF 164 s. · ⚠️ repo public'e kullanıcı geçecek (EK B bağlantısı)
 
 ## Teslim sonrası (6 Ara+)
 
