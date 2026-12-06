@@ -1,0 +1,91 @@
+% =====================================================================
+%  EKLER — EK A: tam kaynak kod (src/ + scripts/), EK B: test listesi
+%  Kod dosyaları \lstinputlisting ile doğrudan depodan okunur (kopya yok).
+%  Unicode → LaTeX eşlemesi main.tex'teki \lstset{literate=...} içindedir.
+% =====================================================================
+
+\appendix
+\renewcommand{\appendixname}{EK}
+
+% ---------------------------------------------------------------------
+\chapter{Kaynak Kod}
+\label{ek:kod}
+
+Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{src/} altındaki \texttt{pecan\_\allowbreak forecasting} paketi (veri hazırlama, öznitelikler, model, eğitim, metrikler ve açıklanabilirlik) ve bu paketi çağıran \nolinkurl{scripts/} betikleri (32 dosya, 5.685 satır). Kod, deponun \texttt{5df0dae} işlemindeki (6 Aralık 2026) hâlidir. Metindeki kısa alıntılar bu dosyalardan alınmıştır. Betikler \texttt{PYTHONPATH=src} ile depo kökünden çalıştırılır.
+
+\begin{singlespace}
+\section{Paket: \texttt{src/pecan\_forecasting}}
+\label{ek:kod-src}
+
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/\_\_init\_\_.py}}]{../src/pecan_forecasting/__init__.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/data.py}}]{../src/pecan_forecasting/data.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/features.py}}]{../src/pecan_forecasting/features.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/sequences.py}}]{../src/pecan_forecasting/sequences.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/models/\_\_init\_\_.py}}]{../src/pecan_forecasting/models/__init__.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/models/cnn.py}}]{../src/pecan_forecasting/models/cnn.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/models/tft.py}}]{../src/pecan_forecasting/models/tft.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/models/hybrid.py}}]{../src/pecan_forecasting/models/hybrid.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/trainer.py}}]{../src/pecan_forecasting/trainer.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/metrics.py}}]{../src/pecan_forecasting/metrics.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/multihorizon.py}}]{../src/pecan_forecasting/multihorizon.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/segments.py}}]{../src/pecan_forecasting/segments.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/fidelity.py}}]{../src/pecan_forecasting/fidelity.py}
+\lstinputlisting[title={\texttt{src/pecan\_forecasting/explainability.py}}]{../src/pecan_forecasting/explainability.py}
+
+\section{Betikler: \texttt{scripts/}}
+\label{ek:kod-scripts}
+
+\lstinputlisting[title={\texttt{scripts/convert\_csv\_to\_parquet.py}}]{../scripts/convert_csv_to_parquet.py}
+\lstinputlisting[title={\texttt{scripts/create\_sample.py}}]{../scripts/create_sample.py}
+\lstinputlisting[title={\texttt{scripts/train\_baseline.py}}]{../scripts/train_baseline.py}
+\lstinputlisting[title={\texttt{scripts/evaluate\_baselines.py}}]{../scripts/evaluate_baselines.py}
+\lstinputlisting[title={\texttt{scripts/reproduce\_baseline.py}}]{../scripts/reproduce_baseline.py}
+\lstinputlisting[title={\texttt{scripts/train\_tft.py}}]{../scripts/train_tft.py}
+\lstinputlisting[title={\texttt{scripts/train\_hybrid.py}}]{../scripts/train_hybrid.py}
+\lstinputlisting[title={\texttt{scripts/evaluate\_hybrid.py}}]{../scripts/evaluate_hybrid.py}
+\lstinputlisting[title={\texttt{scripts/dm\_tests.py}}]{../scripts/dm_tests.py}
+\lstinputlisting[title={\texttt{scripts/dm\_boosting.py}}]{../scripts/dm_boosting.py}
+\lstinputlisting[title={\texttt{scripts/segments.py}}]{../scripts/segments.py}
+\lstinputlisting[title={\texttt{scripts/quantile\_tails.py}}]{../scripts/quantile_tails.py}
+\lstinputlisting[title={\texttt{scripts/explain\_vsn.py}}]{../scripts/explain_vsn.py}
+\lstinputlisting[title={\texttt{scripts/explain\_attention.py}}]{../scripts/explain_attention.py}
+\lstinputlisting[title={\texttt{scripts/explain\_shap.py}}]{../scripts/explain_shap.py}
+\lstinputlisting[title={\texttt{scripts/explain\_shap\_local.py}}]{../scripts/explain_shap_local.py}
+\lstinputlisting[title={\texttt{scripts/fidelity.py}}]{../scripts/fidelity.py}
+\lstinputlisting[title={\texttt{scripts/replot\_figures.py}}]{../scripts/replot_figures.py}
+\end{singlespace}
+
+% ---------------------------------------------------------------------
+\chapter{Birim Testleri}
+\label{ek:test}
+
+Kodun doğruluğu ve tezin metodolojik iddiaları (kronolojik bölme, sızıntı kuralları, pencere hizalaması, metrik formülleri) \nolinkurl{tests/} dizinindeki \texttt{pytest} testleriyle korunur. Tablo~\ref{tab:ek-test} test dosyalarını ve her birinin koruduğu sözleşmeyi listeler. 6 Aralık 2026 itibarıyla 217 testin tamamı geçmektedir (\texttt{pytest -q tests}). Test kodu ve deponun bütünü şu adrestedir: \url{https://github.com/engyusufziya/pecan-load-street}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Birim test dosyaları, test sayıları ve korunan sözleşmeler.}
+  \label{tab:ek-test}
+  \footnotesize
+  \begin{tabular}{@{}p{5.1cm}r p{7.8cm}@{}}
+    \toprule
+    \textbf{Dosya} & \textbf{Test} & \textbf{Korunan sözleşme} \\
+    \midrule
+    \texttt{test\_leakage\_guards.py}     & 30 & Kronolojik bölme sınırları (ADR-009), B\_tight'ta ham şebeke/güneş ölçümü yok, ölçekleyici yalnız eğitime, hane bazlı gecikmeler, hane statikleri yalnız eğitim döneminden (ADR-011) \\
+    \texttt{test\_metrics.py}             & 43 & Metriklerin elle hesaplanmış küçük örneklerle doğrulanması \\
+    \texttt{test\_feature\_engineering.py} & 12 & Döngüsel zaman öznitelikleri ve pencereleme \\
+    \texttt{test\_sequences.py}           &  9 & CNN-TFT pencerelerinin hizalaması (ADR-013) \\
+    \texttt{test\_model\_shapes.py}       & 34 & Sentetik tensörle ileri/geri geçiş ve şekil sınamaları \\
+    \texttt{test\_trainer.py}             &  8 & Cihaz seçimi ve seed \\
+    \texttt{test\_train\_loop.py}         & 10 & Eğitim ve değerlendirme döngüsü (sentetik veri, CPU) \\
+    \texttt{test\_multihorizon.py}        & 23 & Çok ufuklu başlangıç modellerinin hizalaması ve sızıntı kuralları \\
+    \texttt{test\_evaluate\_hybrid.py}    & 10 & Hibrit tahminlerin hizalaması ve ölçeğin geri alınması \\
+    \texttt{test\_dm\_tests.py}           &  8 & DM sonuç kategorisi, aile içi Holm düzeltmesi \\
+    \texttt{test\_segments.py}            &  5 & Segment kırılımları (yerel saat, ay, güneş, hane) \\
+    \texttt{test\_reproduce\_baseline.py} &  7 & Yeniden üretim karşılaştırmasında NaN ve satır sayısı sapmasının yakalanması \\
+    \texttt{test\_fidelity.py}            &  7 & Sadakat sınamasının yapı taşları \\
+    \texttt{test\_explainability.py}      & 11 & VSN ağırlıklarının değişken önemine indirgenmesi \\
+    \midrule
+    \textbf{Toplam}                       & \textbf{217} & \\
+    \bottomrule
+  \end{tabular}
+\end{table}

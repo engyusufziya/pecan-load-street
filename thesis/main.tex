@@ -37,6 +37,24 @@
 \usepackage{float}
 \usepackage{cite}
 
+% ---- EK A KOD LİSTELERİ (listings; Unicode karakterler literate ile eşlenir) ----
+\usepackage{listings}
+\lstset{
+  language=Python, basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=false, postbreak=\mbox{$\hookrightarrow$\space},
+  numbers=left, numberstyle=\tiny, numbersep=6pt, showstringspaces=false, tabsize=4,
+  frame=tb, framesep=3pt, aboveskip=8pt, belowskip=8pt, upquote=true,
+  commentstyle=\upshape, extendedchars=true, inputencoding=utf8,
+  literate=
+    {ı}{{\i}}1 {İ}{{\.I}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1 {ö}{{\"o}}1 {Ö}{{\"O}}1
+    {ş}{{\c{s}}}1 {Ş}{{\c{S}}}1 {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1 {ğ}{{\u{g}}}1 {Ğ}{{\u{G}}}1
+    {─}{{-}}1 {—}{{---}}1 {–}{{--}}1 {−}{{-}}1 {…}{{...}}1 {§}{{\S}}1 {°}{{$^\circ$}}1
+    {→}{{$\rightarrow$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1
+    {≠}{{$\neq$}}1 {±}{{$\pm$}}1 {∞}{{$\infty$}}1 {∩}{{$\cap$}}1 {⊙}{{$\odot$}}1 {²}{{$^2$}}1
+    {Σ}{{$\Sigma$}}1 {Δ}{{$\Delta$}}1 {α}{{$\alpha$}}1 {ρ}{{$\rho$}}1 {σ}{{$\sigma$}}1
+    {ŷ}{{\^y}}1 {̄}{{}}0 {✅}{{[OK]}}4 {❌}{{[X]}}3
+}
+
 % ---- BAŞLIK AYRACI: "Şekil 1.1 : açıklama" ----
 \usepackage{caption}
 \DeclareCaptionLabelSeparator{fsmsep}{ : }
@@ -91,5 +109,8 @@
 % ===================== KAYNAKÇA (IEEE) =====================
 \bibliographystyle{IEEEtran}
 \bibliography{Ref/references}
+
+% ===================== EKLER =====================
+\input{bolumler/ekler}
 
 \end{document}
