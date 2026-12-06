@@ -42,7 +42,7 @@ Model tahmini yalnız pencerenin son zaman adımının temsilinden ürettiği i�
 
 Eşit pay $1/96 \approx 0{,}0104$ olurdu; 96 adımın 29'u bunun üzerindedir. En yakın geçmişin (son 16 adım, 4 saat) toplam payı 0{,}181'dir. En yüksek ağırlıklar ise pencerenin en eski ucundadır: $k = 93$'te 0{,}034, $k = 92$'de 0{,}033 (yaklaşık 23 saat önce); en eski sekiz adımın ($k$ = 88--95) toplam payı 0{,}191'dir. Pencerenin ilk satırı ($k = 95$) yine düşüktür (0{,}012). Çapa saatine göre bakıldığında 24 saatin hepsinde tepe noktası $k \in \{92, 93\}$'tedir. İkincil olarak çapraz bir bant görülür: ağırlık, yerel saatle yaklaşık 02--05 arasına düşen adımlarda yoğunlaşır; model gece taban yükü dönemine bakıyor gibidir.
 
-Bu bulgular dikkatle yorumlanmalıdır. Dikkat ağırlığı önem değildir: değer vektörleri LSTM çıkışlarıdır ve her konum geçmişi zaten özetler. Pencerenin en eski ucundaki zirve, LSTM'in dizi başındaki durumlarına özgü bir kenar etkisi olabilir; ``dün aynı saat'' diye yorumlanmamalıdır, çünkü öyle olsaydı zirvenin $k = 95$--96'da görülmesi beklenirdi. Gece taban yükü yorumu sınanmamış, betimsel bir hipotezdir.
+Bu bulgular dikkatle yorumlanmalıdır. Dikkat ağırlığı önem değildir: değer vektörleri LSTM çıkışlarıdır ve her konum geçmişi zaten özetler. Pencerenin en eski ucundaki zirve, LSTM'in dizi başındaki durumlarına özgü bir kenar etkisi olabilir; ``dün aynı saat'' diye yorumlanmamalıdır, çünkü öyle olsaydı zirvenin pencerenin en uç adımında ($k = 95$) görülmesi beklenirdi; tam 24 saat önceki adım ise pencerenin dışında kalır. Gece taban yükü yorumu sınanmamış, betimsel bir hipotezdir.
 
 \section{Küresel SHAP Önemi}
 \label{sec:xai-shap}

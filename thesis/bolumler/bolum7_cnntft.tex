@@ -146,6 +146,10 @@ Eğitim ayarları, koşudan önce sabitlenmiştir (Tablo~\ref{tab:dl001-config})
     Dropout / gradyan kırpma & 0{,}1 / 1{,}0 \\
     Seed & 42 (CuDNN deterministik) \\
     Ortam & Colab, NVIDIA T4 GPU (2{,}30 CU/saat) \\
+    Python (eğitim / çıkarım ve XAI) & 3.13.16 / 3.13.10 \\
+    PyTorch (eğitim / çıkarım ve XAI) & 2.14.1 / 2.11.0 \\
+    scikit-learn (eğitim / çıkarım ve XAI) & 1.6.1 / 1.8.0 \\
+    shap / çıkarım donanımı & 0.48.0 / Apple M4 CPU \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -186,5 +190,5 @@ Tekrarlanabilirlik için tüm rastgele üreteçler 42 tohumuyla başlatılmış 
 \section{Doğrulama ve Testler}
 \label{sec:cnntft-test}
 
-Mimari değişikliklerinde sentetik tensörlerle ileri geçiş ve şekil sınamaları (\nolinkurl{tests/test_model_shapes.py}), pencere hizalaması ve sızıntı kuralları ise ayrı birim testleriyle (\nolinkurl{tests/test_sequences.py}, \nolinkurl{tests/test_leakage_guards.py}) güvenceye alınmıştır. Bağımsız bir kod denetimi, çapa sonrasındaki girdiler bozulduğunda tahminlerin değişmediğini çalıştırarak göstermiş; kontrol noktası seçiminin, pinball formülünün, hedef--ufuk hizasının ve kW'a geri ölçeklemenin doğru olduğunu teyit etmiştir. Aynı denetim, otomatik testlerin kuantil sırası ve CNN kolunun gradyan yolu gibi bazı davranışları doğrudan sınamadığını da not etmiştir; bu davranışlar testlerle değil denetimdeki deneylerle doğrulanmıştır.
+Mimari değişikliklerinde sentetik tensörlerle ileri geçiş ve şekil sınamaları (\nolinkurl{tests/test_model_shapes.py}), pencere hizalaması ve sızıntı kuralları ise ayrı birim testleriyle (\nolinkurl{tests/test_sequences.py}, \nolinkurl{tests/test_leakage_guards.py}) güvenceye alınmıştır. Ayrı bir kod denetimi, çapa sonrasındaki girdiler bozulduğunda tahminlerin değişmediğini çalıştırarak göstermiş; kontrol noktası seçiminin, pinball formülünün, hedef--ufuk hizasının ve kW'a geri ölçeklemenin doğru olduğunu teyit etmiştir. Aynı denetim, otomatik testlerin kuantil sırası ve CNN kolunun gradyan yolu gibi bazı davranışları doğrudan sınamadığını da not etmiştir; bu davranışlar testlerle değil denetimdeki deneylerle doğrulanmıştır.
 % Denetim kaynağı: reports/reviews/R6a_triage.md
