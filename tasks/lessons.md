@@ -42,3 +42,5 @@
 
 **Desen:** Gün öncesi (h=96) tahmin taslağında "Pecan'da hava tahmini yok" denildi. `data/raw/open-meteo-30.26N97.69W157m.csv` dosyasına bakılmamıştı: 2018 saatlik gerçekleşen `temperature_2m` (Open-Meteo arşivi, GMT, 8.760 saat). Gerçekleşen sıcaklık var; tahmin edilmiş sıcaklık yok. İkisinin ayrımı K2 seçeneklerini (oracle üst sınır · gürültülü sentetik tahmin · yalnız gecikmeli) belirliyor.
 **Kural:** Bir veri kaynağının var olup olmadığı ya da ne içerdiği hakkında karar veya seçenek önermeden önce `data/raw/` listelenir ve ilgili dosyanın başlığı ile zaman aralığı okunur.
+
+- **(6 Ara) LaTeX kaçışları:** `\f`, `\t`, `\n`, `\b` ile başlayan komutlar (`\fussy`, `\textbf`, `\newline`) Python/printf string'inde kontrol karakterine dönüşür ve PDF'e artık metin basar ("ussy"). LaTeX yazarken raw string ya da Write aracı kullan; derlemeden sonra `pdftotext` çıktısında artık kelime ara ve `grep -rl $'\x0c' thesis/bolumler` ile form-feed kontrol et.
