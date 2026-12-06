@@ -59,7 +59,7 @@ Pecan Street veri kümesinde eksiklik iki farklı kaynaktan doğar: bir cihazın
 Korunan zaman serisindeki kısa boşluklar, üç düzeyli bir veri kalitesi bayrağı (\texttt{data\_\allowbreak quality\_\allowbreak flag}) ile etiketlenmiştir. Bu bayrağın aldığı değerler ölçümün güvenilirlik düzeyini kodlamaktadır: \texttt{0} değeri orijinal temiz ölçümleri, \texttt{1} değeri kısa boşluklarda doğrusal interpolasyon (interpolation) uygulanmış satırları ve \texttt{2} değeri uzun boşluklarda ileri doldurma (forward-fill) uygulanmış düşük güvenilirlikli satırları temsil eder. Veri kalitesinin yüksekliği, temiz satır oranının \%99{,}1 ve yalnızca \%0{,}9'luk bir kesimin uzun boşluk imputasyonu gerektirmesiyle doğrulanmıştır. Modelleme aşamasında bayrak değeri 2 olan satırlar pencerelerden dışlanarak, düşük güvenilirlikli verinin öğrenme sürecini bozması engellenmiştir. Hedefteki kısa boşluklar da hane içinde doldurulmuştur: en çok 3 adımlık boşluklar doğrusal interpolasyonla, en çok 16 adımlık boşluklar ileri doldurmayla. Bu işlem, \texttt{grid} değerinin eksik olduğu 1.140 satırda hedefi doldurmuştur; bu yüzden hedefin eksiklik oranı (\%0{,}84) ham \texttt{grid} kolonununkinden (\%0{,}97) düşüktür. Bu yaklaşım, akıllı sayaç verilerinde anomali ve güvenilirlik etiketlemesinin tahmin doğruluğunu koruduğunu vurgulayan çalışmalarla uyumludur \cite{Shyam2025}.
 
 Aykırı değer yönetiminde, net yükün doğası gereği geniş ve çarpık bir dağılıma sahip olması belirleyici olmuştur. Düzeltilmiş hedefin ortalaması 0{,}86~\si{\kilo\watt}, standart sapması 1{,}66~\si{\kilo\watt}'tır. Değerler $-7{,}65$ ile $16{,}46$~\si{\kilo\watt} arasında değişir; en düşük değerler güçlü güneş enjeksiyonundan, en yüksek değerler yaz pik soğutmasından gelir.
-Dağılımın sağa çarpıklığı ve sıfır civarındaki yoğunluk, mekanik bir aykırı değer kırpma (clipping) işleminin gerçek fiziksel uç olayları (klima kompresörü pikleri, yoğun güneş üretimi) yok edeceği anlamına gelir. Bu nedenle uç değerler silinmek yerine, aşırı sıcaklık koşullarını işaretleyen ikili bir öznitelik (\texttt{is\_extreme\_hot}, \SI{32}{\celsius} eşiği) aracılığıyla modele bağlam olarak sunulmuştur; bu eşik, veri kümesinin yaklaşık \%9{,}1'inde etkindir. Net yük dağılımının ve segment bazlı farklılıkların görselleştirmesi Şekil~\ref{fig:netload_dist}'te verilmiştir.
+Dağılımın sağa çarpıklığı ve sıfır civarındaki yoğunluk, mekanik bir aykırı değer kırpma (clipping) işleminin gerçek fiziksel uç olayları (klima kompresörü pikleri, yoğun güneş üretimi) yok edeceği anlamına gelir. Bu nedenle uç değerler silinmek yerine, aşırı sıcaklık koşullarını işaretleyen ikili bir öznitelik (\texttt{is\_extreme\_hot}, \SI{32}{\celsius} eşiği) aracılığıyla modele bağlam olarak sunulmuştur; bu eşik, veri kümesinin yaklaşık \%9{,}1'inde etkindir. Net yük dağılımının ve segment bazlı farklılıkların görselleştirmesi Şekil~\ref{fig:netload_dist}'de verilmiştir.
 
 \begin{figure}[htbp]
   \centering
@@ -108,7 +108,7 @@ Pecan Street veri kümesinin ayırt edici bir özelliği, 15 dakikalık ölçüm
   \label{fig:volatility}
 \end{figure}
 
-Mevsimsel profil ve sıcaklık ilişkisi Şekil~\ref{fig:seasonal}'te özetlenmiştir.
+Mevsimsel profil ve sıcaklık ilişkisi Şekil~\ref{fig:seasonal}'da özetlenmiştir.
 
 \begin{figure}[htbp]
   \centering
