@@ -118,7 +118,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [~] B10 TASLAK 2891ee9 (sabah review) Sonuç ve Öneriler (YENİ, 1,5 sa): AS yanıtları, sınırlılıklar (R7-R2/R3/R4/R6, R4-R9, R3-R2), gelecek çalışma + h=96 artifact K2 düzeltmesi; eski B7 Gantt çıkar
 - [~] B1 düzeltmeleri TASLAK: B4 c28314e · B6 eec5099 · B5 affd82c · B1 4d68de9 · ⛔ B3 atlandı (eski hedef EDA sayıları, yeniden hesap gerekir) — (5 sa): B4 Eş. 4.1 + erratum + boşluk doldurma cümlesi + B_tight tablosu · B6 BASE-012…024, 0,361 notu, §6.2 · B3 negatif oran · B5 ADR-009/013 · B1–B2 1.1/1.2 + DM/HLN
 - [x] Sabah review (6 Ara): B8 533104c · ek düzeltmesi 05ce56a · B7 06ecbf1 · B9 9b1e251 (PDF'te "ussy" artığı) · B4/B6 f34fe65 · push ✅
-- [ ] Künyeler: Adam (Kingma & Ba 2015), Erion vd. 2021 + Sundararajan vd. 2017 (GradientExplainer), Chernozhukov vd. 2010 → doğrula, bib + \cite, TODO'ları kapat (~20 dk)
+- [x] Künyeler: Adam (Kingma & Ba 2015), Erion vd. 2021 + Sundararajan vd. 2017 (GradientExplainer), Chernozhukov vd. 2010 → doğrula, bib + \cite, TODO'ları kapat (~20 dk)
 - [ ] B3: notebook 01'i yeni hedefle (grid) yeniden koş → segment tablosu, ort/std, korelasyonlar, 2 figür + negatif hedef oranı CSV'ye → kart → B3/B4 metni (~1–2 sa)
 - [ ] Figürler ≥300 dpi: tek replot betiği (XAI CSV/npz'den, diğerleri parquet/CSV'den), B3 figürleri dahil (~1–1,5 sa)
 - [ ] Kapanış (2,5 sa): kapak + önsöz + kısaltmalar · ÖZET/SUMMARY · EK A `src/`+`scripts/` tam kod, EK B `tests/` listesi · `.bib` birleştirme ([25] eksik iki yazar)

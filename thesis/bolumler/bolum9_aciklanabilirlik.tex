@@ -48,8 +48,7 @@ Bu bulgular dikkatle yorumlanmalıdır. Dikkat ağırlığı önem değildir: de
 \section{Küresel SHAP Önemi}
 \label{sec:xai-shap}
 
-SHAP, bir tahmini öznitelik katkılarının toplamı olarak yazan toplamsal öznitelik atfı yöntemleri ailesini Shapley değerleriyle birleştirir; \emph{yerel doğruluk} özelliği, açıklama modelinin açıklanan girdide özgün modelin çıktısıyla eşleşmesini ister~\cite{Lundberg2017}. Bu çalışmada \texttt{shap} kütüphanesinin gradyan tabanlı açıklayıcısı (GradientExplainer, beklenen gradyanlar) kullanılmıştır; bu yöntem kesin Shapley değerini değil, modele özgü bir yaklaşımı hesaplar.
-% TODO(review): GradientExplainer / beklenen gradyanlar için birincil kaynak (Erion vd. / Sundararajan vd.) bib'de yok ve doğrulanmadı; Lundberg2017 bu açıklayıcıyı tanımlamaz.
+SHAP, bir tahmini öznitelik katkılarının toplamı olarak yazan toplamsal öznitelik atfı yöntemleri ailesini Shapley değerleriyle birleştirir; \emph{yerel doğruluk} özelliği, açıklama modelinin açıklanan girdide özgün modelin çıktısıyla eşleşmesini ister~\cite{Lundberg2017}. Bu çalışmada \texttt{shap} kütüphanesinin gradyan tabanlı açıklayıcısı (GradientExplainer) kullanılmıştır. Bu açıklayıcı, beklenen gradyanlar yöntemini~\cite{Erion2021} uygular: Bütünleşik Gradyanlar'ın~\cite{Sundararajan2017} tek bir referans girdi yerine bir arka plan kümesi üzerinden ortalanmış hâlidir. Yöntem kesin Shapley değerini değil, modele özgü bir yaklaşımı hesaplar.
 Açıklanan pencereler test kümesinden rastgele seçilen 2.000 pencere, arka plan ise eğitim kümesinden 200 penceredir (ikisi de tohum 42; XAI-004). Açıklanan çıkış $q_{50}$'dir; hem $h = 1$ hem de dört ufkun ortalaması ayrı ayrı açıklanmıştır. Gradyan CNN kolunun içinden de geçtiği için her özniteliğin atfı, doğrudan yol ile CNN yolunun toplam etkisidir. Bir özniteliğin önemi, pencere başına 96 adımlık toplam atfın mutlak değerinin ortalamasıdır ve kW'a çevrilmiştir.
 
 \begin{figure}[htbp]
