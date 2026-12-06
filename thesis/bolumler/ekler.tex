@@ -11,7 +11,7 @@
 \chapter{KAYNAK KOD}
 \label{ek:kod}
 
-Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{src/} altındaki \texttt{pecan\_\allowbreak forecasting} paketi (veri hazırlama, öznitelikler, model, eğitim, metrikler ve açıklanabilirlik) ve bu paketi çağıran \nolinkurl{scripts/} betikleri (32 dosya, 5.685 satır). Kod, deponun \texttt{5df0dae} işlemindeki (6 Aralık 2026) hâlidir. Metindeki kısa alıntılar bu dosyalardan alınmıştır. Betikler \texttt{PYTHONPATH=src} ile depo kökünden çalıştırılır.
+Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{src/} altındaki \texttt{pecan\_\allowbreak forecasting} paketi (veri hazırlama, öznitelikler, model, eğitim, metrikler ve açıklanabilirlik) ve bu paketi çağıran \nolinkurl{scripts/} betikleri (28 dosya, 5.601 satır; gövdesi henüz yazılmamış dört iskelet betik dışarıda bırakılmıştır). Kod, deponun \texttt{5df0dae} işlemindeki (6 Aralık 2026) hâlidir. Metindeki kısa alıntılar bu dosyalardan alınmıştır. Betikler \texttt{PYTHONPATH=src} ile depo kökünden çalıştırılır.
 
 \begin{singlespace}
 \section{Paket: \texttt{src/pecan\_forecasting}}
@@ -35,12 +35,8 @@ Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{sr
 \section{Betikler: \texttt{scripts/}}
 \label{ek:kod-scripts}
 
-\lstinputlisting[title={\texttt{scripts/convert\_csv\_to\_parquet.py}}]{../scripts/convert_csv_to_parquet.py}
-\lstinputlisting[title={\texttt{scripts/create\_sample.py}}]{../scripts/create_sample.py}
-\lstinputlisting[title={\texttt{scripts/train\_baseline.py}}]{../scripts/train_baseline.py}
 \lstinputlisting[title={\texttt{scripts/evaluate\_baselines.py}}]{../scripts/evaluate_baselines.py}
 \lstinputlisting[title={\texttt{scripts/reproduce\_baseline.py}}]{../scripts/reproduce_baseline.py}
-\lstinputlisting[title={\texttt{scripts/train\_tft.py}}]{../scripts/train_tft.py}
 \lstinputlisting[title={\texttt{scripts/train\_hybrid.py}}]{../scripts/train_hybrid.py}
 \lstinputlisting[title={\texttt{scripts/evaluate\_hybrid.py}}]{../scripts/evaluate_hybrid.py}
 \lstinputlisting[title={\texttt{scripts/dm\_tests.py}}]{../scripts/dm_tests.py}
