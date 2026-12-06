@@ -122,6 +122,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] B3 (6 Ara): 6ea2c6d bolum4 3 TODO · bolum3 yeni hedef sayıları (segment tablosu, dağılım, mevsimsellik, CDD, lag korelasyonları) + heatmap_hour_month.png yeniden (yerel saat, 300 dpi) · kaynak target_stats/target_eda.csv, kart B3.md
 - [x] Figürler ≥300 dpi (6 Ara): `scripts/replot_figures.py`, 20/20 PNG 300 dpi; içerik piksel karşılaştırmasıyla doğrulandı (FIG-001)
 - [x] Kapanış (6 Ara): `.bib` tek kaynak + Shyam 3 yazar f20c89b · kapak (BİTİRME 2, logo) + önsöz + 49 kısaltma 58f8948 · ÖZET + SUMMARY f34663d · EK A tam kod + EK B 217 test 711cb60 · PDF 164 s. · ⚠️ repo public'e kullanıcı geçecek (EK B bağlantısı)
+- [x] PDF okuma turu (6 Ara): başlıklar kılavuza (İÇİNDEKİLER/KAYNAKLAR TOC'ta, bölüm adları büyük harf) 6bb3f62 · 12 ek uyumu 40b34cb · 2 overfull → 0 c7c5074 · Şekil 9.2 atfı + tırnak 21f3896 · EK A 4 iskelet çıktı (28 dosya) 80655f6 · TASLAK/TODO yorumları + bolum7_gelecek.tex silindi 969f613 · PDF 163 s., uyarı 0, facts 447/447
 
 ## Teslim sonrası (6 Ara+)
 
