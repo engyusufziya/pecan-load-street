@@ -1,9 +1,8 @@
 % =====================================================================
-%  BÖLÜM 9 — Açıklanabilirlik  (Bitirme 2, TASLAK)
+%  BÖLÜM 9 — Açıklanabilirlik  (Bitirme 2)
 %  Sayılar: reports/thesis_facts/B9.md (XAI-001…006)
 %  Sıra: ADR-005 (VSN → dikkat → küresel SHAP → yerel SHAP); ölçüt: ADR-013 §7
 % =====================================================================
-% TODO(review): Bu bölümdeki PNG figürler 200 dpi; kurum şartı ≥ 300 dpi (yeniden çizim sabah).
 
 \chapter{AÇIKLANABİLİRLİK}
 \label{ch:aciklanabilirlik}
@@ -110,5 +109,4 @@ Bu açıklamalar tam değildir. Öğle örneğinde SHAP katkılarının toplamı
 İki yöntemde de üç öznitelik grubu üst sıralardadır: yakın geçmiş (\texttt{lag\_1}, dakika içi aralık ve oynaklık), günlük döngü (\texttt{hour\_cos}, \texttt{hour\_sin}) ve güneş (\texttt{solar\_normalized\_lag\_1}, \texttt{solar\_capacity\_proxy}). Sıcaklık SHAP'te 6., 8. ve 10. sıralarda yer alır. Bu tablo, net yükün kısa vadede güçlü otoregresif olduğu, günlük tüketim döngüsünü izlediği, güneş panelli hanelerde gündüz üretimle azaldığı ve klima yüküyle sıcaklığa bağlı olduğu yönündeki alan bilgisiyle uyumludur (ADR-013 §7c).
 
 \paragraph{AS-2: Ağaç tabanlı önem tek başına yeterli mi?} Yeni hedefle hesaplanan Rastgele Orman önemi de tahmini yakın geçmiş özniteliklerinin sürüklediğini gösterir (Bölüm~\ref{sec:onem}); ancak birinciliği son bir saatin ortalamasına (\texttt{roll\_mean\_4}) verir, \texttt{lag\_1} ikinci sıradadır. Aynı öznitelik hibrit modelde VSN'de 25. (0{,}012), SHAP'te 21. sıradadır (0{,}018~kW). Yani birbirine çok yakın iki öznitelik arasındaki önem, yönteme ve modele göre farklı paylaştırılmaktadır. Bu bölümün bulguları ana sonucu (yakın geçmişin baskınlığı) doğrular; ancak ağaç tabanlı önemin tek başına yeterli olmadığını üç açıdan gösterir. (i) Ağaç önemi yalnız küreseldir; yerel SHAP, aynı özniteliğin (\texttt{lag\_1}) bir tahminde yükü yukarı, diğerinde aşağı ittiğini gösterebilmektedir. (ii) Sıralamanın modelin davranışını yansıttığı ancak bir sadakat sınamasıyla gösterilebilir; burada her iki sıralama da sınamayı geçmiş, ancak sınama sinyalin büyük kısmının tek bir öznitelikten geldiğini de ortaya çıkarmıştır. (iii) Farklı yöntemler (seçim ve etki) aynı modelde farklı sıralar verebilir (Spearman 0{,}665); dolayısıyla tek bir önem ölçüsü, açıklamanın belirsizliğini gizler.
-% TODO(review): RF önemi yalnız figür olarak var (reports/figures/rf_feature_importance.png, ADR-011 yeniden koşusu); sayısal tablo yok, sıra kıyası figürden okundu. İsteğe bağlı: önemleri CSV olarak kaydet (eğitimsiz).
 \fussy
