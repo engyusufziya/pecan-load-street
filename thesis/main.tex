@@ -69,10 +69,12 @@
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
 
 % ---- TÜRKÇE BAŞLIKLAR (kılavuz büyük harf) ----
-\renewcommand{\contentsname}{İÇİNDEKİLER}
-\renewcommand{\listtablename}{TABLO LİSTESİ}
-\renewcommand{\listfigurename}{ŞEKİL LİSTESİ}
-\renewcommand{\bibname}{KAYNAKLAR}
+% babel \begin{document}'te başlıkları yeniden yazar; \captionsturkish'e eklenmeli
+\addto\captionsturkish{%
+  \renewcommand{\contentsname}{İÇİNDEKİLER}%
+  \renewcommand{\listtablename}{TABLO LİSTESİ}%
+  \renewcommand{\listfigurename}{ŞEKİL LİSTESİ}%
+  \renewcommand{\bibname}{KAYNAKLAR}}
 
 \usepackage[hidelinks]{hyperref}      % en son yüklenir
 
@@ -86,8 +88,10 @@
 \input{onbolumler/onsoz}
 \tableofcontents
 \input{onbolumler/kisaltmalar}
+\clearpage\phantomsection
 \addcontentsline{toc}{chapter}{TABLO LİSTESİ}
 \listoftables
+\clearpage\phantomsection
 \addcontentsline{toc}{chapter}{ŞEKİL LİSTESİ}
 \listoffigures
 \input{onbolumler/ozet}
@@ -108,6 +112,8 @@
 
 % ===================== KAYNAKÇA (IEEE) =====================
 \bibliographystyle{IEEEtran}
+\clearpage\phantomsection
+\addcontentsline{toc}{chapter}{KAYNAKLAR}
 \bibliography{Ref/references}
 
 % ===================== EKLER =====================

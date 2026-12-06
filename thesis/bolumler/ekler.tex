@@ -8,7 +8,7 @@
 \renewcommand{\appendixname}{EK}
 
 % ---------------------------------------------------------------------
-\chapter{Kaynak Kod}
+\chapter{KAYNAK KOD}
 \label{ek:kod}
 
 Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{src/} altındaki \texttt{pecan\_\allowbreak forecasting} paketi (veri hazırlama, öznitelikler, model, eğitim, metrikler ve açıklanabilirlik) ve bu paketi çağıran \nolinkurl{scripts/} betikleri (32 dosya, 5.685 satır). Kod, deponun \texttt{5df0dae} işlemindeki (6 Aralık 2026) hâlidir. Metindeki kısa alıntılar bu dosyalardan alınmıştır. Betikler \texttt{PYTHONPATH=src} ile depo kökünden çalıştırılır.
@@ -56,7 +56,7 @@ Bu ek, çalışmada kullanılan Python kodunun tamamını içerir: \nolinkurl{sr
 \end{singlespace}
 
 % ---------------------------------------------------------------------
-\chapter{Birim Testleri}
+\chapter{BİRİM TESTLERİ}
 \label{ek:test}
 
 Kodun doğruluğu ve tezin metodolojik iddiaları (kronolojik bölme, sızıntı kuralları, pencere hizalaması, metrik formülleri) \nolinkurl{tests/} dizinindeki \texttt{pytest} testleriyle korunur. Tablo~\ref{tab:ek-test} test dosyalarını ve her birinin koruduğu sözleşmeyi listeler. 6 Aralık 2026 itibarıyla 217 testin tamamı geçmektedir (\texttt{pytest -q tests}). Test kodu ve deponun bütünü şu adrestedir: \url{https://github.com/engyusufziya/pecan-load-street}.
