@@ -16,7 +16,7 @@ Protokol (ADR-013), sonuçlar görüldükten sonra kural seçilmesini önlemek i
 
 \begin{itemize}
   \item \textbf{Ortak küme.} Bütün modeller aynı (hane, $t_0$) çiftleri üzerinde ölçülür: her modelin dört ufkun tamamı için geçerli tahmini olan, hedefleri tümüyle test döneminde kalan ve hane sınırını aşmayan pencereler. Test için bu küme 184.335 çapadan (737.340 tahmin) oluşur. Her tabloda örneklem büyüklüğü verilir.
-  \item \textbf{Çok ufuklu başlangıç modelleri.} Kalıcılık $\hat{y}(t_0+h) = y(t_0)$, bir gün önceki değer (SN\_lag96) ve ufuk başına ayrı bir model eğitilen LightGBM (``LightGBM direct'', BASE-024). LightGBM direct'in $h = 1$ modeli, Bölüm~\ref{ch:bulgular}'teki çıta modeliyle (BASE-018) birebir aynıdır.
+  \item \textbf{Çok ufuklu başlangıç modelleri.} Kalıcılık $\hat{y}(t_0+h) = y(t_0)$, bir gün önceki değer (SN\_lag96) ve ufuk başına ayrı bir model eğitilen LightGBM (``LightGBM direct'', BASE-024). LightGBM direct'in $h = 1$ modeli, Bölüm~\ref{ch:bulgular}'daki çıta modeliyle (BASE-018) birebir aynıdır.
   \item \textbf{Metrikler.} Birincil metrik kW cinsinden RMSE'dir; ikincil metrikler MAE, kalıcılığa göre beceri ($1 - \mathrm{RMSE}/\mathrm{RMSE}_{\text{kalıcılık}}$) ve WAPE ($\sum|e| / \sum|y|$)'dir. Net yükün bir bölümü negatif ve sıfıra yakın olduğundan yüzde tabanlı metrikler (MAPE, sMAPE) ana tablodan çıkarılmıştır. Olasılıksal metrikler yalnız hibrit model için betimsel olarak verilir.
   \item \textbf{Test bir kez.} Model ve hiperparametre seçimi yalnız doğrulama kümesinde yapılmış, test kümesi final model için bir kez kullanılmıştır. Test sonucu görüldükten sonra hiçbir ayar ya da model değiştirilmemiştir.
   \item \textbf{Çıta ölçütü.} ``Çıta aşıldı'' iddiası yalnız $h = 1$, ortak test kümesi ve birincil Diebold--Mariano testi ile kurulabilir. Dört ufkun havuzlanmış değeri ve doğrulama değerleri çıta cümlesine girmez.
@@ -24,12 +24,12 @@ Protokol (ADR-013), sonuçlar görüldükten sonra kural seçilmesini önlemek i
 
 \paragraph{İstatistiksel test.} İki tahminin doğruluğu Diebold--Mariano (DM) testiyle karşılaştırılır~\cite{Diebold1995}: kayıp farkı $d_t = L(e^{(1)}_t) - L(e^{(2)}_t)$ serisinin ortalamasının sıfırdan farkı sınanır; uzun dönem varyans $h-1$ gecikmeye kadar otokovaryanslarla tahmin edilir. Küçük örneklemde ve $h > 1$'de aşırı reddetmeyi azaltmak için Harvey--Leybourne--Newbold (HLN) düzeltmesi uygulanır~\cite{Harvey1997}. Test dönemindeki 25 hane aynı zaman damgasını paylaştığı ve hataları ilişkili olduğu için, hane satırları bağımsız gözlem sayılmaz: kayıp farkı her hedef zaman damgasında haneler üzerinden ortalanır (n = 7.389). Birincil hipotez aile içindeki dört ufuk için Holm yöntemiyle düzeltilir~\cite{Holm1979} ($\alpha = 0{,}05$, çift yönlü). Kayıp farkı serisinin $h-1$ gecikmenin ötesinde otokorelasyon taşıması olasılığına karşı, kayıp farkı UTC gününe ortalanarak (n = 77) $h = 1$ testi sağlamlık kontrolü olarak yinelenir. Sonuç üç kategoriden biriyle yazılır: \emph{anlamlı daha iyi}, \emph{ayırt edilemez} ya da \emph{anlamlı daha kötü}.
 
-\paragraph{Rakip seçimi üzerine not.} Hibrit modelin ana rakibi olarak LightGBM, Bölüm~\ref{ch:bulgular}'teki tek adımlı test sonuçları (BASE-018) bilinerek seçilmiştir; yani rakip seçimi test kümesine bakılarak yapılmıştır. Bu seçim hibrit modelin lehine değil aleyhinedir (en güçlü başlangıç modeli seçilmiştir). Ayrıca Bölüm~\ref{sec:deg-boost}'te gösterildiği gibi LightGBM ile CatBoost istatistiksel olarak ayırt edilemez; dolayısıyla seçimin sonuca etkisinin sınırlı olması beklenir.
+\paragraph{Rakip seçimi üzerine not.} Hibrit modelin ana rakibi olarak LightGBM, Bölüm~\ref{ch:bulgular}'daki tek adımlı test sonuçları (BASE-018) bilinerek seçilmiştir; yani rakip seçimi test kümesine bakılarak yapılmıştır. Bu seçim hibrit modelin lehine değil aleyhinedir (en güçlü başlangıç modeli seçilmiştir). Ayrıca Bölüm~\ref{sec:deg-boost}'te gösterildiği gibi LightGBM ile CatBoost istatistiksel olarak ayırt edilemez; dolayısıyla seçimin sonuca etkisinin sınırlı olması beklenir.
 
 \section{Doğrulama Dönemi Bulguları}
 \label{sec:deg-val}
 
-Doğrulama dönemi (Eylül -- 15 Ekim), eğitim döneminde hiç görülmeyen sonbahar mevsimini ve yüksek klima yükünü içerir; bu nedenle mutlak hata düzeyi test döneminden belirgin biçimde yüksektir. Bu dönemin değerleri test sonuçlarıyla ve çıtayla aynı tabloda karşılaştırılmaz. Hibrit modelin kalıcılığa göre becerisi dört ufkun hepsinde pozitiftir (0{,}281, 0{,}234, 0{,}198 ve 0{,}208; EVAL-001). Önceden konan DL-002 tetiği (negatif beceri) bu nedenle çalışmamıştır.
+Doğrulama dönemi (Eylül -- 15 Ekim), eğitim döneminde görülmeyen sonbahar geçiş dönemini içerir; bu nedenle mutlak hata düzeyi test döneminden belirgin biçimde yüksektir. Bu dönemin değerleri test sonuçlarıyla ve çıtayla aynı tabloda karşılaştırılmaz. Hibrit modelin kalıcılığa göre becerisi dört ufkun hepsinde pozitiftir (0{,}281, 0{,}234, 0{,}198 ve 0{,}208; EVAL-001). Önceden konan DL-002 tetiği (negatif beceri) bu nedenle çalışmamıştır.
 
 \begin{table}[htbp]
   \centering
@@ -50,7 +50,7 @@ Tablo~\ref{tab:deg-val}'e göre doğrulamada hibrit model ilk iki ufukta, LightG
 \section{Test Dönemi Nokta Tahmini Başarımı}
 \label{sec:deg-test}
 
-Tablo~\ref{tab:deg-test} test dönemindeki RMSE değerlerini verir. İlk satır, Bölüm~\ref{ch:bulgular}'teki başlık çıtasıdır (tam test kümesi). Ortak kümede LightGBM'in $h = 1$ değeri dördüncü basamağa kadar aynı kalmıştır.
+Tablo~\ref{tab:deg-test} test dönemindeki RMSE değerlerini verir. İlk satır, Bölüm~\ref{ch:bulgular}'daki başlık çıtasıdır (tam test kümesi). Ortak kümede LightGBM'in $h = 1$ değeri dördüncü basamağa kadar aynı kalmıştır.
 
 \begin{table}[htbp]
   \centering
@@ -71,7 +71,7 @@ Tablo~\ref{tab:deg-test} test dönemindeki RMSE değerlerini verir. İlk satır,
   \end{tabular}
 \end{table}
 
-LightGBM direct, RMSE'de dört ufkun hepsinde öndedir; hibrit modelle arasındaki fark $h = 1$'de 0{,}012~kW iken $h = 4$'te 0{,}069~kW'a çıkar. Doğrulamada hibrit modelin önde olduğu ilk iki ufukta sıralama testte tersine dönmüştür. Bu, Bölüm~\ref{ch:cnntft}'te not edilen aşırı uyum sinyaliyle ve doğrulamadaki seçim iyimserliğiyle tutarlıdır. Her iki öğrenilmiş model de kalıcılığı her ufukta geçer: becerisi LightGBM için 0{,}173--0{,}211, hibrit model için 0{,}127--0{,}157 aralığındadır (havuzda sırasıyla 0{,}192 ve 0{,}142).
+LightGBM direct, RMSE'de dört ufkun hepsinde öndedir; hibrit modelle arasındaki fark $h = 1$'de 0{,}012~kW iken $h = 4$'te 0{,}069~kW'a çıkar. Doğrulamada hibrit modelin önde olduğu ilk iki ufukta sıralama testte tersine dönmüştür. Bu, Bölüm~\ref{ch:cnntft}'de not edilen aşırı uyum sinyaliyle ve doğrulamadaki seçim iyimserliğiyle tutarlıdır. Her iki öğrenilmiş model de kalıcılığı her ufukta geçer: becerisi LightGBM için 0{,}173--0{,}211, hibrit model için 0{,}127--0{,}157 aralığındadır (havuzda sırasıyla 0{,}192 ve 0{,}142).
 
 \begin{table}[htbp]
   \centering
@@ -121,7 +121,7 @@ Tablo~\ref{tab:deg-dm} hibrit model ile LightGBM direct arasındaki DM testlerin
   \end{tabular}
 \end{table}
 
-Birincil hipotezde hibrit model dört ufkun hepsinde LightGBM direct'ten \textbf{anlamlı daha kötüdür}. Günlük ortalamalı sağlamlık kontrolü $h = 1$'de aynı sonucu verir; iki toplama düzeyi çelişmez. Protokolün çıta ölçütüne göre ($h = 1$, ortak test kümesi, birincil DM) sonuç kategorisi ``anlamlı daha kötü''dür: \textbf{çıta aşılmamıştır}. Ortak kümede hibrit modelin $h = 1$ RMSE'si 0{,}5174~kW, LightGBM'inki 0{,}5051~kW'tır. Bu sonuç, araştırma sorusu AS-3'ün öngördüğü biçimde dürüstçe raporlanır.
+Birincil hipotezde hibrit model dört ufkun hepsinde LightGBM direct'ten \textbf{anlamlı daha kötüdür}. Günlük ortalamalı sağlamlık kontrolü $h = 1$'de aynı sonucu verir; iki toplama düzeyi çelişmez. Protokolün çıta ölçütüne göre ($h = 1$, ortak test kümesi, birincil DM) sonuç kategorisi ``anlamlı daha kötü''dür: \textbf{çıta aşılmamıştır}. Ortak kümede hibrit modelin $h = 1$ RMSE'si 0{,}5174~kW, LightGBM'inki 0{,}5051~kW'tır. Bu sonuç, araştırma sorusu AS-3'ün öngördüğü biçimde raporlanır.
 
 İkincil mutlak kayıp testinde tablo tersine döner: hibrit model $h = 1$ ve $h = 2$'de anlamlı daha iyi, $h = 3$ ve $h = 4$'te ayırt edilemezdir. Bu, MAE bulgusunu istatistiksel olarak destekler ve $q_{50}$'nin mutlak hatayı en küçüklemesiyle uyumludur. Hibrit model kalıcılığa karşı da sınanmış ve dört ufkun hepsinde anlamlı daha iyi bulunmuştur (DM istatistikleri $-$26,25 ile $-$14,57 arasında; en büyük Holm düzeltmeli $p$ değeri $2{,}0 \times 10^{-47}$).
 
