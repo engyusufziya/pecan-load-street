@@ -120,7 +120,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] Sabah review (6 Ara): B8 533104c · ek düzeltmesi 05ce56a · B7 06ecbf1 · B9 9b1e251 (PDF'te "ussy" artığı) · B4/B6 f34fe65 · push ✅
 - [x] Künyeler: Adam (Kingma & Ba 2015), Erion vd. 2021 + Sundararajan vd. 2017 (GradientExplainer), Chernozhukov vd. 2010 → doğrula, bib + \cite, TODO'ları kapat (~20 dk)
 - [x] B3 (6 Ara): 6ea2c6d bolum4 3 TODO · bolum3 yeni hedef sayıları (segment tablosu, dağılım, mevsimsellik, CDD, lag korelasyonları) + heatmap_hour_month.png yeniden (yerel saat, 300 dpi) · kaynak target_stats/target_eda.csv, kart B3.md
-- [ ] Figürler ≥300 dpi: tek replot betiği (XAI CSV/npz'den, diğerleri parquet/CSV'den), B3 figürleri dahil (~1–1,5 sa)
+- [x] Figürler ≥300 dpi (6 Ara): `scripts/replot_figures.py`, 20/20 PNG 300 dpi; içerik piksel karşılaştırmasıyla doğrulandı (FIG-001)
 - [ ] Kapanış (2,5 sa): kapak + önsöz + kısaltmalar · ÖZET/SUMMARY · EK A `src/`+`scripts/` tam kod, EK B `tests/` listesi · `.bib` birleştirme ([25] eksik iki yazar)
 
 ## Teslim sonrası (6 Ara+)

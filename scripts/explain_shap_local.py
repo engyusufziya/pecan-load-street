@@ -48,11 +48,11 @@ CASES = [  # ad, başlık, saat aralığı, yalnız solarlı mı
 ]
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--data", type=Path, default=None)
-    args = p.parse_args()
+    args = p.parse_args(argv)
     check_frozen(args.run_dir)
     set_seed(42)
 

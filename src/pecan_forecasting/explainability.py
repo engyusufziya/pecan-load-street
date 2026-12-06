@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 PROJECT_ROOT  = Path(__file__).resolve().parents[2]
 FIGURES_DIR   = PROJECT_ROOT / "reports" / "figures"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+FIG_DPI       = 300   # tez baskı şartı; scripts/replot_figures.py doğrulamada geçici olarak değiştirir
 
 
 # ─────────────────────────────────────────────
@@ -198,7 +199,7 @@ def plot_vsn_importance(
     fig.tight_layout()
 
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=200)
+        fig.savefig(FIGURES_DIR / filename, dpi=FIG_DPI)
     return fig
 
 
@@ -247,7 +248,7 @@ def plot_attention_heatmap(
     fig.tight_layout()
 
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=150)
+        fig.savefig(FIGURES_DIR / filename, dpi=FIG_DPI)
     return fig
 
 
@@ -324,7 +325,7 @@ def plot_attention_profile(
     if subtitle:
         fig.suptitle(subtitle, x=0.01, ha="left", fontsize=9, color=INK_SECONDARY)
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=200)
+        fig.savefig(FIGURES_DIR / filename, dpi=FIG_DPI)
     return fig
 
 
@@ -383,7 +384,7 @@ def plot_local_attribution(
               loc="lower right", frameon=False, fontsize=7)
     fig.tight_layout()
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=200)
+        fig.savefig(FIGURES_DIR / filename, dpi=FIG_DPI)
     return fig
 
 
@@ -430,7 +431,7 @@ def plot_fidelity(
     ax.legend(loc="upper left", bbox_to_anchor=(0, -0.32), ncol=3, frameon=False, fontsize=7)
     fig.tight_layout()
     if save:
-        fig.savefig(FIGURES_DIR / filename, dpi=200, bbox_inches="tight")
+        fig.savefig(FIGURES_DIR / filename, dpi=FIG_DPI, bbox_inches="tight")
     return fig
 
 
@@ -513,7 +514,7 @@ def plot_shap_summary(
         show=False,
     )
     if save:
-        plt.savefig(FIGURES_DIR / filename, dpi=150, bbox_inches="tight")
+        plt.savefig(FIGURES_DIR / filename, dpi=FIG_DPI, bbox_inches="tight")
     plt.close()
 
 
@@ -534,5 +535,5 @@ def plot_shap_waterfall(
     sv = explainer(X_single)
     fname = filename or f"shap_waterfall_sample{sample_idx}.png"
     shap.waterfall_plot(sv[sample_idx], show=False)
-    plt.savefig(FIGURES_DIR / fname, dpi=150, bbox_inches="tight")
+    plt.savefig(FIGURES_DIR / fname, dpi=FIG_DPI, bbox_inches="tight")
     plt.close()
