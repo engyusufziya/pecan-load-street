@@ -31,7 +31,7 @@ export PECAN_RUN_DIR="<Drive>/pecan/runs/DL-001"   # best.pt + preprocess.joblib
 .venv/bin/uvicorn pecan_forecasting.api:app --app-dir src --port 8000
 ```
 
-Açılışta `best.pt` ve `preprocess.joblib` dondurulan SHA256 değerleriyle, scaler'lar yeniden kurulan veriyle karşılaştırılır; uyuşmazsa servis başlamaz. Veri yolu varsayılan `data/parquet/15min_eda.parquet`, değiştirmek için `PECAN_DATA`. Etkileşimli belge: `http://localhost:8000/docs`.
+Açılışta `best.pt` ve `preprocess.joblib` dondurulan SHA256 değerleriyle, scaler'lar yeniden kurulan veriyle karşılaştırılır; uyuşmazsa servis başlamaz. Veri yolu varsayılan `data/parquet/15min_eda.parquet`, değiştirmek için `PECAN_DATA`. CORS varsayılan olarak yalnız `http://localhost:3000` (Next.js) için açıktır; değiştirmek için virgülle ayrılmış `PECAN_CORS_ORIGINS`. Etkileşimli belge: `http://localhost:8000/docs`.
 
 | Uç | Girdi | Çıktı |
 |---|---|---|

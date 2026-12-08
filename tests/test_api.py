@@ -123,6 +123,15 @@ def test_explain_vsn_attention_and_shap(client, service):
     assert other["shap_kw"] is None
 
 
+def test_cors_allows_local_ui_only(client):
+    ok = client.options("/predict", headers={"Origin": "http://localhost:3000",
+                                             "Access-Control-Request-Method": "POST"})
+    assert ok.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    other = client.options("/predict", headers={"Origin": "https://example.com",
+                                                "Access-Control-Request-Method": "POST"})
+    assert "access-control-allow-origin" not in other.headers
+
+
 RUN_DIR = os.environ.get("PECAN_RUN_DIR")
 
 

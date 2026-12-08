@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 import torch
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from pecan_forecasting.data import FEATURE_SETS, load_eda_dataset
@@ -42,6 +43,8 @@ FROZEN_SHA256 = {
     "preprocess.joblib": "3211bc30e055015bf682678fcf8c2bf63ce70841068ee32a1a3eaeaacc2805d7",
 }
 SERVED_SPLITS = ("val", "test")
+# Yerel Next.js geliştirme sunucusu; virgülle ayrılmış liste PECAN_CORS_ORIGINS ile değişir
+DEFAULT_CORS_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
 
 
 class ForecastRequest(BaseModel):
@@ -216,6 +219,9 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
 
     app = FastAPI(title="Pecan CNN-TFT Forecast API", version="0.1.0", lifespan=lifespan)
     app.state.service = service
+    origins = os.environ.get("PECAN_CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
+    app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if o.strip()],
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
     def svc(request: Request) -> ForecastService:
         return request.app.state.service
