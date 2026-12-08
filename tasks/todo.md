@@ -133,6 +133,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] H3 gerekmedi: H1 eğitim gerektiren teknik eksik bulmadı (CLEAN; 18 bulgu metinle + eğitimsiz EVAL-009/010 ile kapandı). Sprint adayları (M5 ablasyon, B2 LightGBM kuantil + TreeSHAP) gelecek çalışmaya yazıldı ve bildiriye ertelendi → ADR-016 Aşama 1/2
 - [x] H4 self-eval tur puanı: 3/5 (Medium / Adequate) → `reports/review/self_eval_scores.jsonl` (6 Ara)
 - [x] Yetenek taraması (8 Ara): kalan 5 iş → 1–3 yetenek → `reports/review/yetenek_eslemesi.md`
+- [x] Kaynakça kontrolü (8 Ara): 6 kayıt Crossref/OpenAlex/PMLR ile doğrulandı. Holm1979 DOI 10.2307/4615733 kayıtsız (doi.org 404) → DOI ve doğrulanamayan JSTOR URL çıkarıldı; Erion2021 no. 7 eklendi; diğer 4 kayıt doğru. PDF 163 s., facts 452/452
 - [ ] FastAPI backend (aşağıda)
 - [ ] ⚠️ **UI — ONAY KAPISI:** UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
 - [ ] Sunum (en son; biçim o zaman seçilir) + grill-me jüri provası
