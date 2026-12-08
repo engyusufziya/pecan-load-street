@@ -14,13 +14,18 @@ Colab için: `requirements_colab.txt`
 
 ## Dizin yapısı
 
+- `src/pecan_forecasting/` — paylaşılan kütüphane: veri, öznitelik, pencereler, modeller (`models/`), metrikler, açıklanabilirlik, API (`api.py`)
+- `scripts/` — eğitim, değerlendirme, açıklama ve şekil betikleri (`python scripts/<ad>.py --help`)
+- `tests/` — birim, sızıntı ve API testleri (`.venv/bin/python -m pytest`)
+- `notebooks/` — şema, EDA, baseline, TFT prototipi, açıklanabilirlik
 - `data/` — ham, parquet, örnek ve işlenmiş veri
-- `notebooks/` — şema, EDA, baseline, TFT, açıklanabilirlik
-- `scripts/` — parquet dönüşümü, örnek oluşturma, eğitim
-- `src/pecan_forecasting/` — paylaşılan kütüphane kodu
-- `experiments/` — deney günlüğü
-- `reports/` — şekiller, tablolar, tez notları
-- `second_brain/` — literatür ve mimari notlar
+- `reports/` — `figures/` (tez şekilleri, 300 dpi), `tables/` (metrik CSV'leri), `reviews/` (hakem turları), `thesis_facts/`
+- `thesis/` — LaTeX tez kaynağı (`main.tex`; derleme `cd thesis && latexmk -pdf -outdir=build main.tex`)
+- `docs/` — arayüz brief'i ve API örnekleri (`ui` dalı)
+- `experiments/experiment_log.md` — deney kayıtları; `checkpoints/reproducibility.md` — seed, ortam, SHA256
+- `second_brain/` — Obsidian kasası: kararlar (ADR), günlükler, literatür notları
+- `tasks/` — iş listesi (`todo.md`) ve dersler (`lessons.md`)
+- Git dışı (yerel): `_yerel/` (kurum belgeleri, makale PDF'leri), `Arşiv/` (eski artıklar), `scratch/` (tek seferlik betikler), `logs/`
 
 ## Tahmin API'si (FastAPI)
 

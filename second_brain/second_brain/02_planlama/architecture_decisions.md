@@ -470,7 +470,7 @@ Tez PDF'i biçimsel olarak tamamlandı (163 s., uyarı 0, facts 447/447). Kullan
 ## ADR-016: Teslim Sonrası Uluslararası Konferans Bildirisi (2026-12-06)
 
 **Bağlam:**
-H1 hakem turu ve H2 düzeltmelerinden sonra tez teslime hazır (`reports/review/H1_hakem_turu.md`, H2 sonrası CLEAN). Kullanıcı, review makalesi ya da konferans bildirisi seçeneğini sordu. Tezin katkısı ampirik olduğu ve literatür bölümü bilerek dar tutulduğu için review elendi.
+H1 hakem turu ve H2 düzeltmelerinden sonra tez teslime hazır (`reports/reviews/H1_hakem_turu.md`, H2 sonrası CLEAN). Kullanıcı, review makalesi ya da konferans bildirisi seçeneğini sordu. Tezin katkısı ampirik olduğu ve literatür bölümü bilerek dar tutulduğu için review elendi.
 
 **Karar (kullanıcı, 6 Ara):**
 1. **Sıra değişmez:** önce teslime hazır tez (ADR-015 sırası: FastAPI + UI + sunum dahil), sonra kalan sürede uluslararası konferans bildirisi.

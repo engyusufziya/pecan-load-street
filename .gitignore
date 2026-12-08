@@ -64,3 +64,8 @@ Bitirme_Kaynakca/
 
 # Üçüncü taraf skill kütüphanesi + başka bir makalenin revizyon seti (yalnız yerel; repo public — ADR-015)
 claude_araclari/
+
+# Yerel, git dışı: kurum belgeleri + makale PDFleri (_yerel), arşivlenen artıklar (Arşiv) — 8 Ara
+_yerel/
+Arşiv/
+catboost_info/

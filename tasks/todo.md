@@ -128,11 +128,11 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 
 > **Ön onaylar (kullanıcı, 6 Ara):** NOTE+WARNING düzeltmeleri oto, CRITICAL toplu pop-up · eğitimsiz analiz oto, yeni eğitim onaylı · backend paket + /health /predict /explain + API testleri + README onaylı · subagent yok, paralel araç · UI onay kapısı geçerli
 
-- [x] H1 Hakem turu (6 Ara oturum 8): 18 bulgu (M 8, Y 6, B 4; 4 CRITICAL, 3'ü terfi), karar BLOCK → `reports/review/H1_hakem_turu.md`. Eğitimsiz analizler: EVAL-009 (DM günlük, 12/12 aynı), EVAL-010 (`season_fall` duyarlılığı)
+- [x] H1 Hakem turu (6 Ara oturum 8): 18 bulgu (M 8, Y 6, B 4; 4 CRITICAL, 3'ü terfi), karar BLOCK → `reports/reviews/H1_hakem_turu.md`. Eğitimsiz analizler: EVAL-009 (DM günlük, 12/12 aynı), EVAL-010 (`season_fall` duyarlılığı)
 - [x] H2 metin düzeltmeleri: iddia kalibrasyonu (78384d9), yeniden üretilebilirlik notları (c30c208), M1 mevsim + EVAL-009/010 (aşağıdaki commit). B1(b) yapay zekâ beyanı: kullanıcı kararı, beyan yok (6 Ara)
 - [x] H3 gerekmedi: H1 eğitim gerektiren teknik eksik bulmadı (CLEAN; 18 bulgu metinle + eğitimsiz EVAL-009/010 ile kapandı). Sprint adayları (M5 ablasyon, B2 LightGBM kuantil + TreeSHAP) gelecek çalışmaya yazıldı ve bildiriye ertelendi → ADR-016 Aşama 1/2
-- [x] H4 self-eval tur puanı: 3/5 (Medium / Adequate) → `reports/review/self_eval_scores.jsonl` (6 Ara)
-- [x] Yetenek taraması (8 Ara): kalan 5 iş → 1–3 yetenek → `reports/review/yetenek_eslemesi.md`
+- [x] H4 self-eval tur puanı: 3/5 (Medium / Adequate) → `reports/reviews/self_eval_scores.jsonl` (6 Ara)
+- [x] Yetenek taraması (8 Ara): kalan 5 iş → 1–3 yetenek → `reports/reviews/yetenek_eslemesi.md`
 - [x] Kaynakça kontrolü (8 Ara): 6 kayıt Crossref/OpenAlex/PMLR ile doğrulandı. Holm1979 DOI 10.2307/4615733 kayıtsız (doi.org 404) → DOI ve doğrulanamayan JSTOR URL çıkarıldı; Erion2021 no. 7 eklendi; diğer 4 kayıt doğru. PDF 163 s., facts 452/452
 - [x] FastAPI backend (8 Ara): `src/pecan_forecasting/api.py` — /health, POST /predict, POST /explain (hane + t0; VSN + dikkat canlı, SHAP npz'den). Açılışta SHA256 + scaler doğrulaması; gerçek model preds_test.parquet ile 1e-4 eşleşti; açılış 6 sn, /predict 8 ms, /explain 14 ms. tests/test_api.py 5+1; tüm set 222 geçti, 1 atlandı. README "Tahmin API'si"
 - [ ] **UI (ADR-017: Next.js + Tailwind, TR/EN, canlı tahmin + açıklama + landing; Codex yazar, Claude denetler).** UI1 Codex planı → `logs/codex_UI1_prompt.md`. ⚠️ ONAY KAPISI: UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
