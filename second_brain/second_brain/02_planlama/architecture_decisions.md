@@ -482,3 +482,24 @@ H1 hakem turu ve H2 düzeltmelerinden sonra tez teslime hazır (`reports/review/
 **Gerekçe:** Mevcut sonuçlar titiz bir negatif sonuç bildirisi için omurga sağlar; hakemlerin kesin soracağı eksikler (tek tohum, ablasyon, baseline, test dönemi, hava varsayımı) mevcut kodla kapatılabilir.
 
 **Sınırlılık:** Tez teslimi ve savunmadan önce bildiri işi yapılmaz. Her eğitim ADR-014'e tabidir (kullanıcı onayı, ortam/GPU seçimi). Makalede yayıncının yapay zekâ kullanım beyanı kuralı uygulanır; tezde beyan olmaması kararı (6 Ara) ayrıdır.
+
+---
+
+## ADR-017: UI Kapsamı — Ürün Vitrini (2026-12-08)
+
+**Bağlam:**
+FastAPI backend bitti (647ff07). Önceki plan UI'a ~1,5 gün ayırıyordu (yalnız savunma demosu). Kullanıcı UI'ı projenin pazarlama vitrini olarak konumlandırdı.
+
+**Karar (kullanıcı, 8 Ara):**
+1. **Kitle:** enerji sektörü / potansiyel müşteri, konferans / akademik çevre, savunma jürisi, portföy.
+2. **Teknoloji:** Next.js + Tailwind; FastAPI'ye CORS eklenir.
+3. **Yayın:** yerel canlı demo + herkese açık statik yedek (önceden hesaplanmış örnekler). Statik yedekte yayınlanacak verinin kapsamı Pecan Street Dataport lisansına göre ayrıca karara bağlanır.
+4. **Süre:** savunmaya kadar 3–4 gün; önce çalışan demo, sonra parlatma.
+5. **Dil:** TR + EN geçişli.
+6. **Özellikler:** canlı tahmin + açıklama ekranı, proje hikâyesi (landing). Ayrı model kıyası ekranı ve what-if yok.
+7. **Görsel ton ve ekran ayrıntıları:** Codex ile planlanır (UI1), kullanıcı seçer.
+8. **İş bölümü:** Codex tasarlar ve yazar (tek koşu, effort high); Claude backend eklerini yazar ve her turu denetler.
+
+**Gerekçe:** UI dört farklı kitleye projenin tek görünür yüzü; ürün kalitesi pazarlama değerini belirler. Tez çıktıları donmuş olduğu için ek süre tez riskini artırmaz.
+
+**Sınırlılık:** Landing'in "Sonuç" bölümü negatif sonucu (CNN-TFT, LightGBM çıtasını geçemedi) gizleyemez; sayılar yalnız `reports/tables/` CSV'lerinden alınır. UI onay kapısı sürer: her tur planı kullanıcı onayıyla başlar.

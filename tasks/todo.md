@@ -135,7 +135,7 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 - [x] Yetenek taraması (8 Ara): kalan 5 iş → 1–3 yetenek → `reports/review/yetenek_eslemesi.md`
 - [x] Kaynakça kontrolü (8 Ara): 6 kayıt Crossref/OpenAlex/PMLR ile doğrulandı. Holm1979 DOI 10.2307/4615733 kayıtsız (doi.org 404) → DOI ve doğrulanamayan JSTOR URL çıkarıldı; Erion2021 no. 7 eklendi; diğer 4 kayıt doğru. PDF 163 s., facts 452/452
 - [x] FastAPI backend (8 Ara): `src/pecan_forecasting/api.py` — /health, POST /predict, POST /explain (hane + t0; VSN + dikkat canlı, SHAP npz'den). Açılışta SHA256 + scaler doğrulaması; gerçek model preds_test.parquet ile 1e-4 eşleşti; açılış 6 sn, /predict 8 ms, /explain 14 ms. tests/test_api.py 5+1; tüm set 222 geçti, 1 atlandı. README "Tahmin API'si"
-- [ ] ⚠️ **UI — ONAY KAPISI:** UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
+- [ ] **UI (ADR-017: Next.js + Tailwind, TR/EN, canlı tahmin + açıklama + landing; Codex yazar, Claude denetler).** UI1 Codex planı → `logs/codex_UI1_prompt.md`. ⚠️ ONAY KAPISI: UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
 - [ ] Sunum (en son; biçim o zaman seçilir) + grill-me jüri provası
 
 ## Teslim sonrası (6 Ara+)
