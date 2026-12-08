@@ -11,10 +11,29 @@ Bu UI projenin vitrini. Kitle dörtlü: **enerji sektörü / potansiyel müşter
 ## Kullanıcı kararları (8 Ara 2026, ADR-017)
 - **Teknoloji:** Next.js (App Router) + Tailwind. Klasör: `ui/`.
 - **Yayın:** yerel canlı demo (savunmada dizüstünde, FastAPI'ye bağlı) + herkese açık **statik sürüm** (önceden hesaplanmış örneklerle). Aynı bileşenler iki veri kaynağıyla çalışmalı.
-- **Süre:** savunmaya kadar 3–4 gün. Önce çalışan savunma demosu, sonra parlatma.
+- **Süre:** kapsamın tamamı savunmadan önce (kullanıcı kararı). Turlar yine öncelik sırasıyla; her tur sonunda çalışan sürüm.
 - **Dil:** TR + EN geçişli (tek düğme). TR'de ondalık virgül, EN'de nokta.
-- **Özellikler:** (1) **Canlı tahmin + açıklama** ekranı, (2) **Proje hikâyesi (landing)**: problem → veri → mimari → sonuç. Ayrı model kıyası ekranı ve what-if yok.
 - **Görsel ton ve ekran ayrıntıları:** kullanıcıyla birlikte planlanır; 2–3 seçenek öner.
+- What-if senaryosu yok.
+
+## Kapsam: iki mod (8 Ara güncellemesi — kapsamlı bitirme projesi demosu)
+Tek bir tahmin penceresini anlatmak yetmez; bitirme projesinin bütün başarısı gösterilecek.
+
+**A. Hikâye modu** (savunma ve sunum; sırayla ilerleyen anlatım):
+1. **Amaç:** güneş panelli evlerde net yük iki yönlü; şebeke 15–60 dk sonrasını ve nedenini bilmek ister. Temel sayılar (25 hane, 15 dk, 2018, 45 öznitelik).
+2. **Sistem nasıl çalışıyor, neyi hedefliyoruz:** veri → kalite → öznitelik (B_tight, sızıntı koruması) → modeller (baseline'lar → CNN-TFT) → açıklama → API. Tıklanabilir boru hattı diyagramı.
+3. **Geçmiş ölçümler:** 25 hanenin 2018 serileri; hane × saat ısı haritası, güneşli/güneşsiz küçük çoklu grafikler, gün içi profil.
+4. **Yerel değişimler:** (a) **haneler arası farklar** (güneş sahipliği, hane profilleri, hane bazında model hatası: `reports/tables/household_rmse_test.csv`), (b) **zamana bağlı değişimler** (gün içi, hafta içi/sonu, mevsim; segment başarımı: `reports/tables/segments_test.csv`).
+5. **Tahmin:** hane + zaman seçimi → kuantil bandı → gerçek ölçümün açılması (aşağıdaki "Codex ilk taslağı" akışı). Ek: **gün tekrarı** — bir günü 15 dk adımlarla oynatan zaman çizelgesi (`preds_test.parquet`).
+6. **Tahmin açıklamaları, etki eden faktörler:** yerel SHAP (kW, sıfırdan sağa/sola), VSN, dikkat; ek olarak küresel sıralama ve sadakat sınaması (`reports/tables/` içindeki fidelity/SHAP/VSN tabloları).
+7. **Ne başardık (dürüst sonuç):** ufuk bazında model kıyası (persistence, LightGBM, CNN-TFT…), sızıntı hikâyesi (%47 → %17), DM/Holm anlamlılığı. CNN-TFT'nin LightGBM'i geçemediği açıkça yazılır.
+8. **Güvenilirlik:** testler, dondurulmuş model (SHA256), yeniden üretilebilirlik, canlı API.
+
+**B. Keşif modu** (sektör ve portföy; serbest panel): hane + tarih seçimi; geçmiş, tahmin ve açıklama tek ekranda.
+
+**Veri stratejisi önerisi:** canlı /predict ve /explain dışındaki her şey (geçmiş seriler, gün tekrarları, segmentler, sonuç tabloları) önceden JSON'a hesaplanır; statik site neredeyse tüm özellikleri gösterir. Gereken dışa aktarımları "Backend ihtiyaçları"nda listele, Claude yazar.
+
+**Codex ilk taslağı (5–6 için temel alınır):** (i) hane ve zaman: sunuma hazır örnekler + seçili hanenin o anki durumu ("Ev şu anda şebekeden 2,73 kW çekiyor"); (ii) gelecek saat: tek büyük grafik, sıfırın üstü çekiş / altı veriş, tahmin + beklenen aralık, günlük dille okuma; (iii) gerçekte ne oldu: aynı eksenlerde ölçümler eklenir, yön hatası ve aralık içinde kalma birlikte görünür; (iv) model bu tahmine nasıl ulaştı: "Tahmini en çok ne yükseltti?" → SHAP; VSN ve dikkat ikinci katman; yöntem adları ayrıntıda.
 - **Veri:** proje verisi ve model çıktıları bu repoda herkese açık (kullanıcı kararı).
 
 ## Akademik dürüstlük (zorunlu)
@@ -43,7 +62,7 @@ Kod `src/pecan_forecasting/api.py`, şema `docs/ui/examples/openapi.json`, kulla
 | `reports/tables/*.csv`, `reports/figures/*.png` | Tez tabloları ve figürleri (renk ve içerik referansı) |
 
 ## İlk görev: plan (kod yok)
-1. **Bilgi mimarisi:** rotalar, gezinme, dört kitlenin her biri için 30 saniyelik yol; savunma demosunun 3–5 dk'lık tıklama senaryosu.
+1. **Bilgi mimarisi:** iki modun rotaları ve gezinme, dört kitlenin her biri için 30 saniyelik yol; hikâye modunun 8 bölümünün savunmadaki tıklama senaryosu (süreyi tahmin et).
 2. **Görsel yön (2–3 seçenek):** ad, mood, renk paleti (HEX, açık + koyu tema), tipografi (Google Fonts), grafik dili, ana ekranın wireframe'i. Birini öner. WCAG AA kontrast.
 3. **Canlı tahmin + açıklama ekranı:** bileşenler, etkileşimler (hane/zaman seçimi, SHAP'lı pencereye hızlı geçiş), grafikler (kuantil bandı, VSN, dikkat, SHAP), boş/hata durumları (null SHAP, 404, backend kapalı).
 4. **Landing:** bölümler, her bölümün mesajı (TR + EN kısa taslak), mimari diyagram/animasyon fikri, dürüst "Sonuç" bölümünün kurgusu.

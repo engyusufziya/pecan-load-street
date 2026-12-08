@@ -503,3 +503,5 @@ FastAPI backend bitti (647ff07). Önceki plan UI'a ~1,5 gün ayırıyordu (yaln�
 **Gerekçe:** UI dört farklı kitleye projenin tek görünür yüzü; ürün kalitesi pazarlama değerini belirler. Tez çıktıları donmuş olduğu için ek süre tez riskini artırmaz.
 
 **Sınırlılık:** Landing'in "Sonuç" bölümü negatif sonucu (CNN-TFT, LightGBM çıtasını geçemedi) gizleyemez; sayılar yalnız `reports/tables/` CSV'lerinden alınır. UI onay kapısı sürer: her tur planı kullanıcı onayıyla başlar.
+
+**Güncelleme (kullanıcı, 8 Ara akşam):** Kapsam genişledi — iki mod: hikâye modu (1 amaç, 2 sistem, 3 geçmiş ölçümler, 4 yerel değişimler = haneler arası + zamana bağlı, 5 tahmin + gün tekrarı, 6 açıklama, 7 ne başardık = dürüst model kıyası + sızıntı hikâyesi, 8 güvenilirlik) ve keşif modu (serbest panel). Madde 6'daki "ayrı model kıyası yok" kararı kaldırıldı. Tüm kapsam savunmadan önce; ayrıntı `docs/ui/UI1_brief.md` (ui dalı).
