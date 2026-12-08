@@ -130,8 +130,8 @@ Kararlar (kullanıcı, 5 Ara): B1 kaynağı (`~/Claude/Projects/Bitirme Tezi`) �
 
 - [x] H1 Hakem turu (6 Ara oturum 8): 18 bulgu (M 8, Y 6, B 4; 4 CRITICAL, 3'ü terfi), karar BLOCK → `reports/review/H1_hakem_turu.md`. Eğitimsiz analizler: EVAL-009 (DM günlük, 12/12 aynı), EVAL-010 (`season_fall` duyarlılığı)
 - [x] H2 metin düzeltmeleri: iddia kalibrasyonu (78384d9), yeniden üretilebilirlik notları (c30c208), M1 mevsim + EVAL-009/010 (aşağıdaki commit). B1(b) yapay zekâ beyanı: kullanıcı kararı, beyan yok (6 Ara)
-- [ ] H3 Teknik eksik varsa sprint planı (eğitim gerekirse ADR-014 onayı)
-- [ ] H4 self-eval tur puanı
+- [x] H3 gerekmedi: H1 eğitim gerektiren teknik eksik bulmadı (CLEAN; 18 bulgu metinle + eğitimsiz EVAL-009/010 ile kapandı). Sprint adayları (M5 ablasyon, B2 LightGBM kuantil + TreeSHAP) gelecek çalışmaya yazıldı ve bildiriye ertelendi → ADR-016 Aşama 1/2
+- [x] H4 self-eval tur puanı: 3/5 (Medium / Adequate) → `reports/review/self_eval_scores.jsonl` (6 Ara)
 - [ ] FastAPI backend (aşağıda)
 - [ ] ⚠️ **UI — ONAY KAPISI:** UI'a geçmeden kullanıcı özellikle uyarılır; önce birlikte planlama (ekranlar, akış, görsel dil, kapsam), kullanıcı onayı olmadan UI kodu/paket/iskelet YOK (kullanıcı, 6 Ara)
 - [ ] Sunum (en son; biçim o zaman seçilir) + grill-me jüri provası
