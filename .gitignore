@@ -64,3 +64,7 @@ Bitirme_Kaynakca/
 
 # Üçüncü taraf skill kütüphanesi + başka bir makalenin revizyon seti (yalnız yerel; repo public — ADR-015)
 claude_araclari/
+
+# ui dalı: proje verisi herkese açık (kullanıcı kararı, 8 Ara, ADR-017)
+!data/parquet/15min_eda.parquet
+!data/parquet/weather_austin_2018.parquet
