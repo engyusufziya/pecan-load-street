@@ -37,7 +37,7 @@ Yalnız görev gerektirdiğinde okunur: `second_brain/second_brain/00_project_in
 
 ## Token Tasarrufu Kuralları (2026-11-11)
 
-- **Tek oturum = tek mikro görev.** Görev bitip commit atılınca kullanıcıya `/clear` önerilir; yeni görev yeni oturumda başlar.
+- **Oturum akışı (kullanıcı kararı, 2026-12-08):** Görevler aynı oturumda kesintisiz sürer; `/clear` önerilmez. Bağlam dolunca Claude Code otomatik compact yapar. Her mikro görev kendi commit'iyle biter, böylece compact sonrası durum git'ten ve `tasks/todo.md`'den okunabilir.
 - **Model: yalnız Opus (kullanıcı kararı, 2026-11-22).** Bu projede Sonnet ya da başka model önerilmez; `Tip:` satırı ve model geçiş önerisi verilmez. Bu kural global `~/.claude/CLAUDE.md`'deki "Model tipi" kuralının yerine geçer.
 - **Notebook'lar bütün okunmaz.** Yalnız ilgili hücre okunur (arama ya da hücre numarasıyla).
 - **Uzun çıktılar dosyaya yazılır.** Eğitim ve yeniden koşu çıktıları log dosyasına gider; yalnız son satırları okunur.
