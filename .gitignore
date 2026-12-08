@@ -68,3 +68,7 @@ claude_araclari/
 # ui dalı: proje verisi herkese açık (kullanıcı kararı, 8 Ara, ADR-017)
 !data/parquet/15min_eda.parquet
 !data/parquet/weather_austin_2018.parquet
+# Yerel, git dışı: kurum belgeleri + makale PDFleri (_yerel), arşivlenen artıklar (Arşiv) — 8 Ara
+_yerel/
+Arşiv/
+catboost_info/
