@@ -46,3 +46,5 @@
 - **(6 Ara) LaTeX kaçışları:** `\f`, `\t`, `\n`, `\b` ile başlayan komutlar (`\fussy`, `\textbf`, `\newline`) Python/printf string'inde kontrol karakterine dönüşür ve PDF'e artık metin basar ("ussy"). LaTeX yazarken raw string ya da Write aracı kullan; derlemeden sonra `pdftotext` çıktısında artık kelime ara ve `grep -rl $'\x0c' thesis/bolumler` ile form-feed kontrol et.
 
 - **(6 Ara) Shell `grep` fonksiyonu:** Oturumdaki `grep` bir shell fonksiyonu; LaTeX `.log` gibi Latin-1 baytlı dosyalarda sessizce 0 sonuç verdi, 2 overfull "yok" sanıldı. **Kural:** log/ikili içerikli dosyada `LC_ALL=C command grep -a` kullan; "0 bulgu" sonucunu bilinen bir eşleşmeyle (ör. `Output written`) çapraz kontrol et.
+
+- **8 Ara — ui dalı veri tuzağı:** `ui` dalında `data/parquet/15min_eda.parquet` ve `weather_austin_2018.parquet` git tarafından izleniyor, `main`de izlenmiyor. `ui` → `main` geçişinde (`git switch main`) git bu dosyaları çalışma dizininden SİLER. Main için ayrı worktree kullan (`git worktree add ../pecan-main main`) ya da geçişten önce dosyaları yedekle.
